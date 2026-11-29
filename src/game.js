@@ -155,16 +155,25 @@
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
-  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0 };
+  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0 };
   const loadSet = () => { try { return Object.assign({}, SET_DEF, JSON.parse(store('bg_set') || '{}')); } catch (_) { return Object.assign({}, SET_DEF); } };
   const vib = (ms) => { if (IS_TOUCH && G.set && G.set.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) { } } };
+  const TRAILS = [
+    { id: 0, name: 'STANDART', price: 0, desc: 'Sıcak turuncu motor izi.', col: ['#ffcf8a', '#ffb347'] },
+    { id: 1, name: 'BUZ KRİSTALİ', price: 250, desc: 'Arkanda parlayan buz kıvılcımları.', col: ['#bff4ff', '#7fd6f0', '#ffffff'] },
+    { id: 2, name: 'ALTIN TOZ', price: 500, desc: 'Işıltılı altın toz bulutu.', col: ['#ffe14d', '#ffd95a', '#fff3b0'] },
+    { id: 3, name: 'GÖKKUŞAĞI', price: 900, desc: 'Her renkten akan bir şerit.', col: null },
+    { id: 4, name: 'ALEV', price: 1300, desc: 'İri kor ve kızıl alev dili.', col: ['#ff6a2a', '#ffb347', '#ff3d2a'] },
+    { id: 5, name: 'HAYALET', price: 1800, desc: 'Mor sis ve süzülen ruh ışıkları.', col: ['#c9a3ff', '#8a5cff', '#e8d8ff'] }
+  ];
+  const trailCol = (id) => { const tr = TRAILS[id] || TRAILS[0]; return tr.col ? tr.col[Math.floor(Math.random() * tr.col.length)] : 'hsl(' + Math.floor((G.t * 120 + Math.random() * 60) % 360) + ',100%,70%)'; };
   const loadJ = (k, d) => { try { const v = JSON.parse(store(k) || 'null'); return Array.isArray(v) ? v : d; } catch (_) { return d; } };
   const G = {
     sled: parseInt(store('bg_sled') || '0', 10) || 0, av: parseInt(store('bg_av') || '0', 10) || 0,      // mağaza: seçili kızak ve avatar
     fly: parseFloat(store('bg_fly') || '0') || 0, flySave: 5, lvSeen: 0, breath: 0, goldAcc: 0,      // toplam uçuş süresi (sn)
     set: loadSet(), hitStop: 0, combo: 0, comboT: 0, comboBest: 0, edge: 0, slowT: 0, ghostT: 0, x2T: 0, lowFx: false, frameAvg: 16, slowAcc: 0,
     toasts: [], card: null, ev: null, st: { t0: 0, shots: 0, hits: 0, coins: 0, deaths: 0 }, tut: store('bg_tut') !== '1', tutStep: 0, tutT: 0, tutMsg: '',
-    ownS: loadJ('bg_sleds', [0]), ownA: loadJ('bg_avs', [0]), stTab: 0, stCur: 0, stKb: false, stDeny: -1, stBuyT: 9,
+    ownS: loadJ('bg_sleds', [0]), ownA: loadJ('bg_avs', [0]), ownT: loadJ('bg_trails', [0]), trail: parseInt(store('bg_trail') || '0', 10) || 0, stTab: 0, stCur: 0, stKb: false, stDeny: -1, stBuyT: 9,
     mode: 'title', t: 0, score: 0, hi: parseInt(store('bg_hi') || '0', 10) || 0, newHi: false,
     lives: 3, sec: 0, heat: 100, nextLife: 10000, checkpoint: 40,
     shake: 0, deathT: 0, deathMsg: '', overT: 0, charging: false,
@@ -278,11 +287,12 @@
     if (G.mode === 'intro') { if (hit[0]) introTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) introEnd(); return; }
     if (G.mode === 'store') {      // kol: yön tuşları gezinir, A al/seç, LB/RB sekme, B geri
       if (hit[14]) storeKey('left'); else if (hit[15]) storeKey('right'); else if (hit[12]) storeKey('up'); else if (hit[13]) storeKey('down');
-      if (hit[0]) storeKey('pick'); if (hit[4]) storeKey('tab0'); if (hit[5]) storeKey('tab1'); if (hit[1] || hit[8]) storeKey('back');
+      if (hit[0]) storeKey('pick'); if (hit[4]) storeKey(G.stTab === 2 ? 'tab1' : 'tab0'); if (hit[5]) storeKey(G.stTab === 0 ? 'tab1' : 'tab2'); if (hit[1] || hit[8]) storeKey('back');
       return;
     }
     if (G.mode === 'map') { if (hit[1]) closePage(); else if (hit[12]) mapResult(MAP.key('ArrowUp', mapSt())); else if (hit[13]) mapResult(MAP.key('ArrowDown', mapSt())); else if (hit[0]) mapResult(MAP.key('Enter', mapSt())); return; }
     if (G.mode === 'meta' || G.mode === 'settings' || G.mode === 'lb' || G.mode === 'codex') { if (hit[1]) { if (G.mode === 'codex' && G.cdSel != null) G.cdSel = null; else closePage(); } return; }
+    if (G.mode === 'title' && G.gift) { if (hit[0]) giftClaim(); return; }
     if (G.mode === 'title' && hit[2]) { openStore(); return; }
     if (G.mode === 'gameover' && G.overT > 0.8 && hit[1]) { toMenu(); return; }
     if (G.mode === 'paused' && hit[1]) { toMenu(); return; }
@@ -316,7 +326,7 @@
     }
     if (G.mode === 'store') {
       const sk = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-        Enter: 'pick', Space: 'pick', KeyQ: 'tab0', KeyE: 'tab1', Escape: 'back', Backspace: 'back', KeyT: 'back' }[e.code];
+        Enter: 'pick', Space: 'pick', KeyQ: 'tab0', KeyE: 'tab1', KeyR: 'tab2', Escape: 'back', Backspace: 'back', KeyT: 'back' }[e.code];
       if (dg && !e.repeat && +dg[1] <= 9) { G.stKb = true; storePick(+dg[1] - 1); stScrollTo(+dg[1] - 1); }
       else if (e.code === 'KeyB' && !e.repeat) storeBuy();
       else if (sk && !e.repeat) storeKey(sk);
@@ -338,6 +348,7 @@
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDaily(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
+    if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
     if (G.mode === 'title' && e.code === 'KeyT' && !e.repeat) { openStore(); e.preventDefault(); return; }
     if (G.mode === 'title' && e.code === 'KeyH' && !e.repeat) { G.help = !G.help; e.preventDefault(); return; }
     if (G.mode === 'title' && G.help && !e.repeat && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { G.help = false; e.preventDefault(); return; }
@@ -355,6 +366,7 @@
     tb.seen = false;
     if (e.code === 'Enter' || e.code === 'Space') {
       if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
+      else if (G.mode === 'gameover' && G.overT > 0.8 && G.won) startEndless();
       else if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) startGame(0);
       else if (G.mode === 'paused') togglePause();
       e.preventDefault();
@@ -404,7 +416,7 @@
     if (G.mode === 'lb') { lbTap(p); return; }
     if (G.mode === 'codex') { if (G.cdSel != null || inBtn(p, BTN.storeBack)) { codexTap(p); return; } G.drag = { y: p.y, s: G.cdScroll || 0, moved: false, codex: true, p: p }; return; }
     if (G.mode === 'store') {
-      for (let q = 0; q < 2; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
+      for (let q = 0; q < 3; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
       let ci = -1;
       for (let i = 0; i < storeList().length; i++) if (inBtn(p, storeCard(i))) ci = i;
       if (ci >= 0 || (p.y > 110 && p.y < 516)) { G.drag = { y: p.y, s: G.stScroll || 0, moved: false, i: ci, store: true }; return; }
@@ -412,6 +424,7 @@
       else if (inBtn(p, BTN.storeBack)) closeStore();
       return;
     }
+    if (G.mode === 'title' && G.gift) { if (inBtn(p, GIFT_BTN)) giftClaim(); return; }
     if (G.mode === 'title' && G.help) { G.help = false; return; }      // yardım açıkken her dokunuş kapatır
     if ((G.mode === 'title' || G.mode === 'paused' || G.mode === 'gameover') && inBtn(p, BTN.mute)) { toggleMute(); return; }
     if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) {
@@ -426,6 +439,7 @@
       if (act === 'lb') { openPage('lb'); return; }
       if (act === 'codex') { openPage('codex'); return; }
       if (act === 'share') { shareScore(); return; }
+      if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
       let ok = true;
@@ -570,6 +584,7 @@
     if (inBtn(p, BTN.overShare)) return 'share';
     if (G.daily) return inBtn(p, BTN.overA) ? 'daily' : inBtn(p, BTN.overB) ? 'menu' : null;
     if (G.sec > 0 && !G.won) return inBtn(p, BTN.overA) ? 'cont' : inBtn(p, BTN.overB) ? 'new' : inBtn(p, BTN.overC) ? 'menu' : null;
+    if (G.won) return inBtn(p, BTN.overA) ? 'endless' : inBtn(p, BTN.overB) ? 'new' : inBtn(p, BTN.overC) ? 'menu' : null;
     return inBtn(p, BTN.overA) ? 'new' : inBtn(p, BTN.overB) ? 'menu' : null;
   }
   // ---- Sayfalar: harita, görevler/madalyalar, ayarlar
@@ -594,17 +609,18 @@
   function saveSet() { store('bg_set', JSON.stringify(G.set)); A.setMusicLevel(G.set.music); A.setSfxLevel(G.set.sfx); }
   const SET_ROWS = [
     { k: 'music', label: 'MÜZİK', type: 'lvl' }, { k: 'sfx', label: 'EFEKTLER', type: 'lvl' },
-    { k: 'vib', label: 'TİTREŞİM', type: 'tog', touch: true }, { k: 'shake', label: 'EKRAN SARSINTISI', type: 'tog' }, { k: 'side', label: 'DÜĞMELER', type: 'side', touch: true }
+    { k: 'vib', label: 'TİTREŞİM', type: 'tog', touch: true }, { k: 'shake', label: 'EKRAN SARSINTISI', type: 'tog' }, { k: 'side', label: 'DÜĞMELER', type: 'side', touch: true },
+    { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' }
   ];
   const setRows = () => SET_ROWS.filter((r) => !r.touch || IS_TOUCH);
-  const setRowY = (i) => 118 + i * 72;
+  const setRowY = (i) => 106 + i * 62;
   function drawSettings() {
     dim(0.86);
     text('AYARLAR', W / 2, 60, 28, '#ffffff', 'center', 700);
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i], y = setRowY(i), v = G.set[r.k];
-      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y - 10, 312, 60, 12); ctx.fill();
+      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y - 10, 312, 54, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1; ctx.stroke();
       text(r.label, 40, y + 10, 14, '#ffe9b8', 'left', 700);
       if (r.type === 'lvl') {
@@ -616,7 +632,7 @@
       } else if (r.type === 'tog') button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'AÇIK' : 'KAPALI', null, !!v, true);
       else button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'SAĞDA' : 'SOLDA', null, false, true);
     }
-    if (window.__bgInstall) button({ x: 40, y: 540, w: 280, h: 40 }, 'ANA EKRANA EKLE', null, true, true);
+    if (window.__bgInstall) button({ x: 24, y: 552, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
     button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
   }
   function settingsTap(p) {
@@ -627,9 +643,9 @@
         if (inBtn(p, { x: 40, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
         if (inBtn(p, { x: 284, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
         if (inBtn(p, { x: 86, y: y + 18, w: 188, h: 26 })) { G.set[r.k] = Math.round(clamp((p.x - 86) / 188, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
-      } else if (inBtn(p, { x: 214, y: y + 8, w: 106, h: 32 })) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); return; }
+      } else if (inBtn(p, { x: 214, y: y + 8, w: 106, h: 32 })) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
     }
-    if (window.__bgInstall && inBtn(p, { x: 40, y: 540, w: 280, h: 40 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
+    if (window.__bgInstall && inBtn(p, { x: 24, y: 552, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
     if (inBtn(p, BTN.storeBack)) closePage();
   }
   function shareScore() {      // skor kartı üret ve paylaş (ya da indir)
@@ -803,10 +819,50 @@
     if (inBtn(p, BTN.storeBack)) { closePage(); return; }
     for (let i = 0; i < CODEX.length; i++) if (inBtn(p, cdxCard(i)) && p.y > 100 && p.y < 586) { G.cdSel = i; A.play('hit'); return; }
   }
+  // ---- Günlük giriş ödülü: her gün artar (7 günlük döngü), bir gün atlanırsa başa döner
+  const GIFT = [20, 30, 45, 60, 80, 110, 150];
+  const dayStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function giftCheck() {
+    const today = dayStr(new Date()), last = store('bg_glast') || '';
+    if (last === today || G.mode !== 'title') return;
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const streak = last === dayStr(y) ? (parseInt(store('bg_gstreak') || '0', 10) % 7) + 1 : 1;
+    G.gift = { day: streak, reward: GIFT[streak - 1], t: 0, today: today };
+  }
+  const GIFT_BTN = { x: 70, y: 430, w: 220, h: 44 };
+  function giftClaim() {
+    const g = G.gift; if (!g || g.t < 0.4) return;
+    G.coins += g.reward; store('bg_coins', String(G.coins)); store('bg_glast', g.today); store('bg_gstreak', String(g.day));
+    G.gift = null; A.play('buy'); A.play('extraLife'); cloudPush();
+  }
+  function drawGift() {
+    const g = G.gift; g.t += 1 / 60;
+    const a = Math.min(1, g.t * 5);
+    dim(0.7 * a);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(8,18,30,0.97)'; ctx.beginPath(); ctx.roundRect(24, 170, 312, 320, 16); ctx.fill();
+    ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 1.6; ctx.stroke();
+    text('GÜNLÜK ÖDÜL', W / 2, 206, 24, '#ffffff', 'center', 700);
+    text(g.day + '. GÜN · her gün gel, ödül büyüsün', W / 2, 228, 12, 'rgba(190,215,240,0.85)', 'center', 500);
+    for (let i = 0; i < 7; i++) {
+      const bx = 34 + i * 42, by = 250, got = i < g.day - 1, now = i === g.day - 1;
+      ctx.fillStyle = now ? 'rgba(255,217,90,0.25)' : got ? 'rgba(125,255,176,0.12)' : 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.roundRect(bx, by, 38, 62, 8); ctx.fill();
+      ctx.strokeStyle = now ? '#ffd95a' : got ? 'rgba(125,255,176,0.6)' : 'rgba(190,215,240,0.25)'; ctx.lineWidth = now ? 2 : 1; ctx.stroke();
+      text((i + 1) + '. G', bx + 19, by + 14, 9.5, 'rgba(190,215,240,0.85)', 'center', 700);
+      coinIcon(bx + 19, by + 32, i === 6 ? 7.5 : 5.5, now ? 0.4 + 0.6 * Math.abs(Math.cos(G.t * 3)) : 1);
+      text(String(GIFT[i]), bx + 19, by + 55, 11, got ? '#7dffb0' : '#ffd95a', 'center', 700);
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 370, 60, '255,210,90', 0.3 + 0.1 * Math.sin(G.t * 3)); ctx.restore();
+    coinIcon(W / 2 - 34, 368, 12, 0.4 + 0.6 * Math.abs(Math.cos(G.t * 2.5)));
+    text('+' + g.reward, W / 2 - 14, 378, 30, '#ffd95a', 'left', 700);
+    button(GIFT_BTN, IS_TOUCH ? 'AL' : 'AL  ·  ENTER', null, true, true);
+    ctx.restore();
+  }
   function toMenu() {      // oyun bittikten sonra ana menüye dön
     G.mode = 'title'; G.boss = null; G.help = false; clearUltis(); shells.length = 0; orbs.length = 0; shots.length = 0;
     mouse.down = false; unlockPointer(); A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0); A.play('hit');
-    if (G.sec > 0) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
+    if (G.sec > 0 && !G.endless && !G.daily) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
+    giftCheck();
   }
   // Altın harcayıp k. etabın başından devam et (puan sıfırlanır)
   // altın yetmezse son yenilen bekçinin ardından bedava başla
@@ -870,20 +926,22 @@
   }
 
   // ---- Mağaza: altınla kızak ve avatar
-  const STORE_TAB = [{ x: 24, y: 76, w: 150, h: 30 }, { x: 186, y: 76, w: 150, h: 30 }];
+  const STORE_TAB = [{ x: 24, y: 76, w: 100, h: 30 }, { x: 130, y: 76, w: 100, h: 30 }, { x: 236, y: 76, w: 100, h: 30 }];
   const storeCard = (i) => ({ x: 24 + (i % 2) * 162, y: 114 + Math.floor(i / 2) * 134 - (G.stScroll || 0), w: 150, h: 126 });
   const stMaxScroll = () => Math.max(0, Math.ceil(storeList().length / 2) * 134 - 402);
   function stScrollTo(i) { const top = 114 + Math.floor(i / 2) * 134, sc = G.stScroll || 0; if (top - sc < 114) G.stScroll = Math.max(0, top - 114); else if (top + 126 - sc > 516) G.stScroll = Math.min(stMaxScroll(), top + 126 - 516); }
-  const stInfo = (i) => (G.stTab ? PILOT_INFO : SHIP_INFO)[i] || { req: 1, tags: [], pa: '' };
+  const stInfo = (i) => (G.stTab === 2 ? TRAILS.map((t) => ({ req: 1, tags: ['MOTOR İZİ'], pa: t.desc })) : G.stTab ? PILOT_INFO : SHIP_INFO)[i] || { req: 1, tags: [], pa: '' };
   const stLocked = (i, it) => !stOwned(it) && pilotLevel() < stInfo(i).req;
-  const storeList = () => window.COS ? (G.stTab ? COS.AVATARS : COS.SLEDS) : [];
-  const stOwned = (it) => (G.stTab ? G.ownA : G.ownS).indexOf(it.id) >= 0;
-  const stEquipped = () => { const L = storeList(), c = G.stTab ? G.av : G.sled; for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
+  const storeList = () => G.stTab === 2 ? TRAILS : window.COS ? (G.stTab ? COS.AVATARS : COS.SLEDS) : [];
+  const stOwnList = () => [G.ownS, G.ownA, G.ownT][G.stTab];
+  const stCurId = () => [G.sled, G.av, G.trail][G.stTab];
+  const stOwned = (it) => stOwnList().indexOf(it.id) >= 0;
+  const stEquipped = () => { const L = storeList(), c = stCurId(); for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
   const stFocusBuy = () => { const it = storeList()[G.stCur]; return it && !stOwned(it) ? it : null; };      // odaktaki alınmamış ürün: satın al düğmesi görünür
   function openStore() { G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
   function closeStore() { G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); A.play('hit'); } }
-  function stEquip(it) { if (G.stTab) { G.av = it.id; store('bg_av', String(it.id)); } else { G.sled = it.id; store('bg_sled', String(it.id)); } }
+  function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; store('bg_av', String(it.id)); } else { G.sled = it.id; store('bg_sled', String(it.id)); } }
   function storePick(i) {      // karta dokunmak: sahipsen kuşanır, değilse sadece seçer (satın almaz)
     const it = storeList()[i];
     if (!it) return;
@@ -895,10 +953,10 @@
     if (!it) return;
     if (stLocked(G.stCur, it) || G.coins < it.price) { G.deny = 0.5; G.stDeny = G.stCur; A.play('deny'); return; }
     G.coins -= it.price; store('bg_coins', String(G.coins));
-    const own = G.stTab ? G.ownA : G.ownS;
-    own.push(it.id); store(G.stTab ? 'bg_avs' : 'bg_sleds', JSON.stringify(own));
+    const own = stOwnList();
+    own.push(it.id); store(['bg_sleds', 'bg_avs', 'bg_trails'][G.stTab], JSON.stringify(own));
     stEquip(it); G.stBuyT = 0; A.play('buy'); A.play('extraLife');
-    if (window.META) metaNote(META.on('buy', { kind: G.stTab ? 'pilot' : 'ship', id: it.id })); cloudPush();
+    if (window.META) metaNote(META.on('buy', { kind: ['ship', 'pilot', 'trail'][G.stTab], id: it.id })); cloudPush();
   }
   function storeKey(code) {      // klavye / kol: oklar gezinir, Enter alır ya da seçer, Q/E sekme, Esc geri
     const n = storeList().length;
@@ -910,6 +968,7 @@
     else if (code === 'pick') { if (stFocusBuy()) storeBuy(); else storePick(G.stCur); }
     else if (code === 'tab0') storeTab(0);
     else if (code === 'tab1') storeTab(1);
+    else if (code === 'tab2') storeTab(2);
     else if (code === 'back') closeStore();
     stScrollTo(G.stCur);
   }
@@ -928,13 +987,13 @@
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(bx, 63, bw, 4);
       ctx.fillStyle = '#ffd95a'; ctx.fillRect(bx, 63, bw * lvProgress(), 4);
     }
-    for (let q = 0; q < 2; q++) {
+    for (let q = 0; q < 3; q++) {
       const b = STORE_TAB[q], on = G.stTab === q;
       ctx.fillStyle = on ? '#f26a1b' : 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = on ? 'rgba(255,220,180,0.8)' : 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
-      text((q ? 'PİLOTLAR' : 'GEMİLER') + (IS_TOUCH ? '' : q ? '  ·  E' : '  ·  Q'), b.x + b.w / 2, b.y + 21, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
+      text(['GEMİLER', 'PİLOTLAR', 'İZLER'][q] + (IS_TOUCH ? '' : ['  ·  Q', '  ·  E', '  ·  R'][q]), b.x + b.w / 2, b.y + 21, 13, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
     }
-    const L = storeList(), own = G.stTab ? G.ownA : G.ownS, cur = G.stTab ? G.av : G.sled;
+    const L = storeList(), own = stOwnList(), cur = stCurId();
     if (!L.length) text('Yükleniyor…', W / 2, 320, 15, '#ffffff', 'center', 500);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 110, W, 406); ctx.clip();
     for (let i = 0; i < L.length; i++) {
@@ -946,7 +1005,16 @@
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(x, c.y, c.w, c.h, 12); ctx.fill();
       ctx.save(); ctx.beginPath(); ctx.roundRect(x + 2, c.y + 2, c.w - 4, c.h - 4, 10); ctx.clip();
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(px, py, 48, sel ? '255,200,90' : has ? '110,230,170' : '110,170,255', sel ? 0.28 : 0.16); ctx.restore();
-      if (G.stTab) COS.drawAvatar(ctx, it.id, px, py, 38, G.t + i * 0.7);
+      if (G.stTab === 2) {      // iz önizlemesi: gemi + akan iz parçacıkları
+        for (let q = 0; q < 14; q++) {
+          const f = ((G.t * 0.9 + q / 14 + i * 0.13) % 1), tr = TRAILS[it.id], col = tr.col ? tr.col[q % tr.col.length] : 'hsl(' + ((q * 26 + G.t * 120) % 360) + ',100%,70%)';
+          const big = it.id === 4 ? 1.5 : it.id === 5 ? 1.3 : 1;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - f; ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px + Math.sin(q * 2.3 + G.t * 3) * 7 * f * big, py + 12 + f * 44, (3.6 - f * 2.2) * big, 0, 6.3); ctx.fill(); ctx.restore();
+        }
+        if (window.COS) { ctx.save(); ctx.translate(px, py - 6); ctx.scale(1.5, 1.5); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
+      }
+      else if (G.stTab) COS.drawAvatar(ctx, it.id, px, py, 38, G.t + i * 0.7);
       else {
         ctx.translate(px, py + 2); ctx.scale(2.1, 2.1);
         COS.drawSled(ctx, it.id, sel ? Math.floor(G.t / 1.3) % 4 : 0, G.t + i * 0.7);      // seçili kızak güç kademelerini sırayla gösterir
@@ -984,10 +1052,11 @@
       let tx = 32;
       for (let q = 0; q < inf.tags.length; q++) {
         ctx.font = '700 10.5px ' + FONT; const tw = ctx.measureText(inf.tags[q]).width + 12;
-        ctx.fillStyle = G.stTab ? 'rgba(160,120,255,0.3)' : 'rgba(255,140,60,0.3)'; ctx.beginPath(); ctx.roundRect(tx, y0 + 7, tw, 16, 8); ctx.fill();
+        ctx.fillStyle = G.stTab === 2 ? 'rgba(90,220,200,0.3)' : G.stTab ? 'rgba(160,120,255,0.3)' : 'rgba(255,140,60,0.3)'; ctx.beginPath(); ctx.roundRect(tx, y0 + 7, tw, 16, 8); ctx.fill();
         text(inf.tags[q], tx + tw / 2, y0 + 19, 10.5, '#ffffff', 'center', 700); tx += tw + 5;
       }
-      if (!G.stTab) { fitText('ÖZEL: ' + inf.sp, W / 2, y0 + 40, 12, 300, '#ffe9b8', 700); fitText('ARTI: ' + inf.pa, W / 2, y0 + 58, 12, 300, 'rgba(190,215,240,0.9)', 500); }
+      if (G.stTab === 2) { fitText(inf.pa, W / 2, y0 + 44, 13, 300, '#e6fff8', 700); }
+      else if (!G.stTab) { fitText('ÖZEL: ' + inf.sp, W / 2, y0 + 40, 12, 300, '#ffe9b8', 700); fitText('ARTI: ' + inf.pa, W / 2, y0 + 58, 12, 300, 'rgba(190,215,240,0.9)', 500); }
       else { fitText('YETENEK: ' + inf.pa, W / 2, y0 + 40, 12, 300, '#e6dcff', 700); fitText('+ ' + (inf.pa2 || ''), W / 2, y0 + 58, 12, 300, '#e6dcff', 700); }
     }
     const fb = stFocusBuy();
@@ -1022,6 +1091,7 @@
   const dailyStage = () => { let k = 4 + dailySeed() % 36; if (k % BOSS_EVERY === BOSS_EVERY - 1) k++; return k; };
   const dailyBest = () => parseInt(store('bg_daily_' + dailyKey()) || '0', 10) || 0;
   const DAILY_LEN = 10;      // günün etabı: art arda 10 etap
+  function startEndless() { startGame(MAXLV); G.endless = true; G.last = 0; store('bg_last', '0'); pop(P.x, P.wy + 60, 'SONSUZ MOD', '#ff9fe0'); G.banner.a = 'SONSUZ MOD · ETAP ' + (MAXLV + 1); }
   function startDaily() { startGame(dailyStage(), true); G.dailyGates = 0; pop(P.x, P.wy + 60, 'GÜNÜN ETABI · ' + DAILY_LEN + ' ETAP', '#ffd95a'); }
   function endDaily(done) {
     G.dailyDone = done; G.mode = 'gameover'; G.overT = 0; G.won = false;
@@ -1032,7 +1102,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
-    G.won = false; G.daily = !!daily; G.dailyDone = false;
+    G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
@@ -1236,7 +1306,7 @@
     A.setEngine(s01);
 
     // motor izi
-    if (Math.random() < 0.5 + s01 * 0.5) part(P.x + rand(-2, 2), P.wy - 12, rand(-8, 8), -rand(30, 70), rand(0.15, 0.4), rand(1, 2.2), '#ffcf8a', true);
+    if (Math.random() < 0.5 + s01 * 0.5) { const big = G.trail === 4 ? 1.6 : G.trail === 5 ? 1.4 : 1; part(P.x + rand(-2, 2) * big, P.wy - 12, rand(-8, 8) * big, -rand(30, 70), rand(0.15, 0.4) * (G.trail ? 1.6 : 1), rand(1, 2.2) * big, trailCol(G.trail), true); }
 
     // ateş
     if (G.blastCd > 0) {
@@ -1383,7 +1453,8 @@
       if (G.daily) { pop(W / 2, gy + 110, 'GÜNÜN ETABI ' + G.dailyGates + '/' + DAILY_LEN, '#ffd95a'); }
       if (G.sec > G.best && !G.cheated) { G.best = G.sec; store('bg_stage', String(G.best)); }
       if (!G.cheated) { G.last = G.sec; store('bg_last', String(G.last)); }      // menüdeki devam: son oyunda varılan etap
-      if (G.sec >= MAXLV) {      // 50 etap bitti: oyun kazanıldı
+      if (G.sec >= MAXLV && !G.endless) {      // 100 etap bitti: oyun kazanıldı
+        store('bg_won', '1');
         G.won = true; G.mode = 'gameover'; G.overT = 0;
         if (cloudOn() && !G.cheated) { CLOUD.submitScore({ score: G.score, stage: G.sec, ship: G.sled, pilot: G.av, won: true }); cloudPush(); }
         if (window.META) { metaNote(META.on('win', { score: G.score })); metaNote(META.on('run', { stage: G.sec, score: G.score, time: G.fly - G.runT0, ship: G.sled, pilot: G.av })); }
@@ -1599,7 +1670,8 @@
   function bossUpdate(e, dt, playing) {
     if (!playing) return false;
     if (!e.on) {
-      e.on = true; e.scr = -60; e.onT = G.fly; G.boss = e; pop(W / 2, P.wy + 260, BOSS_NAMES[e.kind || 0] + ' GELİYOR', '#ff8f80'); A.play('orb');
+      e.on = true; e.scr = -60; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
+      e.cd = Math.max(e.cd, 2.2); e.cd2 = Math.max(e.cd2, 3); e.cd3 = Math.max(e.cd3, 6);      // giriş sinematiği sırasında ateş etmez
       e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.1 * G.power + 0.12 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
       tutHint('boss'); vib(60);
     }
@@ -1844,6 +1916,8 @@
   const tipSeen = (function () { try { return JSON.parse(store('bg_tips') || '{}') || {}; } catch (_) { return {}; } })();
   function tutHint(k) {
     if (!TIPS[k] || tipSeen[k] || G.mode !== 'playing' || cfg.auto) return;
+    if (k !== 'boss' && G.fly - (G.lastTipFly || -99) < 9) return;      // kartlar arasında en az 9 sn uçuş
+    G.lastTipFly = G.fly;
     tipSeen[k] = 1; store('bg_tips', JSON.stringify(tipSeen));
     G.mode = 'tip'; G.tipK = k; G.tipT = 0; mouse.down = false; A.pause && A.play('blastReady');
   }
@@ -2477,6 +2551,7 @@
     G.sensT = Math.max(0, G.sensT - dt);
     G.banner.t += dt; G.chapT += dt;
     G.edge = Math.max(0, G.edge - dt);
+    if (G.bossIntro && (G.bossIntro.t += dt) > 2.2) G.bossIntro = null;
     if (G.comboT > 0 && (G.comboT -= dt) <= 0) { if (G.combo >= 4 && window.META) metaNote(META.on('combo', { n: G.combo })); G.combo = 0; }
     for (let i = G.toasts.length - 1; i >= 0; i--) if ((G.toasts[i].t += dt) > 1.8) G.toasts.splice(i, 1);
     if (G.card && (G.card.t += dt) > 1.6) G.card = null;
@@ -2535,7 +2610,7 @@
     const vh = window.innerHeight, vw = window.innerWidth - used - (used ? 32 : 0);
     const ch = Math.max(200, Math.min(vh, vw * H / W)), cw = ch * W / H;
     canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, G && G.set && G.set.lowq ? 1.25 : 3);      // düşük grafik: daha az piksel
     px = cw * dpr / W;
     canvas.width = Math.round(W * px); canvas.height = Math.round(H * px);
   }
@@ -3536,7 +3611,7 @@
   }
   function drawSnow() {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < flakes.length; i++) { const f = flakes[i]; ctx.fillRect(f.x, f.y, f.s, f.s); }
+    for (let i = 0; i < flakes.length; i += G.lowFx ? 2 : 1) { const f = flakes[i]; ctx.fillRect(f.x, f.y, f.s, f.s); }
   }
   function drawPops() {
     for (let i = 0; i < pops.length; i++) {
@@ -3632,7 +3707,7 @@
     }
 
     const loop = Math.floor(G.sec / NSEC);
-    const stageLbl = G.daily ? 'GÜNÜN ETABI ' + ((G.dailyGates || 0) + 1) + '/' + DAILY_LEN : 'ETAP ' + (G.sec + 1) + '/' + MAXLV;
+    const stageLbl = G.endless ? 'SONSUZ · ETAP ' + (G.sec + 1) : G.daily ? 'GÜNÜN ETABI ' + ((G.dailyGates || 0) + 1) + '/' + DAILY_LEN : 'ETAP ' + (G.sec + 1) + '/' + MAXLV;
     text(stageLbl, W / 2, 15, 10, 'rgba(190,215,240,0.8)', 'center', 500);
     todIcon(W / 2 - ctx.measureText(stageLbl).width / 2 - 11, 11.5);
     text(LV.info(G.sec).name.toLocaleUpperCase('tr'), W / 2, 33, 15, '#ffe9b8', 'center', 700);
@@ -3711,10 +3786,15 @@
 
     if (G.rapid && G.mode === 'playing') text('HIZLI AKINTI  ›››', W / 2, 108, 15, '#e6f8ff', 'center', 700);
     if (G.boss && !G.boss.dead && !G.boss.flee) {
-      const b = G.boss, bw2 = 190, bx2 = (W - bw2) / 2, f2 = clamp(b.hp / b.maxHp, 0, 1);
-      text('BEKÇİ', W / 2, 72, 11, '#ff9fe0', 'center', 700);
-      ctx.fillStyle = 'rgba(8,18,30,0.85)'; ctx.fillRect(bx2 - 1, 76, bw2 + 2, 7);
-      ctx.fillStyle = f2 > 0.4 ? '#ff5fb8' : '#ff5a4d'; ctx.fillRect(bx2, 77, bw2 * f2, 5);
+      const b = G.boss, bw2 = 250, bx2 = (W - bw2) / 2, f2 = clamp(b.hp / b.maxHp, 0, 1);
+      b.hpShow = b.hpShow === undefined ? f2 : Math.max(f2, b.hpShow - 0.25 / 60);      // gecikmeli beyaz hasar şeridi
+      text(BOSS_NAMES[b.kind || 0], W / 2, 70, 12, '#ff9fe0', 'center', 700);
+      ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.roundRect(bx2 - 2, 74, bw2 + 4, 11, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(bx2, 76, bw2 * b.hpShow, 7);
+      const hg = ctx.createLinearGradient(bx2, 0, bx2 + bw2, 0); hg.addColorStop(0, f2 > 0.4 ? '#ff3d8a' : '#ff3d2a'); hg.addColorStop(1, f2 > 0.4 ? '#ff9fe0' : '#ff8a5a');
+      ctx.fillStyle = hg; ctx.fillRect(bx2, 76, bw2 * f2, 7);
+      ctx.fillStyle = 'rgba(8,18,30,0.8)'; for (let q = 1; q < 10; q++) ctx.fillRect(bx2 + bw2 * q / 10 - 0.5, 76, 1, 7);
+      ctx.strokeStyle = 'rgba(255,159,224,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx2 - 2, 74, bw2 + 4, 11, 5); ctx.stroke();
     }
     if (G.windWarn && G.mode === 'playing') {
       const active = Math.abs(G.wind) > 4;
@@ -3740,6 +3820,18 @@
       const fin = G.chapN > MAXLV / BOSS_EVERY;      // son bekçi: yeni bölüm yok, fenere ulaşınca zafer
       text(fin ? 'SON FENER' : 'BÖLÜM ' + G.chapN, W / 2, 330, 44, '#ffffff', 'center', 700);
       text(fin ? 'eve son birkaç kulaç kaldı' : 'artık buradan bedava başlayabilirsin', W / 2, 354, 12, 'rgba(190,215,240,0.85)', 'center', 500);
+      ctx.globalAlpha = 1;
+    }
+    if (G.bossIntro) {      // bekçi giriş sinematiği: siyah bantlar, ad, kısa tanım
+      const bi = G.bossIntro, a = Math.min(1, bi.t * 4, (2.2 - bi.t) / 0.5), bar = 70 * Math.min(1, bi.t * 5) * Math.min(1, (2.2 - bi.t) / 0.4);
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bar); ctx.fillRect(0, H - bar, W, bar);
+      ctx.globalAlpha = Math.max(0, a);
+      const cd = CODEX.find((c) => c.k === 'boss' + bi.k), sl = (1 - Math.min(1, bi.t * 3)) * 40;
+      ctx.fillStyle = 'rgba(30,6,24,0.75)'; ctx.fillRect(0, 230, W, 96);
+      ctx.fillStyle = '#ff5fb8'; ctx.fillRect(0, 230, W * Math.min(1, bi.t * 3), 2); ctx.fillRect(W - W * Math.min(1, bi.t * 3), 324, W * Math.min(1, bi.t * 3), 2);
+      text('BEKÇİ · ' + (Math.floor(G.sec / BOSS_EVERY) + 1) + '. BÖLÜM', W / 2 - sl, 254, 12, '#ff9fe0', 'center', 700);
+      text(BOSS_NAMES[bi.k], W / 2 + sl, 290, 34, '#ffffff', 'center', 700);
+      if (cd) fitText(cd.d.split('.')[0] + '.', W / 2, 314, 12, 320, 'rgba(255,220,240,0.9)', 500);
       ctx.globalAlpha = 1;
     }
     // etap başlığı
@@ -3940,7 +4032,7 @@
   function drawGameOver() {
     dim(Math.min(0.66, G.overT * 1.2));
     const loop = Math.floor(G.sec / NSEC);
-    text(G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ', W / 2, 190, G.daily ? 34 : 40, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 'center', 700);
+    text(G.endless ? 'SONSUZ MOD BİTTİ' : G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ', W / 2, 190, G.daily ? 34 : 40, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 'center', 700);
     text(G.daily ? dailyKey() + ' · ' + LV.info(G.sec).name : G.won ? 'EVE ULAŞTIN · ' + MAXLV + ' ETAP TAMAM' : 'ETAP ' + (G.sec + 1) + ' · ' + LV.info(G.sec).name, W / 2, 218, 15, '#ffcf8a', 'center', 500);
     text('PUAN', W / 2, 262, 12, 'rgba(190,215,240,0.85)', 'center', 500);
     text(String(G.score).padStart(6, '0'), W / 2, 304, 46, '#ffffff', 'center', 700);
@@ -3961,6 +4053,12 @@
       button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
       text(can ? 'Devam edince puan sıfırlanır, etabın başından başlarsın.' : 'Devam için ' + (cost - G.coins) + ' altın daha gerekli.',
         W / 2, BTN.overShare.y + BTN.overShare.h + 20, 12.5, can ? 'rgba(190,215,240,0.85)' : '#ff8f80', 'center', 500);
+    } else if (G.won) {
+      button(BTN.overA, 'SONSUZ MODA DEVAM', '∞', true, true);
+      button(BTN.overB, 'BAŞTAN BAŞLA', null, false, true);
+      button(BTN.overC, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+      button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
+      text('Sonsuz modda kanyon bitmez, her etap biraz daha zorlaşır.', W / 2, BTN.overShare.y + BTN.overShare.h + 20, 12, 'rgba(190,215,240,0.85)', 'center', 500);
     } else {
       button(BTN.overA, IS_TOUCH ? 'YENİDEN BAŞLA' : 'YENİDEN BAŞLA  ·  ENTER', null, true, true);
       button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
@@ -4006,7 +4104,7 @@
     else if (G.mode === 'settings') drawSettings();
     else if (G.mode === 'lb') drawLb();
     else if (G.mode === 'codex') drawCodex();
-    else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); }
+    else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); if (G.gift) drawGift(); }
     else {
       drawHud();
       if (G.mode === 'gameover') { drawGameOver(); drawMuteBtn(); }
@@ -4035,6 +4133,7 @@
     // sürüm etiketi: karartmaların da üstünde, oyun sırasında dahil her zaman görünür
     ctx.globalAlpha = 1;
     if (G.mode === 'intro') drawIntro();
+    if (G.set.fps) text(Math.round(G.fps || 0) + ' FPS', 6, H - 5, 11, (G.fps || 60) < 40 ? '#ff8f80' : '#7dffb0', 'left', 700);
     text(VERSION, W - 6, H - 5, 12, '#ffffff', 'right', 700);
   }
 
@@ -4044,7 +4143,9 @@
     const real = Math.min(0.034, Math.max(0, (ts - last) / 1000));
     last = ts;
     G.frameAvg += ((ts - last + real * 1000) - G.frameAvg) * 0.02;
-    if (!G.lowFx && real >= 0.026) { G.slowAcc += real; if (G.slowAcc > 3) G.lowFx = true; } else G.slowAcc = Math.max(0, G.slowAcc - real * 0.5);      // 3 sn boyunca <38 fps: efektleri azalt
+    if (!G.autoLow && real >= 0.026) { G.slowAcc += real; if (G.slowAcc > 3) G.autoLow = true; } else G.slowAcc = Math.max(0, G.slowAcc - real * 0.5);      // 3 sn boyunca <38 fps: efektleri azalt
+    G.lowFx = !!(G.autoLow || G.set.lowq);
+    if (real > 0) G.fps = (G.fps || 60) * 0.95 + (1 / real) * 0.05;
     let dt = real;
     if (G.hitStop > 0) { G.hitStop -= real; dt *= 0.12; }      // vuruş durması: an kısa süre yavaşlar
     update(dt);
@@ -4055,6 +4156,7 @@
   resize();
   if (window.META) META.init(UI);
   if (store('bg_intro') !== '1' && !cfg.auto) { G.mode = 'intro'; G.introT = 0; }      // ilk açılış: çizgi roman
+  else if (!cfg.auto) giftCheck();
   if (window.MAP) MAP.init(UI);
   A.setMusicLevel(G.set.music); A.setSfxLevel(G.set.sfx);
   if (document.fonts && document.fonts.load) {
