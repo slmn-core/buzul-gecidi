@@ -4009,8 +4009,13 @@
         ctx.beginPath(); ctx.arc(cx - 9, cy - 6, 3, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 9, cy - 6, 3, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
       }
       ctx.lineCap = 'butt';
-      fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, k === 0 ? '#3a1e04' : '#ffffff', 700);
-      if (!IS_TOUCH) text(tiles[i][2], b.x + b.w - 7, b.y + 11, 8.5, k === 0 ? 'rgba(58,30,4,0.7)' : 'rgba(190,215,240,0.6)', 'right', 700);
+      if (k === 0) {      // altın zeminde gölgesiz, keskin koyu yazı
+        ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1402'; ctx.fillText(tiles[i][1], cx, b.y + 54);
+        if (!IS_TOUCH) { ctx.font = '700 8.5px ' + FONT; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(42,20,2,0.7)'; ctx.fillText(tiles[i][2], b.x + b.w - 7, b.y + 11); }
+      } else {
+        fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, '#ffffff', 700);
+        if (!IS_TOUCH) text(tiles[i][2], b.x + b.w - 7, b.y + 11, 8.5, 'rgba(190,215,240,0.6)', 'right', 700);
+      }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
     {      // günün etabı
