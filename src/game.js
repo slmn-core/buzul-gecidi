@@ -430,7 +430,7 @@
     if (G.mode === 'store') {
       for (let q = 0; q < 2; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
       let ci = -1;
-      for (let i = 0; i < storeList().length; i++) if (inBtn(p, storeCard(i))) ci = i;
+      if (p.y > 110 && p.y < 516) for (let i = 0; i < storeList().length; i++) if (inBtn(p, storeCard(i))) ci = i;      // görünmeyen (kırpılmış) kartlar GERİ'yi yutmasın
       if (ci >= 0 || (p.y > 110 && p.y < 516)) { G.drag = { y: p.y, s: G.stScroll || 0, moved: false, i: ci, store: true }; return; }
       if (stFocusBuy()) { if (inBtn(p, BTN.storeBuy)) storeBuy(); else if (inBtn(p, BTN.storeBack2)) closeStore(); }
       else if (inBtn(p, BTN.storeBack)) closeStore();
