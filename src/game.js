@@ -166,7 +166,19 @@
     { id: 4, name: 'ALEV', price: 1300, desc: 'İri kor ve kızıl alev dili.', col: ['#ff6a2a', '#ffb347', '#ff3d2a'] },
     { id: 5, name: 'HAYALET', price: 1800, desc: 'Mor sis ve süzülen ruh ışıkları.', col: ['#c9a3ff', '#8a5cff', '#e8d8ff'] }
   ];
-  const trailCol = (id) => { const tr = TRAILS[id] || TRAILS[0]; return tr.col ? tr.col[Math.floor(Math.random() * tr.col.length)] : 'hsl(' + Math.floor((G.t * 120 + Math.random() * 60) % 360) + ',100%,70%)'; };
+  // Her geminin kendine ait sabit motor izi (mağazada satılmaz)
+  const SHIP_TRAIL = [
+    { col: ['#ffcf8a', '#ffb347'], big: 1 },                  // KEŞİF: sıcak turuncu
+    { col: ['#bff4ff', '#7fd6f0', '#ffffff'], big: 1.1 },     // KUTUP TİLKİSİ: buz kıvılcımı
+    { col: ['#ff6a2a', '#ffd23a', '#ff3d2a'], big: 1.4 },     // KIZIL ŞİMŞEK: alev ve şimşek sarısı
+    { col: ['#ff9fe0', '#c48bff', '#ffffff'], big: 1.2 },     // MOR KUYRUKLU YILDIZ: yıldız tozu
+    { col: ['#7dffb0', '#3fcf72', '#d8ffe6'], big: 1.2 },     // ZÜMRÜT EJDER: yeşil kor
+    { col: ['#ffe14d', '#ffd95a', '#fff3b0'], big: 1.2 },     // ALTIN İMPARATOR: altın toz
+    { col: ['#9fe8ff', '#5ad0ff', '#e6fbff'], big: 1.5 },     // KUTUP BALİNASI: geniş buhar
+    { col: ['#ff4a4a', '#8a1a1a', '#ff9a9a'], big: 1.1 },     // KARA DUL: kızıl
+    { col: null, big: 1.3 }                                    // PRİZMA: gökkuşağı
+  ];
+  const trailCol = (id) => { const tr = SHIP_TRAIL[id] || SHIP_TRAIL[0]; return tr.col ? tr.col[Math.floor(Math.random() * tr.col.length)] : 'hsl(' + Math.floor((G.t * 120 + Math.random() * 60) % 360) + ',100%,70%)'; };
   const loadJ = (k, d) => { try { const v = JSON.parse(store(k) || 'null'); return Array.isArray(v) ? v : d; } catch (_) { return d; } };
   const G = {
     sled: parseInt(store('bg_sled') || '0', 10) || 0, av: parseInt(store('bg_av') || '0', 10) || 0,      // mağaza: seçili kızak ve avatar
@@ -287,7 +299,7 @@
     if (G.mode === 'intro') { if (hit[0]) introTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) introEnd(); return; }
     if (G.mode === 'store') {      // kol: yön tuşları gezinir, A al/seç, LB/RB sekme, B geri
       if (hit[14]) storeKey('left'); else if (hit[15]) storeKey('right'); else if (hit[12]) storeKey('up'); else if (hit[13]) storeKey('down');
-      if (hit[0]) storeKey('pick'); if (hit[4]) storeKey(G.stTab === 2 ? 'tab1' : 'tab0'); if (hit[5]) storeKey(G.stTab === 0 ? 'tab1' : 'tab2'); if (hit[1] || hit[8]) storeKey('back');
+      if (hit[0]) storeKey('pick'); if (hit[4]) storeKey('tab0'); if (hit[5]) storeKey('tab1'); if (hit[1] || hit[8]) storeKey('back');
       return;
     }
     if (G.mode === 'map') { if (hit[1]) closePage(); else if (hit[12]) mapResult(MAP.key('ArrowUp', mapSt())); else if (hit[13]) mapResult(MAP.key('ArrowDown', mapSt())); else if (hit[0]) mapResult(MAP.key('Enter', mapSt())); return; }
@@ -416,7 +428,7 @@
     if (G.mode === 'lb') { lbTap(p); return; }
     if (G.mode === 'codex') { if (G.cdSel != null || inBtn(p, BTN.storeBack)) { codexTap(p); return; } G.drag = { y: p.y, s: G.cdScroll || 0, moved: false, codex: true, p: p }; return; }
     if (G.mode === 'store') {
-      for (let q = 0; q < 3; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
+      for (let q = 0; q < 2; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
       let ci = -1;
       for (let i = 0; i < storeList().length; i++) if (inBtn(p, storeCard(i))) ci = i;
       if (ci >= 0 || (p.y > 110 && p.y < 516)) { G.drag = { y: p.y, s: G.stScroll || 0, moved: false, i: ci, store: true }; return; }
@@ -926,7 +938,7 @@
   }
 
   // ---- Mağaza: altınla kızak ve avatar
-  const STORE_TAB = [{ x: 24, y: 76, w: 100, h: 30 }, { x: 130, y: 76, w: 100, h: 30 }, { x: 236, y: 76, w: 100, h: 30 }];
+  const STORE_TAB = [{ x: 24, y: 76, w: 150, h: 30 }, { x: 186, y: 76, w: 150, h: 30 }];
   const storeCard = (i) => ({ x: 24 + (i % 2) * 162, y: 114 + Math.floor(i / 2) * 134 - (G.stScroll || 0), w: 150, h: 126 });
   const stMaxScroll = () => Math.max(0, Math.ceil(storeList().length / 2) * 134 - 402);
   function stScrollTo(i) { const top = 114 + Math.floor(i / 2) * 134, sc = G.stScroll || 0; if (top - sc < 114) G.stScroll = Math.max(0, top - 114); else if (top + 126 - sc > 516) G.stScroll = Math.min(stMaxScroll(), top + 126 - 516); }
@@ -938,7 +950,7 @@
   const stOwned = (it) => stOwnList().indexOf(it.id) >= 0;
   const stEquipped = () => { const L = storeList(), c = stCurId(); for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
   const stFocusBuy = () => { const it = storeList()[G.stCur]; return it && !stOwned(it) ? it : null; };      // odaktaki alınmamış ürün: satın al düğmesi görünür
-  function openStore() { G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
+  function openStore() { if (G.stTab > 1) G.stTab = 0; G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
   function closeStore() { G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); A.play('hit'); } }
   function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; store('bg_av', String(it.id)); } else { G.sled = it.id; store('bg_sled', String(it.id)); } }
@@ -968,7 +980,6 @@
     else if (code === 'pick') { if (stFocusBuy()) storeBuy(); else storePick(G.stCur); }
     else if (code === 'tab0') storeTab(0);
     else if (code === 'tab1') storeTab(1);
-    else if (code === 'tab2') storeTab(2);
     else if (code === 'back') closeStore();
     stScrollTo(G.stCur);
   }
@@ -987,11 +998,11 @@
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(bx, 63, bw, 4);
       ctx.fillStyle = '#ffd95a'; ctx.fillRect(bx, 63, bw * lvProgress(), 4);
     }
-    for (let q = 0; q < 3; q++) {
+    for (let q = 0; q < 2; q++) {
       const b = STORE_TAB[q], on = G.stTab === q;
       ctx.fillStyle = on ? '#f26a1b' : 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = on ? 'rgba(255,220,180,0.8)' : 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
-      text(['GEMİLER', 'PİLOTLAR', 'İZLER'][q] + (IS_TOUCH ? '' : ['  ·  Q', '  ·  E', '  ·  R'][q]), b.x + b.w / 2, b.y + 21, 13, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
+      text(['GEMİLER', 'PİLOTLAR'][q] + (IS_TOUCH ? '' : ['  ·  Q', '  ·  E'][q]), b.x + b.w / 2, b.y + 21, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
     }
     const L = storeList(), own = stOwnList(), cur = stCurId();
     if (!L.length) text('Yükleniyor…', W / 2, 320, 15, '#ffffff', 'center', 500);
@@ -1016,6 +1027,12 @@
       }
       else if (G.stTab) COS.drawAvatar(ctx, it.id, px, py, 38, G.t + i * 0.7);
       else {
+        const tr = SHIP_TRAIL[it.id] || SHIP_TRAIL[0];
+        for (let q = 0; q < 10; q++) {      // geminin kendi motor izi
+          const f = ((G.t * 1.1 + q / 10 + i * 0.13) % 1), col = tr.col ? tr.col[q % tr.col.length] : 'hsl(' + ((q * 36 + G.t * 120) % 360) + ',100%,70%)';
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - f) * 0.9; ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px + Math.sin(q * 2.3 + G.t * 3) * 5 * f * tr.big, py + 26 + f * 30, (2.8 - f * 1.8) * tr.big, 0, 6.3); ctx.fill(); ctx.restore();
+        }
         ctx.translate(px, py + 2); ctx.scale(2.1, 2.1);
         COS.drawSled(ctx, it.id, sel ? Math.floor(G.t / 1.3) % 4 : 0, G.t + i * 0.7);      // seçili kızak güç kademelerini sırayla gösterir
       }
@@ -1306,7 +1323,7 @@
     A.setEngine(s01);
 
     // motor izi
-    if (Math.random() < 0.5 + s01 * 0.5) { const big = G.trail === 4 ? 1.6 : G.trail === 5 ? 1.4 : 1; part(P.x + rand(-2, 2) * big, P.wy - 12, rand(-8, 8) * big, -rand(30, 70), rand(0.15, 0.4) * (G.trail ? 1.6 : 1), rand(1, 2.2) * big, trailCol(G.trail), true); }
+    if (Math.random() < 0.5 + s01 * 0.5) { const big = (SHIP_TRAIL[G.sled] || SHIP_TRAIL[0]).big; part(P.x + rand(-2, 2) * big, P.wy - 12, rand(-8, 8) * big, -rand(30, 70), rand(0.15, 0.4) * (G.sled ? 1.5 : 1), rand(1, 2.2) * big, trailCol(G.sled), true); }
 
     // ateş
     if (G.blastCd > 0) {
