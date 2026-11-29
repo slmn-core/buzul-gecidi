@@ -727,7 +727,8 @@
   function codexPortrait(c, x, y, sc, t) {      // sentetik varlıkla gerçek çizim fonksiyonlarını kullan
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
     try {
-      if (c.k === 'meteor') { if (window.FOES && FOES.drawMeteor) FOES.drawMeteor(ctx, { r: 13, rot: t, ph: 0 }, 0, 0, t); }
+      if (c.power) { const sv = coinsL.slice(); coinsL.length = 0; coinsL.push({ x: 0, wy: P.wy + PSY, v: 0, pw: true, k: c.k.slice(3), ph: 0 }); drawCoins(); coinsL.length = 0; for (const q of sv) coinsL.push(q); }
+      else if (c.k === 'meteor') { if (window.FOES && FOES.drawMeteor) FOES.drawMeteor(ctx, { r: 13, rot: t, ph: 0 }, 0, 0, t); }
       else if (c.k.indexOf('boss') === 0) drawBossKind({ type: 'boss', kind: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0, scr: 0, x: 0, wy: 0 }, 0, 0, false);
       else if (c.k.indexOf('mini') === 0) { if (window.FOES && FOES.drawMini) FOES.drawMini(ctx, { type: 'mini', mk: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t); }
       else {
@@ -739,20 +740,20 @@
   }
   function drawCodex() {
     dim(0.88);
-    const seenN = CODEX.filter((c) => CDX.seen[c.k]).length;
+    const seenN = CODEX.filter((c) => CDX.seen[c.k] || c.power).length;
     text('KOLEKSİYON', W / 2, 44, 26, '#ffffff', 'center', 700);
     text(seenN + ' / ' + CODEX.length + ' kart açıldı', W / 2, 68, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60, 78, 240, 4); ctx.fillStyle = '#7dffb0'; ctx.fillRect(60, 78, 240 * seenN / CODEX.length, 4);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 100, W, 486); ctx.clip();
     for (let i = 0; i < CODEX.length; i++) {
       const c = CODEX[i], b = cdxCard(i); if (b.y > 600 || b.y + b.h < 90) continue;
-      const seen = !!CDX.seen[c.k], boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
+      const seen = !!CDX.seen[c.k] || c.power, boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
       const bg = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
       bg.addColorStop(0, seen ? (boss ? 'rgba(70,30,60,0.95)' : mini ? 'rgba(60,46,16,0.95)' : 'rgba(18,36,56,0.95)') : 'rgba(14,20,30,0.9)'); bg.addColorStop(1, 'rgba(6,14,24,0.96)');
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
       ctx.strokeStyle = seen ? (boss ? 'rgba(255,122,209,0.6)' : mini ? 'rgba(255,207,138,0.6)' : 'rgba(190,215,240,0.4)') : 'rgba(190,215,240,0.15)'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, b.w - 4, 70, 9); ctx.clip();
-      if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.62 : mini ? 1.0 : 1.7, G.t + i); }
+      if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.62 : mini ? 1.0 : c.power ? 2.2 : 1.7, G.t + i); }
       else { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + 36, 22, 0, 6.3); ctx.fill(); text('?', b.x + b.w / 2, b.y + 45, 26, 'rgba(190,215,240,0.4)', 'center', 700); }
       ctx.restore();
       fitText(seen ? c.n : '???', b.x + b.w / 2, b.y + 90, 11.5, b.w - 8, seen ? '#ffffff' : 'rgba(190,215,240,0.5)', 700);
@@ -766,17 +767,18 @@
   }
   function drawCodexDetail(c) {
     dim(0.7);
-    const seen = !!CDX.seen[c.k], boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
+    const seen = !!CDX.seen[c.k] || c.power, boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
     ctx.fillStyle = 'rgba(8,18,30,0.97)'; ctx.beginPath(); ctx.roundRect(22, y0, 316, 470, 16); ctx.fill();
     ctx.strokeStyle = boss ? 'rgba(255,122,209,0.7)' : mini ? 'rgba(255,207,138,0.7)' : 'rgba(190,215,240,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(34, y0 + 12, 292, 150, 12); ctx.clip();
     ctx.fillStyle = 'rgba(2,10,20,0.6)'; ctx.fillRect(34, y0 + 12, 292, 150);
-    if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.2 : mini ? 2.0 : 3.2, G.t); }
+    if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.2 : mini ? 2.0 : c.power ? 4 : 3.2, G.t); }
     else text('?', W / 2, y0 + 104, 60, 'rgba(190,215,240,0.4)', 'center', 700);
     ctx.restore();
     text(seen ? c.n : '???', W / 2, y0 + 192, 22, '#ffffff', 'center', 700);
-    text(c.c + (seen ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
-    if (seen) {
+    text(c.c + (seen && !c.power ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
+    if (seen && c.power) { const words = c.d.split(' '); let line = '', ly = y0 + 250; for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 14px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 14, '#ffffff', 'center', 500); line = words[i]; ly += 20; } else line = tst; } if (line) text(line, W / 2, ly, 14, '#ffffff', 'center', 500); }
+    else if (seen) {
       const words = c.d.split(' '); let line = '', ly = y0 + 240;
       for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 13px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500); line = words[i]; ly += 18; } else line = tst; }
       if (line) text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500);
@@ -1820,7 +1822,7 @@
     if (!G.tut) return;
     G.tutSeen = G.tutSeen || {};
     if (G.tutSeen[k]) return;
-    G.tutSeen[k] = 1; G.tutMsg = TUT[k]; G.tutT = 4.2; A.play('blastReady');
+    G.tutSeen[k] = 1; G.tutMsg = TUT[k]; G.tutT = 2.6; A.play('blastReady');
     if (Object.keys(G.tutSeen).length >= 6) { G.tut = false; store('bg_tut', '1'); }
   }
   // ---- Koleksiyon (bestiyer): karşılaşılan her düşman kart olarak açılır
@@ -1853,6 +1855,14 @@
     { k: 'boss8', n: 'GÖLGE KUZGUN', c: 'BEKÇİ', d: 'Işınlanan gölge kuş. Nişanlı beşli ve halka; özel: Karanlık.', hp: 1080, atk: 5, spd: 5, dng: 5, pts: 2500, from: 90 },
     { k: 'boss9', n: 'BUZULUN TANRISI', c: 'BEKÇİ', d: 'Buzulun efendisi. Bütün desenler sırayla; özel: Yargı.', hp: 1190, atk: 5, spd: 4, dng: 5, pts: 2500, from: 100 }
   ];
+  const PW_CARDS = [
+    ['pw', 'GÜÇLENDİRME', 'Silahı bir kademe güçlendirir (16 kademe). Tam güçte misil yağmuru.'],
+    ['sh', 'KALKAN', 'Bir darbeyi emer.'], ['wing', 'YARDIMCI DRONLAR', 'İki yanda uçup güdümlü füze atar; 3 kademe.'],
+    ['mag', 'MIKNATIS', 'Yakındaki altın ve güçlendirmeleri çeker; 3 kademe.'], ['wd', 'RÜZGÂR KALKANI', 'Ölene kadar rüzgârdan etkilenmezsin.'],
+    ['sk', 'SÜZÜLME MOTORU', 'Kıyıdan bir kez süzülerek geçirir; karada 5 sn kalma.'], ['tm', 'ZAMAN YAVAŞLATMA', '4 sn düşmanlar ve mermiler yavaşlar.'],
+    ['gh', 'HAYALET', '6 sn kıyılardan geçebilirsin.'], ['x2', 'ÇİFT PUAN', '10 sn tüm puanlar iki kat.'], ['fu', 'YAKIT DOLUMU', 'Yakıtı anında doldurur.']
+  ];
+  for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const CDX = (function () { try { const v = JSON.parse(store('bg_codex') || '{}'); return { seen: v.seen || {}, kills: v.kills || {} }; } catch (_) { return { seen: {}, kills: {} }; } })();
   let cdxDirty = 0;
   function cdxSave() { store('bg_codex', JSON.stringify(CDX)); cdxDirty = 0; }
@@ -2094,7 +2104,7 @@
     G.shake = Math.max(G.shake, e.type === 'turret' ? 5 : 3);
     A.play(e.type === 'ice' ? 'shatter' : e.type === 'turret' || e.type === 'boss' ? 'bigExplode' : 'explode', { x: e.x });
     if (e.type === 'crystal' && byShot) for (let q = 0; q < 3; q++) mkEnt('shard', e.x + (q - 1) * 6, e.wy, e.hard, { vx: (q - 1) * 130 });
-    if (byShot && e.type !== 'ice' && e.type !== 'boss' && e.type !== 'shard' && !solid(e.x, e.wy)) {
+    if (byShot && e.type !== 'ice' && e.type !== 'boss' && e.type !== 'shard' && !solid(e.x, e.wy) && Math.random() < 0.5) {      // düşüşler yarıya indi
       const r = Math.random();
       let k = null;
       if (r < WING_DROP) k = 'wing';
@@ -2389,8 +2399,8 @@
     G.banner.t += dt; G.chapT += dt;
     G.edge = Math.max(0, G.edge - dt);
     if (G.comboT > 0 && (G.comboT -= dt) <= 0) { if (G.combo >= 4 && window.META) metaNote(META.on('combo', { n: G.combo })); G.combo = 0; }
-    for (let i = G.toasts.length - 1; i >= 0; i--) if ((G.toasts[i].t += dt) > 3.2) G.toasts.splice(i, 1);
-    if (G.card && (G.card.t += dt) > 2.2) G.card = null;
+    for (let i = G.toasts.length - 1; i >= 0; i--) if ((G.toasts[i].t += dt) > 1.8) G.toasts.splice(i, 1);
+    if (G.card && (G.card.t += dt) > 1.6) G.card = null;
     if (G.tutT > 0) G.tutT -= dt;
     let scroll = 0;
 
@@ -3513,7 +3523,8 @@
       ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(W / 2 - 30, 70, 60, 2); ctx.fillStyle = '#ffe9b8'; ctx.fillRect(W / 2 - 30, 70, 60 * G.comboT / 1.6, 2);
     }
     if (G.card) {      // etap sonu puan kartı
-      const c = G.card, a = Math.min(1, c.t * 5, (2.2 - c.t) / 0.5), yy = 300;
+      const c = G.card, a = Math.min(1, c.t * 6, (1.6 - c.t) / 0.4), yy = 300;
+      ctx.save(); ctx.translate(W / 2, yy + 48); ctx.scale(0.75, 0.75); ctx.translate(-W / 2, -(yy + 48));
       ctx.globalAlpha = Math.max(0, a);
       ctx.fillStyle = 'rgba(6,16,28,0.86)'; ctx.beginPath(); ctx.roundRect(50, yy, 260, 96, 14); ctx.fill();
       ctx.strokeStyle = 'rgba(255,217,90,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -3526,20 +3537,19 @@
       }
       const mm = Math.floor(c.time / 60), ss = Math.floor(c.time % 60);
       text(mm + ':' + (ss < 10 ? '0' : '') + ss + '   ·   isabet %' + Math.round(c.acc * 100) + '   ·   +' + c.coins + ' altın', W / 2, yy + 84, 12, 'rgba(190,215,240,0.9)', 'center', 500);
-      ctx.globalAlpha = 1;
+      ctx.restore(); ctx.globalAlpha = 1;
     }
     for (let i = 0; i < G.toasts.length; i++) {      // görev / madalya bildirimleri
-      const tt = G.toasts[i], a = Math.min(1, tt.t * 4, (3.2 - tt.t) * 3), yy = 96 + i * 46 - (1 - Math.min(1, tt.t * 4)) * 20;
+      const tt = G.toasts[i], a = Math.min(1, tt.t * 6, (1.8 - tt.t) / 0.5), yy = 92 + i * 34 - (1 - Math.min(1, tt.t * 6)) * 12;
       ctx.globalAlpha = Math.max(0, a);
-      ctx.fillStyle = 'rgba(6,16,28,0.9)'; ctx.beginPath(); ctx.roundRect(30, yy, 300, 40, 10); ctx.fill();
+      ctx.fillStyle = 'rgba(6,16,28,0.9)'; ctx.beginPath(); ctx.roundRect(60, yy, 240, 30, 8); ctx.fill();
       ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.2; ctx.stroke();
-      fitText(tt.title, tt.reward ? 165 : W / 2, yy + 17, 12.5, 250, '#ffffff', 700);
-      if (tt.sub) fitText(tt.sub, tt.reward ? 165 : W / 2, yy + 32, 10.5, 250, 'rgba(190,215,240,0.85)', 500);
-      if (tt.reward) { coinIcon(296, yy + 20, 5, 1); text('+' + tt.reward, 306, yy + 24, 12, '#ffd95a', 'left', 700); }
+      fitText(tt.title, tt.reward ? 165 : W / 2, yy + 19, 11, tt.reward ? 180 : 225, '#ffffff', 700);
+      if (tt.reward) { coinIcon(268, yy + 15, 4.5, 1); text('+' + tt.reward, 276, yy + 19, 11, '#ffd95a', 'left', 700); }
       ctx.globalAlpha = 1;
     }
     if (G.tutT > 0 && G.tutMsg) {      // öğretici ipucu
-      const a = Math.min(1, G.tutT * 3, (4.2 - G.tutT) * 3), yy = H - 118;
+      const a = Math.min(1, G.tutT * 3, (2.6 - G.tutT) * 4), yy = H - 118;
       ctx.globalAlpha = Math.max(0, a);
       ctx.fillStyle = 'rgba(6,16,28,0.9)'; ctx.beginPath(); ctx.roundRect(28, yy, 304, 40, 10); ctx.fill();
       ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.2; ctx.stroke();
