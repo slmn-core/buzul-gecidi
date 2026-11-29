@@ -325,7 +325,7 @@
     caption(ctx, ['İÇ ISI', (v < 0 ? '−' : '+') + Math.abs(v) + '°C'], PW - 6, 44, { a: a, sizes: [13, 26], bg: '#ffffff', color: v < 0 ? '#1a5fa8' : '#c2410c', right: true, rot: 0.05, pad: 6, center: true });
     const zz = (u > DOFF[0] - 0.5 && u < DOFF[0] + 0.25) || (u > DOFF[1] - 0.5 && u < DOFF[1] + 0.25);
     if (zz) sfx(ctx, 'ZZZT!', u < DOFF[0] + 0.3 ? 70 : 222, u < DOFF[0] + 0.3 ? 262 : 234, 26, -0.15 + Math.sin(u * 40) * 0.05, 1, '#ffffff', '#6fd3ff');
-    caption(ctx, ['ÜSLERİN ISISI TÜKENİYOR...'], -8, 440, { a: clamp((u - 0.5) / 0.3), size: 25, rot: 0.02, left: true, pad: 10 });
+    caption(ctx, ['ÜSLERİN ISISI TÜKENİYOR.', 'ANA ÜS YAKIT BEKLİYOR...'], -8, 420, { a: clamp((u - 0.5) / 0.3), sizes: [24, 20], rot: 0.02, left: true, pad: 10 });
   }
 
   /* ================= PANO 3 · Kanyon nehri ve istasyonlar ================= */
@@ -415,7 +415,7 @@
     ctx.restore();
   }
   function fg3(ctx, u) {
-    caption(ctx, ['ESKİ ISI İSTASYONLARINDA', 'HÂLÂ YAKIT VAR.'], -8, 44, { a: clamp((u - 0.45) / 0.3), sizes: [21, 29], rot: -0.02, left: true, pad: 10 });
+    caption(ctx, ['YOL UZUN. GEMİYİ ESKİ ISI', 'İSTASYONLARINDA DOLDUR.'], -8, 44, { a: clamp((u - 0.45) / 0.3), sizes: [21, 29], rot: -0.02, left: true, pad: 10 });
     const a = clamp((u - 1.7) / 0.3);
     if (a > 0) {
       ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(176, 312); ctx.lineTo(134, 330); ctx.stroke(); ctx.restore();
@@ -491,7 +491,7 @@
   function fg4(ctx, u) {
     const r = 64 + 26 * eBack(u / 0.7), y = 292 + Math.sin(u * 2) * 3;
     caption(ctx, ['PİLOT NOVA'], 160, y + r + 30, { a: clamp((u - 0.35) / 0.3), size: 22, rot: -0.03, pad: 7, center: true });
-    bubble(ctx, 160, 100, ['BENİ BEKLEYİN.', 'YAKITI GETİRECEĞİM!'], [26, 29], clamp((u - 0.55) / 0.3), [1, (u - 1.2) / 0.25], 150, y - r - 6);
+    bubble(ctx, 160, 100, ['KARGO YÜKLENDİ.', 'ANA ÜSSE YETİŞECEĞİM!'], [26, 29], clamp((u - 0.55) / 0.3), [1, (u - 1.2) / 0.25], 150, y - r - 6);
   }
 
   /* ================= PANO 5 · Kalkış ================= */

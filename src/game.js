@@ -1336,7 +1336,7 @@
       }
       if (got) {
         coinsL.splice(i, 1);
-        if (c.pw) { if (window.META) metaNote(META.on('power', { k: c.k })); tutHint('pw'); if (c.k === 'tm') { G.slowT = 4; pop(P.x, P.wy + 34, 'ZAMAN YAVAŞLADI', '#9fd0ff'); A.play('freeze'); vib(30); continue; } if (c.k === 'gh') { G.ghostT = 6; pop(P.x, P.wy + 34, 'HAYALET', '#dde8ff'); A.play('powerUp'); continue; } if (c.k === 'x2') { G.x2T = 10; pop(P.x, P.wy + 34, 'ÇİFT PUAN', '#ffe14d'); A.play('buy'); continue; } if (c.k === 'fu') { G.heat = 100; pop(P.x, P.wy + 34, 'YAKIT DOLDU', '#ffba68'); A.play('vent'); continue; } if (c.k === 'mag') magnetUp(); else if (c.k === 'wd') windUp(); else if (c.k === 'sk') skateUp(); else if (c.k === 'sh') shieldUp(); else if (c.k === 'wing') wingUp(); else powerUp(); continue; }
+        if (c.pw) { if (window.META) metaNote(META.on('power', { k: c.k })); tutHint('pw_' + c.k); if (c.k === 'tm') { G.slowT = 4; pop(P.x, P.wy + 34, 'ZAMAN YAVAŞLADI', '#9fd0ff'); A.play('freeze'); vib(30); continue; } if (c.k === 'gh') { G.ghostT = 6; pop(P.x, P.wy + 34, 'HAYALET', '#dde8ff'); A.play('powerUp'); continue; } if (c.k === 'x2') { G.x2T = 10; pop(P.x, P.wy + 34, 'ÇİFT PUAN', '#ffe14d'); A.play('buy'); continue; } if (c.k === 'fu') { G.heat = 100; pop(P.x, P.wy + 34, 'YAKIT DOLDU', '#ffba68'); A.play('vent'); continue; } if (c.k === 'mag') magnetUp(); else if (c.k === 'wd') windUp(); else if (c.k === 'sk') skateUp(); else if (c.k === 'sh') shieldUp(); else if (c.k === 'wing') wingUp(); else powerUp(); continue; }
         let gv = c.v * (evOn('aurora') ? 2 : 1); if (G.sled === 5) { G.goldAcc += gv * 0.2; const ex = Math.floor(G.goldAcc); G.goldAcc -= ex; gv += ex; }      // Altın İmparator: +%20
         if (gv) tutHint('coin');
         G.coins += gv; G.runCoins += gv; G.st.coins += gv; store('bg_coins', String(G.coins)); if (window.META) metaNote(META.on('coin', { v: gv }));
@@ -1827,16 +1827,20 @@
   // Öğretici: her özellik ilk kez görüldüğünde oyun durur, kısa bir kart çıkar, DEVAM ET ile sürer
   const TIPS = {
     move: { t: 'UÇUŞ', ic: 'move', d: IS_TOUCH ? ['Parmağını sağa sola sürükle: dümen.', 'Yukarı it: hızlan · aşağı çek: yavaşla.', 'Ateş otomatik.'] : ['← → ile dümen, ↑ ↓ ile hız.', 'Boşluk ya da tık: ateş.', 'Fareyle de uçabilirsin.'] },
-    fuel: { t: 'YAKIT', ic: 'fuel', d: ['Alttaki çubuk yakıtın. Biterse düşersin.', 'Yakıt istasyonlarını kaçırma!'] },
+    fuel: { t: 'GÖREVİN', ic: 'fuel', d: ['Kargoyu kanyonun sonundaki Ana Üs\'e taşı.', 'Alttaki çubuk geminin kendi yakıtı: biterse düşersin.'] },
     vent: { t: 'YAKIT İSTASYONU', ic: 'fuel', d: ['Üstünden ne kadar yavaş geçersen', 'o kadar çok yakıt alırsın.'] },
     enemy: { t: 'DÜŞMANLAR', ic: 'enemy', d: ['Ateş et ya da kaç. Çarpmak bir gemiye mal olur.', 'Art arda vuruşlar KOMBO çarpanı verir.'] },
     pw: { t: 'GÜÇLENDİRME', ic: 'pw', d: ['Dönen kutular güç verir: silah, kalkan,', 'mıknatıs, dron ve dahası. Hepsi KARTLAR\'da.'] },
     coin: { t: 'ALTIN', ic: 'coin', d: ['Altınla mağazadan gemi ve pilot alırsın,', 'kaldığın etaptan devam edebilirsin.'] },
     blast: { t: 'YAYLIM ATEŞİ', ic: 'blast', d: IS_TOUCH ? ['YAYLIM düğmesine dokun ya da basılı tut,', 'bırakınca şarjlı yaylım ateşler.'] : ['Ateşi basılı tut, şarj olsun;', 'bırakınca yaylım ateşler. Her geminin yaylımı farklı.'] },
     nuke: { t: 'NÜKLEER', ic: 'nuke', d: [IS_TOUCH ? 'NÜKLEER düğmesi' : 'X ya da sağ tık:', 'ekrandaki bütün düşmanları ve mermileri siler. 60 sn dolum.'] },
-    gate: { t: 'FENER', ic: 'gate', d: ['Her fener bir kayıt noktası.', 'Öldüğünde son fenerden devam edersin.'] },
+    gate: { t: 'FENER', ic: 'gate', d: ['Her fener yoldaki bir karakol ve kayıt noktası.', '100. etap Ana Üs: oraya varınca görev biter.'] },
     boss: { t: 'BEKÇİ!', ic: 'boss', d: ['Her 10 etapta bir bekçi gelir.', 'Kırmızı uyarılar özel saldırıdır: yeşil alana kaç.'] }
   };
+  const PW_TIP = { pw: ['SİLAH GÜÇLENDİ', 'Her turuncu kutu silahını bir kademe büyütür:', 'hızlı atış, çift, üçlü… 16 kademe.'], sh: ['KALKAN', 'Bir darbeyi emer.', 'Kırılınca kısa süre dokunulmaz olursun.'], wing: ['YARDIMCI DRONLAR', 'İki yanında uçup güdümlü füze atarlar.', 'Değdikleri güçlendirmeyi de toplarlar.'],
+    mag: ['MIKNATIS', 'Yakındaki altın ve kutuları sana çeker.', 'Üç kademe; her kademede menzil artar.'], wd: ['RÜZGÂR KALKANI', 'Ölene kadar rüzgâr seni itemez.', ''], sk: ['SÜZÜLME MOTORU', 'Kıyıya çarpınca bir kez üstünden süzülürsün.', 'Karada 5 saniyeden fazla kalma!'],
+    tm: ['ZAMAN YAVAŞLADI', '4 saniye düşmanlar ve mermiler yavaş.', 'Sen normal hızdasın.'], gh: ['HAYALET', '6 saniye kıyılardan geçebilirsin.', ''], x2: ['ÇİFT PUAN', '10 saniye tüm puanlar iki kat.', ''], fu: ['YAKIT DOLUMU', 'Deposu anında doldurur.', ''] };
+  for (const k in PW_TIP) TIPS['pw_' + k] = { t: PW_TIP[k][0], ic: 'pwk', d: PW_TIP[k].slice(1).filter(Boolean) };
   const tipSeen = (function () { try { return JSON.parse(store('bg_tips') || '{}') || {}; } catch (_) { return {}; } })();
   function tutHint(k) {
     if (!TIPS[k] || tipSeen[k] || G.mode !== 'playing' || cfg.auto) return;
@@ -1863,7 +1867,8 @@
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 34, '255,190,110', 0.3); ctx.restore();
     ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const ic = tp.ic;
-    if (ic === 'move') { ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.moveTo(-14, -6); ctx.lineTo(-20, 0); ctx.lineTo(-14, 6); ctx.moveTo(14, -6); ctx.lineTo(20, 0); ctx.lineTo(14, 6); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.moveTo(-6, -12); ctx.lineTo(0, -18); ctx.lineTo(6, -12); ctx.stroke(); }
+    if (ic === 'pwk') { ctx.restore(); const cc = CODEX.find((q) => q.k === G.tipK); if (cc) codexPortrait(cc, cx, cy, 2.4, G.t); ctx.save(); ctx.translate(cx, cy); }
+    else if (ic === 'move') { ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.moveTo(-14, -6); ctx.lineTo(-20, 0); ctx.lineTo(-14, 6); ctx.moveTo(14, -6); ctx.lineTo(20, 0); ctx.lineTo(14, 6); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.moveTo(-6, -12); ctx.lineTo(0, -18); ctx.lineTo(6, -12); ctx.stroke(); }
     else if (ic === 'fuel') { ctx.beginPath(); ctx.moveTo(0, -18); ctx.bezierCurveTo(14, -2, 12, 14, 0, 14); ctx.bezierCurveTo(-12, 14, -14, -2, 0, -18); ctx.stroke(); ctx.fillStyle = '#ffba68'; ctx.beginPath(); ctx.arc(0, 6, 5, 0, 6.3); ctx.fill(); }
     else if (ic === 'enemy') { ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -8); ctx.moveTo(0, 8); ctx.lineTo(0, 20); ctx.moveTo(-20, 0); ctx.lineTo(-8, 0); ctx.moveTo(8, 0); ctx.lineTo(20, 0); ctx.stroke(); }
     else if (ic === 'pw') { ctx.rotate(G.t * 1.6); ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.roundRect(-12, -12, 24, 24, 5); ctx.fill(); ctx.strokeStyle = '#fff1dc'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-2, -8, 4, 16); ctx.fillRect(-8, -2, 16, 4); }
