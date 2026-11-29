@@ -307,7 +307,7 @@
         var twin = type !== 'ice' && type !== 'turret' && type !== 'beam' && type !== 'whirl' && type !== 'sub' && type !== 'mortar' && type !== 'crystal' && r() < form;
         addEnemy(type, yy);
         if (twin) addEnemy(type, yy + 34);
-        if (twin && tier >= 2 && r() < 0.3) addEnemy(type, yy + 68);      // üçlü grup
+        if (twin && tier >= 2 && type !== 'hunter' && type !== 'wasp' && r() < 0.3) addEnemy(type, yy + 68);      // üçlü grup (avcı ve eşekarısı hariç)
       }
       y += (def.gap[0] + r() * (def.gap[1] - def.gap[0])) * gscale;
     }

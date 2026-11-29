@@ -18,7 +18,7 @@
   // Silah gücü: düşmanlardan %10 şansla düşen güçlendirme başına +%20; bir turda en fazla +%100 (5 adet)
   const MAG_DROP = 0.0225, MAG_MAX = 3, MAG_R = [0, 43, 58, 75], MAG_T = [0, 6, 9, 12];      // mıknatıs: %5 düşer; 3 kademe: çekim yarıçapı ve süresi (sn)
   const WING_DROP = 0.0225, WING_MAX = 3, SHIELD_MAX = 1, SHIELD_SHARE = 0.25;      // kanat yardımcıları: %5 (3 kademe); güçlendirmelerin dörtte biri kalkan
-  const POWER_DROP = 0.09, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
+  const POWER_DROP = 0.06, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
   const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 ? 2 : 1;
   const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? 1.1 : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10      // atış/sn: 1-3. kademe hızlandırır
   const blastCdMax = () => Math.max(5, BLAST_CD * (1 - 0.04 * G.power)) * (G.sled === 1 ? 0.75 : 1);      // Kutup Tilkisi: −%25
@@ -562,7 +562,7 @@
         e.on = false; e.warn = false; }
       else if (sp.type === 'whirl') { e.hp = 1e9; e.r = sp.r; }
       else if (sp.type === 'mini') { e.hp = e.maxHp = 80; e.on = false; e.scr = -40; e.ulti = 0; e.lunge = 0; e.mk = 0; }
-      else if (sp.type === 'boss') { e.baseHp = 200 + 110 * tier; e.hp = e.maxHp = e.baseHp; e.kind = tier % 10; e.cd3 = 4.5; e.ulti = 0; e.lunge = 0; e.spin = 0; e.scr = -60; e.on = false; e.flee = false; e.cd = 1.6; e.cd2 = 4; e.arenaEnd = s.arenaEnd; }
+      else if (sp.type === 'boss') { e.baseHp = 160 + 75 * tier; e.hp = e.maxHp = e.baseHp; e.kind = tier % 10; e.cd3 = 4.5; e.ulti = 0; e.lunge = 0; e.spin = 0; e.scr = -60; e.on = false; e.flee = false; e.cd = 1.6; e.cd2 = 4; e.arenaEnd = s.arenaEnd; }
     }
     for (let i = 0; i < s.coins.length; i++) {
       const c = s.coins[i];
@@ -1672,7 +1672,7 @@
     if (!e.on) {
       e.on = true; e.scr = -60; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
       e.cd = Math.max(e.cd, 2.2); e.cd2 = Math.max(e.cd2, 3); e.cd3 = Math.max(e.cd3, 6);      // giriş sinematiği sırasında ateş etmez
-      e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.1 * G.power + 0.12 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
+      e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.06 * G.power + 0.08 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
       tutHint('boss'); vib(60);
     }
     if (e.flee || P.wy > e.arenaEnd) {
@@ -1683,9 +1683,9 @@
       let scrT = 120;
       if (e.lg) {      // atılım: hızla kızağın üstüne iner, sonra geri çekilir
         const g = e.lg; g.t += dt;
-        const ph = g.t < 0.4 ? g.t / 0.4 : g.t < 0.55 ? 1 : g.t < 1.3 ? 1 - (g.t - 0.55) / 0.75 : 0;
+        const ph = g.t < 0.65 ? g.t / 0.65 : g.t < 0.8 ? 1 : g.t < 1.55 ? 1 - (g.t - 0.8) / 0.75 : 0;
         e.lunge = ph; scrT = 120 + (PSY - 6 - 120) * ph;
-        if (g.t >= 1.3) { e.lg = null; e.lunge = 0; }
+        if (g.t >= 1.55) { e.lg = null; e.lunge = 0; }
       }
       e.scr += (scrT - e.scr) * Math.min(1, dt * (e.lg ? 10 : 1.4));
     }
@@ -1701,11 +1701,11 @@
     const base = Math.atan2(PSY - e.scr, P.x - e.x), rage = e.hp < e.maxHp * 0.4 ? 1.35 : 1, tier = Math.floor(G.sec / BOSS_EVERY);
     const shoot = (a, v) => orbs.push({ x: e.x, wy: e.wy - 12, vx: Math.cos(a) * v, vy: P.speed - Math.sin(a) * v });
     e.spin = (e.spin || 0) + dt * (e.kind === 1 ? 2.6 : 1.2) * rage;
-    if (e.lg && e.lg.ring && !e.lg.shot && e.lg.t >= 0.4) { e.lg.shot = true; for (let q = 0; q < 12; q++) shoot(q * Math.PI / 6 + e.spin, 150 * e.hard); A.play('orb'); }
+    if (e.lg && e.lg.ring && !e.lg.shot && e.lg.t >= 0.65) { e.lg.shot = true; for (let q = 0; q < 12; q++) shoot(q * Math.PI / 6 + e.spin, 150 * e.hard); A.play('orb'); }
     // --- özel saldırı (ulti): şarj, sonra bekçiye özgü büyük saldırı
     if (!e.ult && e.cd3 <= 0 && e.scr > 70 && !e.lg) {
       const uk = e.kind === 9 ? [0, 4, 6, 5][(e.uc = ((e.uc || 0) + 1) % 4)] : e.kind;
-      e.ult = { k: uk, t: 0, fired: false, dur: uk === 8 ? 3.8 : uk === 4 ? 1.4 : 1.1 };
+      e.ult = { k: uk, t: 0, fired: false, dur: uk === 8 ? 2.8 : uk === 4 ? 1.4 : 1.1 };
       if (uk === 0) e.x = clamp(e.x, (t.L + t.R) / 2 - 18, (t.L + t.R) / 2 + 18);      // radar: bekçi ortalanır, iki yanda eşit kaçış alanı
       pop(W / 2, P.wy + 200, ULTI_NAMES[e.kind], '#ff8f80'); A.play('blastReady'); G.shake = Math.max(G.shake, 3);
     }
@@ -1852,7 +1852,7 @@
       if (G.mode !== 'playing') continue;
       e.life -= dt; e.cd -= dt; e.cd3 -= dt;
       if (e.life <= 0) { e.scr -= 220 * dt; if (e.scr < -40) { e.dead = true; pop(W / 2, P.wy + 200, 'ARA BEKÇİ KAÇTI', '#ff8f80'); } }
-      else if (e.dash) { const g = e.dash; g.t += dt; const ph = g.t < 0.35 ? g.t / 0.35 : g.t < 0.5 ? 1 : g.t < 1.1 ? 1 - (g.t - 0.5) / 0.6 : 0; e.lunge = ph; e.scr += (150 + (PSY - 10 - 150) * ph - e.scr) * Math.min(1, dt * 12); e.x = approach(e.x, g.lx, 560 * dt); if (g.t >= 1.1) { e.dash = null; e.lunge = 0; } }
+      else if (e.dash) { const g = e.dash; g.t += dt; const ph = g.t < 0.6 ? g.t / 0.6 : g.t < 0.75 ? 1 : g.t < 1.35 ? 1 - (g.t - 0.75) / 0.6 : 0; e.lunge = ph; e.scr += (150 + (PSY - 10 - 150) * ph - e.scr) * Math.min(1, dt * 12); e.x = approach(e.x, g.lx, 560 * dt); if (g.t >= 1.35) { e.dash = null; e.lunge = 0; } }
       else e.scr += (150 - e.scr) * Math.min(1, dt * 1.6);
       e.wy = P.wy + PSY - e.scr;
       const t = terrain(e.wy, T2);
@@ -1861,11 +1861,10 @@
         e.land = true;
         // kıyıdaki yeri ekranda sabittir (kıyı çizgisiyle akmaz); yalnız sana doğru küçük bir eğilim yapar, lazer kilitlenirken hiç kıpırdamaz
         if (e.baseX === undefined || (e.hop !== undefined && e.hop < 1)) {
-          const tx = clamp(e.side < 0 ? t.L - 20 : t.R + 20, 16, W - 16);
+          const tx = clamp(e.side < 0 ? t.L + 2 : t.R - 2, 16, W - 16);      // kıyı kenarında: kenara yaklaşıp vurabilirsin
           if (e.hop !== undefined && e.hop < 1) { e.hop = Math.min(1, e.hop + dt * 1.6); e.lunge = Math.sin(e.hop * Math.PI) * 0.8; e.x = e.hopX0 === undefined ? (e.hopX0 = e.x) : e.hopX0 + (tx - e.hopX0) * e.hop; if (e.hop >= 1) { e.hopX0 = undefined; e.lunge = 0; e.baseX = tx; } }
           else { e.baseX = tx; e.x = tx; }
         } else if (!e.ult) {
-          if (!solid(e.baseX, e.wy)) e.baseX += (e.side < 0 ? -1 : 1) * 30 * dt;      // kıyı çekildiyse yavaşça karaya çık
           const lean = clamp((P.x - e.baseX) * 0.12, -14, 14);      // kısa takip: en çok 14 px
           e.x = approach(e.x, e.baseX + lean, 40 * dt);
         }
@@ -2026,9 +2025,9 @@
   function clearUltis() { lasers.length = 0; novas.length = 0; walls.length = 0; G.gust = null; G.dark = 0; }
   function startLunge(e, ring) { e.lg = { t: 0, lx: P.x, ring: !!ring, shot: false }; A.play('bigExplode'); }
   function novaCast(e, th, gaps) {      // don dalgası: halkada iki-üç açıklık var, oradan geçilir
-    const ga = [], base = rand(0, 6.28);
+    const ga = [], base = Math.atan2(P.wy - e.wy, P.x - e.x) + rand(-0.6, 0.6);      // bir açıklık hep sana yakın
     for (let q = 0; q < gaps; q++) ga.push(base + q * 6.283 / gaps);
-    novas.push({ x: e.x, wy: e.wy, r: 14, v: 190, th: th, gaps: ga, gw: 0.8, life: 3 });
+    novas.push({ x: e.x, wy: e.wy, r: 14, v: 190, th: th, gaps: ga, gw: 1.0, life: 3 });
   }
   function ultiFire(e, u, t, shoot, rage, tier) {
     const k = u.k;
@@ -2062,7 +2061,7 @@
       for (let q = 0; q < 7; q++) orbs.push({ x: rand(t.L + 20, t.R - 20), wy: P.wy + 545 + q * 2, vx: rand(-20, 20), vy: P.speed - 120 - q * 20, big: true, hp: 4 });
       u.dur = 2.4;
     } else if (k === 8) {      // Kuzgun: karanlık; ışınlanıp nişan alır, sonunda dalar (ultiTick)
-      G.dark = 3.8; u.dur = 3.8;
+      G.dark = 2.8; u.dur = 2.8;
     }
   }
   function ultiTick(e, u, t, shoot, rage) {
@@ -2070,9 +2069,9 @@
     if (k === 4 && u.n2 && ft > 0.7) { u.n2 = false; novaCast(e, 9, 2); }
     if (k === 8) {
       const base = Math.atan2(PSY - e.scr, P.x - e.x);
-      if (!u.s1 && ft > 0.9) { u.s1 = true; e.tx = rand(t.L + 50, t.R - 50); for (let q = -1; q <= 1; q++) shoot(base + q * 0.12, 160 * e.hard); A.play('orb'); }
-      if (!u.s2 && ft > 1.8) { u.s2 = true; e.tx = rand(t.L + 50, t.R - 50); for (let q = -1; q <= 1; q++) shoot(base + q * 0.12, 160 * e.hard); A.play('orb'); }
-      if (!u.s3 && ft > 2.5) { u.s3 = true; startLunge(e, false); }
+      if (!u.s1 && ft > 0.7) { u.s1 = true; e.tx = rand(t.L + 50, t.R - 50); for (let q = -1; q <= 1; q++) shoot(base + q * 0.12, 160 * e.hard); A.play('orb'); }
+      if (!u.s2 && ft > 1.4) { u.s2 = true; e.tx = rand(t.L + 50, t.R - 50); for (let q = -1; q <= 1; q++) shoot(base + q * 0.12, 160 * e.hard); A.play('orb'); }
+      if (!u.s3 && ft > 1.9) { u.s3 = true; startLunge(e, false); }
     }
   }
   function updateUltis(dt) {
@@ -2082,7 +2081,7 @@
       const L = lasers[i], e = L.e; L.t += dt;
       if (e.dead || e.flee || L.t > L.warn + L.dur) { lasers.splice(i, 1); continue; }
       const x0 = e.x, y0 = e.scr - 4;
-      if (L.track && L.t < L.warn) L.ang = Math.atan2(PSY - y0, P.x - x0);
+      if (L.track && L.t < L.warn - 0.3) L.ang = Math.atan2(PSY - y0, P.x - x0);      // son 0,3 sn kilitli: kaçma payı
       else if (L.t >= L.warn) L.ang += L.sweep * dt;
       L.on = L.t >= L.warn;
       if (L.on && live) {      // nokta-doğru parçası uzaklığı
@@ -2190,7 +2189,7 @@
     }
     ctx.restore();
     if (G.dark > 0) {      // kuzgunun karanlığı: yalnız kızağın çevresi görünür
-      const a = Math.min(1, G.dark * 2, (3.8 - G.dark) * 2.5) * 0.93;
+      const a = Math.min(1, G.dark * 2, (2.8 - G.dark) * 2.5) * 0.93;
       const g = ctx.createRadialGradient(P.x, PSY, 60, P.x, PSY, 170);
       g.addColorStop(0, 'rgba(8,2,20,0)'); g.addColorStop(1, 'rgba(8,2,20,' + a + ')');
       ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H + 24);
