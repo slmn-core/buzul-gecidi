@@ -1853,21 +1853,19 @@
       e.life -= dt; e.cd -= dt; e.cd3 -= dt;
       if (e.life <= 0) { e.scr -= 220 * dt; if (e.scr < -40) { e.dead = true; pop(W / 2, P.wy + 200, 'ARA BEKÇİ KAÇTI', '#ff8f80'); } }
       else if (e.dash) { const g = e.dash; g.t += dt; const ph = g.t < 0.6 ? g.t / 0.6 : g.t < 0.75 ? 1 : g.t < 1.35 ? 1 - (g.t - 0.75) / 0.6 : 0; e.lunge = ph; e.scr += (150 + (PSY - 10 - 150) * ph - e.scr) * Math.min(1, dt * 12); e.x = approach(e.x, g.lx, 560 * dt); if (g.t >= 1.35) { e.dash = null; e.lunge = 0; } }
-      else e.scr += (150 - e.scr) * Math.min(1, dt * 1.6);
+      else e.scr += ((e.mk === 0 ? 150 + 140 * clamp((e.walk || 0) / 5, 0, 1) : 150) - e.scr) * Math.min(1, dt * 1.6);      // kıyı kulesi: 5 sn kıyı boyunca aşağı yürür
       e.wy = P.wy + PSY - e.scr;
       const t = terrain(e.wy, T2);
-      if (e.mk === 0) {      // kıyı kulesi: karada durur, nehre ateş eder; ulti sonrası karşı kıyıya sıçrar
+      if (e.mk === 0) {      // kıyı kulesi: karada yürür (en çok 5 sn), durur, lazeri kilitler, sonra karşı kıyıya sıçrar
         if (!e.side) e.side = Math.random() < 0.5 ? -1 : 1;
         e.land = true;
-        // kıyıdaki yeri ekranda sabittir (kıyı çizgisiyle akmaz); yalnız sana doğru küçük bir eğilim yapar, lazer kilitlenirken hiç kıpırdamaz
-        if (e.baseX === undefined || (e.hop !== undefined && e.hop < 1)) {
-          const tx = clamp(e.side < 0 ? t.L + 2 : t.R - 2, 16, W - 16);      // kıyı kenarında: kenara yaklaşıp vurabilirsin
-          if (e.hop !== undefined && e.hop < 1) { e.hop = Math.min(1, e.hop + dt * 1.6); e.lunge = Math.sin(e.hop * Math.PI) * 0.8; e.x = e.hopX0 === undefined ? (e.hopX0 = e.x) : e.hopX0 + (tx - e.hopX0) * e.hop; if (e.hop >= 1) { e.hopX0 = undefined; e.lunge = 0; e.baseX = tx; } }
-          else { e.baseX = tx; e.x = tx; }
-        } else if (!e.ult) {
-          const lean = clamp((P.x - e.baseX) * 0.12, -14, 14);      // kısa takip: en çok 14 px
-          e.x = approach(e.x, e.baseX + lean, 40 * dt);
-        }
+        const tx = clamp(e.side < 0 ? t.L - 16 : t.R + 16, 14, W - 14);      // karada, kıyı çizgisinin hemen dışında
+        if (e.hop !== undefined && e.hop < 1) {
+          e.hop = Math.min(1, e.hop + dt * 1.6); e.lunge = Math.sin(e.hop * Math.PI) * 0.8;
+          if (e.hopX0 === undefined) e.hopX0 = e.x;
+          e.x = e.hopX0 + (tx - e.hopX0) * e.hop;
+          if (e.hop >= 1) { e.hopX0 = undefined; e.lunge = 0; }
+        } else if (!e.ult) { e.walk = (e.walk || 0) + dt; e.x = approach(e.x, tx, 160 * dt); }
       } else if (!e.dash && !e.ult) e.x = clamp(W / 2 + Math.sin(G.t * (e.mk === 2 ? 1.9 : 1.1) + e.ph) * (e.mk === 2 ? 105 : 70), t.L + 28, t.R - 28);
       if (e.life <= 0 || e.scr < 60) continue;
       const base = Math.atan2(PSY - e.scr, P.x - e.x);
@@ -1877,14 +1875,14 @@
         e.ult.t += dt; e.ulti = clamp(e.ult.t / 0.8, 0, 1);
         if (e.ult.t >= 0.8 && !e.ult.f) {
           e.ult.f = true;
-          if (e.mk === 0) { lasers.push({ e: e, ang: base, sweep: 0, warn: 1.2, dur: 0.45, len: 560, w: 6, t: 0, track: true, col: '120,190,255' }); }      // uzun kilitlenme; sonra karşı kıyıya sıçrar
+          if (e.mk === 0) { lasers.push({ e: e, ang: base, sweep: 0, warn: 1.8, lock: 0.8, dur: 0.45, len: 560, w: 6, t: 0, track: true, col: '120,190,255' }); }      // 1 sn izler, 0,8 sn kilitli bekler (kaç!), sonra ateş
           else if (e.mk === 1) { for (let q = 0; q < 10; q++) shoot(q * 0.628 + e.spin, 120 * e.hard); for (let q = 0; q < 2; q++) mkEnt('shard', e.x + (q ? 14 : -14), e.wy, e.hard, { vx: q ? 90 : -90 }); A.play('orb'); }
           else { e.dash = { t: 0, lx: P.x }; A.play('bigExplode'); }
         }
-        if (e.ult.t >= (e.mk === 0 ? 2.4 : 1.6)) { e.ult = null; e.ulti = 0; e.cd3 = 5.5; if (e.mk === 0) { e.side = -e.side; e.hop = 0; A.play('shatter'); } }      // kıyı kulesi karşı kıyıya atlar
+        if (e.ult.t >= (e.mk === 0 ? 3.2 : 1.6)) { e.ult = null; e.ulti = 0; e.cd3 = 5.5; if (e.mk === 0) { e.side = -e.side; e.hop = 0; e.walk = 0; A.play('shatter'); } }      // kıyı kulesi karşı kıyıya atlar
         continue;
       }
-      if (e.cd3 <= 0) { e.ult = { t: 0, f: false }; pop(e.x, e.wy + 30, e.mk === 0 ? 'KİLİTLENİYOR' : e.mk === 1 ? 'MÜREKKEP HALKASI' : 'DALIŞ', '#ff8f80'); continue; }
+      if (e.mk === 0 ? (e.walk || 0) >= 5 && !(e.hop < 1) : e.cd3 <= 0) { e.ult = { t: 0, f: false }; pop(e.x, e.wy + 30, e.mk === 0 ? 'KİLİTLENİYOR' : e.mk === 1 ? 'MÜREKKEP HALKASI' : 'DALIŞ', '#ff8f80'); continue; }
       if (e.cd <= 0) {
         const v = 125 * e.hard;
         if (e.mk === 0) { for (let q = 0; q < 3; q++) shoot(e.spin * 1.4 + q * 2.094, v); e.cd = 0.8; }
@@ -2081,7 +2079,8 @@
       const L = lasers[i], e = L.e; L.t += dt;
       if (e.dead || e.flee || L.t > L.warn + L.dur) { lasers.splice(i, 1); continue; }
       const x0 = e.x, y0 = e.scr - 4;
-      if (L.track && L.t < L.warn - 0.3) L.ang = Math.atan2(PSY - y0, P.x - x0);      // son 0,3 sn kilitli: kaçma payı
+      if (L.track && L.t < L.warn - (L.lock || 0.3)) L.ang = Math.atan2(PSY - y0, P.x - x0);      // kilitlendikten sonra açı sabit: kaçma payı
+      if (L.track && !L.lockSnd && L.t >= L.warn - (L.lock || 0.3)) { L.lockSnd = true; A.play('blastReady'); }
       else if (L.t >= L.warn) L.ang += L.sweep * dt;
       L.on = L.t >= L.warn;
       if (L.on && live) {      // nokta-doğru parçası uzaklığı
@@ -2110,7 +2109,13 @@
     for (let i = 0; i < lasers.length; i++) {
       const L = lasers[i], e = L.e, x0 = e.x, y0 = e.scr - 4, x1 = x0 + Math.cos(L.ang) * L.len, y1 = y0 + Math.sin(L.ang) * L.len;
       if (!L.on) {      // uyarı: ince kesik çizgi, gittikçe parlar
-        const k = L.t / L.warn;
+        const k = L.t / L.warn, locked = L.track && L.t >= L.warn - (L.lock || 0.3);
+        if (locked) {      // kilitlendi: kırmızı, sabit, yanıp sönen çizgi + yazı
+          const bl = Math.floor(G.t * 12) % 2 ? 1 : 0.55;
+          ctx.strokeStyle = 'rgba(255,70,70,' + (0.75 * bl) + ')'; ctx.lineWidth = 3; ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+          ctx.globalCompositeOperation = 'source-over'; text('KİLİTLENDİ · KAÇ!', x0 + Math.cos(L.ang) * 90, y0 + Math.sin(L.ang) * 90, 12, '#ff6a6a', 'center', 700); ctx.globalCompositeOperation = 'lighter';
+        }
         ctx.strokeStyle = 'rgba(' + L.col + ',' + (0.25 + 0.5 * k) + ')'; ctx.lineWidth = 1.5 + k; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -G.t * 60;
         ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
         glow(x0, y0, 16 + 14 * k, L.col, 0.5 + 0.4 * k);
@@ -3223,6 +3228,7 @@
       const c = coinsL[i], y = sy(c.wy);
       if (y < -20 || y > H + 20) continue;
       if (c.pw) {                              // güçlendirme: dönen turuncu elmas
+        if (window.PICK && PICK.has(c.k)) { PICK.draw(ctx, c.k, c.x, y, G.t + c.x * 0.01); continue; }      // yeni tasarım simgeler
         const pu = 1 + 0.12 * Math.sin(G.t * 7);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const sh = c.k === 'sh', wg = c.k === 'wing', mg = c.k === 'mag', wd = c.k === 'wd', sk = c.k === 'sk', nk = { tm: ['80,170,255', '#2a6fd0'], gh: ['220,230,255', '#8a9bc4'], x2: ['255,225,80', '#d9a21b'], fu: ['255,186,104', '#d26a1a'] }[c.k];       // turuncu: silah · mavi: kalkan · yeşil: kanat yardımcıları
