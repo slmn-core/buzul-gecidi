@@ -304,12 +304,12 @@
   function bullet(L, k) {      // +x yönüne bakan fişek; L: uç uzaklığı, k: geri tepme ofseti
     const b = 3.4 + k, m = b + 3.6, e = L + k, w = 2.3, v = 1.95;
     c.beginPath(); c.roundRect(b, -w, m - b + 0.4, w * 2, 0.6);      // pirinç kovan
-    fs(lin(0, -w, 0, w, ['#fff4cc', '#f4c45c', '#9a6408']), '#2e0d00', 1.3);
+    fs(lin(0, -w, 0, w, ['#ffffff', '#fff07a', '#ffc21a']), '#7a3000', 1.2);
     c.beginPath(); c.moveTo(b + 1.1, -w + 0.5); c.lineTo(b + 1.1, w - 0.5);      // dip çizgisi
-    c.strokeStyle = 'rgba(70,35,0,0.8)'; c.lineWidth = 0.8; c.stroke();
+    c.strokeStyle = 'rgba(200,110,0,0.8)'; c.lineWidth = 0.8; c.stroke();
     c.beginPath();      // ogival çekirdek
     c.moveTo(m, -v); c.lineTo(m + 0.6, -v); c.quadraticCurveTo(e - 0.4, -v, e, 0); c.quadraticCurveTo(e - 0.4, v, m + 0.6, v); c.lineTo(m, v); c.closePath();
-    fs(lin(0, -v, 0, v, ['#fff6dc', '#ffb347', '#ff7a1f', '#a33a04']), '#2e0d00', 1.3);
+    fs(lin(0, -v, 0, v, ['#ffffff', '#ffe066', '#ff8a1a', '#ff4d00']), '#7a2400', 1.2);
     c.beginPath(); c.moveTo(m + 0.8, -v + 0.75); c.quadraticCurveTo(e - 1.6, -v + 0.75, e - 0.9, -0.35);      // uç ışığı
     c.strokeStyle = 'rgba(255,255,240,0.9)'; c.lineWidth = 0.7; c.stroke();
   }
@@ -324,18 +324,18 @@
     }
     c.restore();
     poly([0, -7.4, 7.4, 0, 0, 7.4, -7.4, 0]);      // mermiler arasındaki koyu enerji plakası
-    c.lineJoin = 'round'; fs(rad(0, 0, 1, 7.4, ['#7a2c05', '#3a1102']), '#2e0d00', 1.4);
+    c.lineJoin = 'round'; fs(rad(0, 0, 1, 7.4, ['#ffe27a', '#ff8a1a', '#ff5a00']), '#7a2400', 1.3);
     c.lineJoin = 'round';
     for (let i = 0; i < 4; i++) {      // sırayla tepen mermiler; üstteki daha uzun: bir kademe yukarı
       const ph = (t * 1.6 - i * 0.25) % 1, k = ph < 0.2 ? Math.sin(ph / 0.2 * PI) * 0.9 : 0;
       c.save(); c.rotate(-PI / 2 + i * PI / 2); bullet(i ? 10.8 : 12, k); c.restore();
     }
     const r = 2.6 + 0.5 * p;
-    ell(0, 0, 4.4, 4.4, 0); fs('#2a0c01', '#2e0d00', 1.2);      // çekirdek yuvası
-    c.strokeStyle = '#ff9a3c'; c.lineWidth = 0.9; ell(0, 0, 3.8, 3.8, 0); c.stroke();
-    ell(0, 0, r, r, 0); c.fillStyle = rad(-0.4, -0.5, 0.2, r, ['#ffffff', '#ffefb8', '#ffb347', '#ff7a1f']); c.fill();
+    ell(0, 0, 4.4, 4.4, 0); fs('#fff3b0', '#c45a00', 1.2);      // çekirdek yuvası
+    c.strokeStyle = '#ffffff'; c.lineWidth = 0.9; ell(0, 0, 3.8, 3.8, 0); c.stroke();
+    ell(0, 0, r, r, 0); c.fillStyle = rad(-0.4, -0.5, 0.2, r, ['#ffffff', '#ffffff', '#fff27a', '#ffb31a']); c.fill();
     c.save(); c.globalCompositeOperation = 'lighter';
-    glow(0, 0, 8, '255,150,50', 0.4 + 0.35 * p);
+    glow(0, 0, 14, '255,210,80', 0.55 + 0.35 * p); glow(0, 0, 6, '255,255,220', 0.6 + 0.3 * p);
     star(0, 0, 2.4 + 1.4 * p, 0.45 + 0.45 * p);
     c.restore();
   };
@@ -373,8 +373,8 @@
     c.restore();
   };
 
-  const BASE = { sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', pw: '#ff7a1f', x2: '#d9a21b' };
-  const RGB = { sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '170,205,255', tm: '90,160,255', gh: '210,225,255', fu: '255,170,80', pw: '255,140,40', x2: '255,215,80' };
+  const BASE = { sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', pw: '#ffb31a', x2: '#d9a21b' };
+  const RGB = { sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '170,205,255', tm: '90,160,255', gh: '210,225,255', fu: '255,170,80', pw: '255,200,60', x2: '255,215,80' };
 
   window.PICK = {
     has: function (k) { return Object.prototype.hasOwnProperty.call(D, k); },
