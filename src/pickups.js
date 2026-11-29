@@ -1,6 +1,6 @@
 /* Buzul Geçidi: güçlendirme simgeleri (toplanabilir pickup'lar).
    window.PICK.has(k) · PICK.draw(ctx, k, x, y, t, scale=1)
-   k: sh kalkan · wing dronlar · mag mıknatıs · wd rüzgâr · sk süzülme · tm zaman · gh hayalet · fu yakıt
+   k: sh kalkan · wing dronlar · mag mıknatıs · wd rüzgâr · sk süzülme · tm zaman · gh hayalet · fu yakıt · pw güçlendirme · x2 çift puan
    Tarz game.js / foes.js ile aynı: degrade dolgu, koyu kontur, 'lighter' radyal parıltı, shadowBlur yok.
    Ölçek 1'de ~24 px; x,y merkez. */
 (function () {
@@ -300,8 +300,81 @@
     c.beginPath(); c.moveTo(-5.6, -4.4); c.lineTo(-5.6, 6.4); c.stroke();
   };
 
-  const BASE = { sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a' };
-  const RGB = { sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '170,205,255', tm: '90,160,255', gh: '210,225,255', fu: '255,170,80' };
+  // GÜÇLENDİRME: dört fişekten artı işareti, nabız gibi atan enerji çekirdeği, ısı titremesi
+  function bullet(L, k) {      // +x yönüne bakan fişek; L: uç uzaklığı, k: geri tepme ofseti
+    const b = 3.4 + k, m = b + 3.6, e = L + k, w = 2.3, v = 1.95;
+    c.beginPath(); c.roundRect(b, -w, m - b + 0.4, w * 2, 0.6);      // pirinç kovan
+    fs(lin(0, -w, 0, w, ['#fff4cc', '#f4c45c', '#9a6408']), '#2e0d00', 1.3);
+    c.beginPath(); c.moveTo(b + 1.1, -w + 0.5); c.lineTo(b + 1.1, w - 0.5);      // dip çizgisi
+    c.strokeStyle = 'rgba(70,35,0,0.8)'; c.lineWidth = 0.8; c.stroke();
+    c.beginPath();      // ogival çekirdek
+    c.moveTo(m, -v); c.lineTo(m + 0.6, -v); c.quadraticCurveTo(e - 0.4, -v, e, 0); c.quadraticCurveTo(e - 0.4, v, m + 0.6, v); c.lineTo(m, v); c.closePath();
+    fs(lin(0, -v, 0, v, ['#fff6dc', '#ffb347', '#ff7a1f', '#a33a04']), '#2e0d00', 1.3);
+    c.beginPath(); c.moveTo(m + 0.8, -v + 0.75); c.quadraticCurveTo(e - 1.6, -v + 0.75, e - 0.9, -0.35);      // uç ışığı
+    c.strokeStyle = 'rgba(255,255,240,0.9)'; c.lineWidth = 0.7; c.stroke();
+  }
+  D.pw = function (t) {
+    const p = 0.5 + 0.5 * Math.sin(t * 6);
+    c.save(); c.globalCompositeOperation = 'lighter';      // ısı titremesi: üst ucun iki yanından yükselen dalgalar
+    c.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const f = (t * 0.9 + i * 0.5) % 1, x = (i ? 3.4 : -3.4), y = -8.6 - f * 5;
+      c.strokeStyle = 'rgba(255,170,80,' + A(Math.sin(f * PI) * 0.6) + ')'; c.lineWidth = 0.9;
+      c.beginPath(); c.moveTo(x, y + 2); c.quadraticCurveTo(x + Math.sin(t * 9 + i * 2), y + 1, x, y); c.quadraticCurveTo(x - Math.sin(t * 9 + i * 2), y - 1, x, y - 2); c.stroke();
+    }
+    c.restore();
+    poly([0, -7.4, 7.4, 0, 0, 7.4, -7.4, 0]);      // mermiler arasındaki koyu enerji plakası
+    c.lineJoin = 'round'; fs(rad(0, 0, 1, 7.4, ['#7a2c05', '#3a1102']), '#2e0d00', 1.4);
+    c.lineJoin = 'round';
+    for (let i = 0; i < 4; i++) {      // sırayla tepen mermiler; üstteki daha uzun: bir kademe yukarı
+      const ph = (t * 1.6 - i * 0.25) % 1, k = ph < 0.2 ? Math.sin(ph / 0.2 * PI) * 0.9 : 0;
+      c.save(); c.rotate(-PI / 2 + i * PI / 2); bullet(i ? 10.8 : 12, k); c.restore();
+    }
+    const r = 2.6 + 0.5 * p;
+    ell(0, 0, 4.4, 4.4, 0); fs('#2a0c01', '#2e0d00', 1.2);      // çekirdek yuvası
+    c.strokeStyle = '#ff9a3c'; c.lineWidth = 0.9; ell(0, 0, 3.8, 3.8, 0); c.stroke();
+    ell(0, 0, r, r, 0); c.fillStyle = rad(-0.4, -0.5, 0.2, r, ['#ffffff', '#ffefb8', '#ffb347', '#ff7a1f']); c.fill();
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glow(0, 0, 8, '255,150,50', 0.4 + 0.35 * p);
+    star(0, 0, 2.4 + 1.4 * p, 0.45 + 0.45 * p);
+    c.restore();
+  };
+
+  // ÇİFT PUAN: altın madalyon, kabartma ×2, tırtıklı kenar, kayan parlama, parıltılar
+  D.x2 = function (t) {
+    c.scale(0.9 + 0.1 * Math.cos(t * 2.2), 1);      // hafif dönen para hissi
+    ell(0, 0, 10.2, 10.2, 0); fs(lin(-7, -9, 7, 9, ['#fff6b8', '#ffe14d', '#d9a21b', '#7a4a00']), '#3d2400', 1.8);
+    c.save(); c.setLineDash([0.9, 1.4]);      // tırtıklı kenar
+    ell(0, 0, 9, 9, 0); c.strokeStyle = 'rgba(90,52,0,0.55)'; c.lineWidth = 1.5; c.stroke();
+    c.restore();
+    ell(0, 0, 7.4, 7.4, 0); fs(rad(-2, -2.6, 0.5, 9, ['#fff4ac', '#f6ca44', '#cf9516', '#8a5a00']), '#5a3600', 1.2);
+    c.beginPath(); c.arc(0, 0, 6.5, PI * 1.05, PI * 1.6);      // iç kenar ışığı
+    c.strokeStyle = 'rgba(255,250,215,0.85)'; c.lineWidth = 0.9; c.lineCap = 'round'; c.stroke();
+    const G = function () {      // ×2, yolla çizilir (fontsuz)
+      c.beginPath();
+      c.moveTo(-5.6, -1.4); c.lineTo(-2.2, 2); c.moveTo(-2.2, -1.4); c.lineTo(-5.6, 2);
+      c.moveTo(0.1, -1.9); c.arc(2.4, -1.7, 2.3, PI + 0.1, 0.6);
+      c.lineTo(-0.1, 4); c.lineTo(5, 4);
+    };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); c.translate(0.4, 0.6); G(); c.strokeStyle = 'rgba(60,32,0,0.55)'; c.lineWidth = 3.4; c.stroke(); c.restore();      // kabartma gölgesi
+    G(); c.strokeStyle = '#4a2a00'; c.lineWidth = 3.6; c.stroke();
+    c.strokeStyle = lin(0, -4, 0, 4, ['#ffffff', '#fff3b0', '#ffd34a']); c.lineWidth = 1.9; c.stroke();
+    c.save(); ell(0, 0, 10.2, 10.2, 0); c.clip();      // kayan parlama bandı
+    const s = ((t * 0.5) % 1.8) * 30 - 22;
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = lin(s - 4, -10, s + 4, 10, ['rgba(255,255,255,0)', 'rgba(255,250,220,0.6)', 'rgba(255,255,255,0)']);
+    c.fillRect(-11, -11, 22, 22);
+    c.restore();
+    c.save(); c.globalCompositeOperation = 'lighter';      // yanıp sönen parıltılar
+    star(-5.4, -5.6, 2.4, Math.sin(t * 3.3) * 0.9);
+    star(6, 4.8, 2, Math.sin(t * 3.3 + 2.2) * 0.9);
+    star(5.2, -6.4, 1.6, Math.sin(t * 4.1 + 1) * 0.8);
+    c.restore();
+  };
+
+  const BASE = { sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', pw: '#ff7a1f', x2: '#d9a21b' };
+  const RGB = { sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '170,205,255', tm: '90,160,255', gh: '210,225,255', fu: '255,170,80', pw: '255,140,40', x2: '255,215,80' };
 
   window.PICK = {
     has: function (k) { return Object.prototype.hasOwnProperty.call(D, k); },
