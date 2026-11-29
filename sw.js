@@ -1,6 +1,6 @@
 /* Buzul Geçidi service worker.
    Yeni sürüm çıkarken sadece SURUM sayısını artır: eski önbellek activate'te silinir. */
-const SURUM = 'bg-v2';
+const SURUM = 'bg-v3';
 const ONBELLEK = SURUM;
 
 // Kurulumda indirilecek dosyalar (hepsi göreli: GitHub Pages alt yolunda da çalışır)
@@ -14,6 +14,7 @@ const ON_YUKLE = [
   './src/foes.js',
   './src/meta.js',
   './src/map.js',
+  './src/intro.js',
   './src/cloud.js',
   './src/game.js',
   './icons/icon-192.png',
