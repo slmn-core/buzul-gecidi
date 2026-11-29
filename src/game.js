@@ -1973,11 +1973,22 @@
   }
   // ---- Açılış: çizgi roman, ilk açılışta bir kez; ardından eğitim uçuşu
   const INTRO_SKIP = { x: W - 86, y: H - 46, w: 76, h: 32 };
+  // çizgi roman ses efektleri: [zaman (sn), ses]
+  const INTRO_SFX = [[0.05, 'hit'], [0.6, 'gate'], [4.0, 'hit'], [5.35, 'deny'], [6.15, 'deny'], [6.85, 'deny'], [7.0, 'freeze'], [8.0, 'hit'], [8.7, 'vent'], [12.0, 'hit'],
+    [12.7, 'blastReady'], [16.0, 'hit'], [16.3, 'start'], [16.9, 'blast'], [20.0, 'hit'], [20.6, 'orb'], [21.4, 'orb'], [22.7, 'shatter'], [22.75, 'bigExplode'], [23.3, 'lapDone']];
+  function introSfx() {
+    G.introSi = G.introSi || 0;
+    while (G.introSi < INTRO_SFX.length && INTRO_SFX[G.introSi][0] <= G.introT) {
+      const ev = INTRO_SFX[G.introSi++];
+      if (G.introT - ev[0] < 0.35) A.play(ev[1]);      // atlanan panellerin sesleri birikip çalmasın
+    }
+  }
   function introEnd() {
     store('bg_intro', '1');
     G.introT = 0; startGame(0); G.banner.b = 'Eğitim Uçuşu'; G.banner.t = 0;
   }
   function introTap(p) {
+    if (!G.gestured) { G.gestured = true; A.init && A.init(); A.resume(); return; }      // ilk dokunuş yalnız sesi açar
     if (inBtn(p, INTRO_SKIP) || !window.INTRO) { introEnd(); return; }
     const nt = INTRO.nextPanelTime(G.introT);
     if (nt == null || nt >= INTRO.duration) introEnd(); else G.introT = nt;
@@ -1990,7 +2001,7 @@
     ctx.fillStyle = 'rgba(8,18,30,0.75)'; ctx.beginPath(); ctx.roundRect(INTRO_SKIP.x, INTRO_SKIP.y, INTRO_SKIP.w, INTRO_SKIP.h, 16); ctx.fill();
     ctx.strokeStyle = 'rgba(255,233,184,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
     text('ATLA ›', INTRO_SKIP.x + INTRO_SKIP.w / 2, INTRO_SKIP.y + 21, 13, '#ffe9b8', 'center', 700);
-    text(IS_TOUCH ? 'dokun: sonraki' : 'dokun / Enter: sonraki · Esc: atla', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
+    text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : IS_TOUCH ? 'dokun: sonraki' : 'dokun / Enter: sonraki · Esc: atla', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
   }
   // ---- Koleksiyon (bestiyer): karşılaşılan her düşman kart olarak açılır
   const CODEX = [
@@ -2579,7 +2590,7 @@
     if (G.tutT > 0) G.tutT -= dt;
     let scroll = 0;
     if (G.mode === 'tip') G.tipT += dt;
-    if (G.mode === 'intro') G.introT += dt;
+    if (G.mode === 'intro') { G.introT += dt; introSfx(); }
 
     G.stBuyT += dt; G.bossMagT = Math.max(0, (G.bossMagT || 0) - dt); G.fxFlash = Math.max(0, (G.fxFlash || 0) - dt);
     if (G.mode === 'playing') {      // toplam uçuş süresi → pilot seviyesi
