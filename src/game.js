@@ -590,7 +590,7 @@
 
   // Menü düğmeleri (mantıksal koordinat)
   const BTN = {
-    titleNew: { x: 24, y: 372, w: 312, h: 48 }, titleCont: { x: 24, y: 428, w: 312, h: 40 }, titleStore: { x: 24, y: 478, w: 58, h: 64 }, titleMap: { x: 87.5, y: 478, w: 58, h: 64 }, titleQuests: { x: 151, y: 478, w: 58, h: 64 }, titleLb: { x: 214.5, y: 478, w: 58, h: 64 }, titleCodex: { x: 278, y: 478, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 552, w: 312, h: 36 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
+    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 312, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
     overA: { x: 40, y: 398, w: 280, h: 38 }, overB: { x: 40, y: 446, w: 280, h: 38 }, overC: { x: 40, y: 494, w: 280, h: 36 }, pauseGo: { x: 40, y: 246, w: 280, h: 46 }, pauseMenu: { x: 40, y: 302, w: 280, h: 40 },
     mute: { x: W - 48, y: 10, w: 38, h: 38 }, store: { x: 10, y: 10, w: 112, h: 34 }, storeBack: { x: 110, y: 596, w: 140, h: 36 }, storeBuy: { x: 24, y: 596, w: 196, h: 36 }, storeBack2: { x: 230, y: 596, w: 106, h: 36 },
     sensMinus: { x: 76, y: 418, w: 46, h: 36 }, sensPlus: { x: 238, y: 418, w: 46, h: 36 }
@@ -4039,7 +4039,7 @@
       const ck = contK(G.last), cost = contCost(ck), can = G.coins >= cost;
       const sh = G.deny > 0 ? Math.sin(G.deny * 60) * 4 : 0;
       button(BTN.titleCont, contLabel(ck), (IS_TOUCH ? '' : 'C  ·  ') + (cost ? cost + ' altın' : 'BEDAVA'), false, can, sh);
-    }
+    } else { const b = BTN.titleCont; ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.stroke(); ctx.setLineDash([]); text('DEVAM · ilk fenerden sonra açılır', W / 2, b.y + 25, 12.5, 'rgba(190,215,240,0.55)', 'center', 700); }
     // dört kare: mağaza, harita, görevler, liderlik
     const tiles = [[BTN.titleStore, 'MAĞAZA', 'T', 0], [BTN.titleMap, 'HARİTA', 'V', 1], [BTN.titleQuests, 'GÖREVLER', 'G', 2], [BTN.titleLb, 'LİDERLİK', 'L', 3], [BTN.titleCodex, 'KARTLAR', 'K', 4]];
     for (let i = 0; i < tiles.length; i++) {
@@ -4091,8 +4091,8 @@
       const b = BTN.titleDaily, db = dailyBest();
       ctx.fillStyle = 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = 'rgba(255,217,90,' + (0.6 + 0.3 * Math.sin(G.t * 3)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      text('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + 14, b.y + 22, 14, '#ffe9b8', 'left', 700);
-      text(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w - 14, b.y + 22, 12, '#ffd95a', 'right', 700);
+      text('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + 14, b.y + 26, 15, '#ffe9b8', 'left', 700);
+      text(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w - 14, b.y + 26, 12, '#ffd95a', 'right', 700);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
