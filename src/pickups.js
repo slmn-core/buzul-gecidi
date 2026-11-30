@@ -54,14 +54,16 @@
   function ring(t, rgb, base, bob) {      // gövdenin önünde: dönen yay parçaları + yıldızlar
     c.save();
     c.translate(0, bob); c.rotate(t * 1.3); c.lineCap = 'round';
-    c.strokeStyle = base; c.globalAlpha = 0.7; c.lineWidth = 1.5;      // renkli yay: buzda da görünür
-    c.beginPath(); c.arc(0, 0, 12.6, 0, 1.1); c.moveTo(-12.6, 0); c.arc(0, 0, 12.6, PI, PI + 1.1); c.stroke();
-    c.globalAlpha = 1; c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = 'rgba(' + rgb + ',0.6)'; c.lineWidth = 0.7;
+    c.strokeStyle = 'rgba(8,18,30,0.55)'; c.lineWidth = 3.6;      // koyu alt çizgi: buzda da seçilsin
+    c.beginPath(); c.arc(0, 0, 12.6, 0, 1.3); c.moveTo(-12.6, 0); c.arc(0, 0, 12.6, PI, PI + 1.3); c.stroke();
+    c.strokeStyle = 'rgb(' + rgb + ')'; c.lineWidth = 2.4;      // parlak renkli yay
+    c.beginPath(); c.arc(0, 0, 12.6, 0, 1.3); c.moveTo(-12.6, 0); c.arc(0, 0, 12.6, PI, PI + 1.3); c.stroke();
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1;
     c.beginPath(); c.arc(0, 0, 12.6, 0.15, 0.95); c.moveTo(-12.6 * Math.cos(0.15), -12.6 * Math.sin(0.15)); c.arc(0, 0, 12.6, PI + 0.15, PI + 0.95); c.stroke();
-    glow(12.6 * Math.cos(1.1), 12.6 * Math.sin(1.1), 3.4, rgb, 0.8);
-    star(12.6 * Math.cos(1.1), 12.6 * Math.sin(1.1), 2.8, 0.55 + 0.45 * Math.sin(t * 5));
-    star(-12.6 * Math.cos(1.1), -12.6 * Math.sin(1.1), 2.2, 0.55 + 0.45 * Math.sin(t * 5 + 2));
+    glow(12.6 * Math.cos(1.1), 12.6 * Math.sin(1.1), 6, rgb, 0.9); glow(-12.6 * Math.cos(1.1), -12.6 * Math.sin(1.1), 5, rgb, 0.8);
+    star(12.6 * Math.cos(1.1), 12.6 * Math.sin(1.1), 3.6, 0.55 + 0.45 * Math.sin(t * 5));
+    star(-12.6 * Math.cos(1.1), -12.6 * Math.sin(1.1), 3, 0.55 + 0.45 * Math.sin(t * 5 + 2));
     c.restore();
   }
 
@@ -373,8 +375,8 @@
     c.restore();
   };
 
-  const BASE = { sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', pw: '#ffb31a', x2: '#d9a21b' };
-  const RGB = { sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '170,205,255', tm: '90,160,255', gh: '210,225,255', fu: '255,170,80', pw: '255,200,60', x2: '255,215,80' };
+  const BASE = { sh: '#5fb0ff', wing: '#45d98f', mag: '#ff5fc4', wd: '#3fd9c0', sk: '#9fb6d6', tm: '#5f9bff', gh: '#c4d2f0', fu: '#ff9a3c', pw: '#ffb31a', x2: '#d9a21b' };
+  const RGB = { sh: '140,205,255', wing: '130,255,185', mag: '255,140,220', wd: '150,255,235', sk: '200,220,255', tm: '150,195,255', gh: '230,238,255', fu: '255,195,120', pw: '255,200,60', x2: '255,215,80' };
 
   window.PICK = {
     has: function (k) { return Object.prototype.hasOwnProperty.call(D, k); },
@@ -385,7 +387,10 @@
       c.save();
       c.translate(x, y); c.scale(s, s);
       back(t, RGB[k], bob);
-      c.save(); c.translate(0, bob); f(t); c.restore();
+      c.save(); c.translate(0, bob); f(t);
+      c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(' + RGB[k] + ',0.22)';      // gövdeyi açık tona çek (koyu tonlar aydınlanır)
+      c.beginPath(); c.arc(0, 0, 11.5, 0, TAU); c.fill();
+      c.restore();
       ring(t, RGB[k], BASE[k], bob);
       c.restore();
       c = null;
