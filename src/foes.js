@@ -1,5 +1,5 @@
 /* Buzul Geçidi: 50. aşamadan sonraki düşmanlar ve 60-100 bekçileri.
-   window.FOES.drawEnemy(ctx, e, x, y, t) · drawBoss(ctx, e, x, y, t) · drawMini(ctx, e, x, y, t) (e.mk 0..2) · drawMeteor(ctx, m, x, y, t) · drawMeteorShadow(ctx, x, y, r, k) · drawClassic(ctx, e, x, y, t) (mine/boat/skim/hunter/turret → true)
+   window.FOES.drawEnemy(ctx, e, x, y, t) · drawBoss(ctx, e, x, y, t) · drawMini(ctx, e, x, y, t) (e.mk 0..2) · drawMeteor(ctx, m, x, y, t) · drawMeteorShadow(ctx, x, y, r, k) · drawClassic(ctx, e, x, y, t) (mine/boat/skim/hunter/turret/whirl → true)
    Tarz game.js ile aynı: degrade dolgu, koyu kontur, 'lighter' ile radyal parıltı, shadowBlur yok. */
 (function () {
   'use strict';
@@ -1783,7 +1783,80 @@
     end();
   }
 
-  const CLASSIC = { mine: cMine, boat: cBoat, skim: cSkim, hunter: cHunter, turret: cTurret };
+  // GİRDAP: perspektifli derin huni, farklı hızda dönen spiral su bantları (merkeze yakın daha hızlı),
+  // kollarda köpük sırtları, spiral yolla içe çekilen buz kırıntıları, çalkantılı beyaz kenar, uğursuz parıltılı karanlık göz
+  function cWhirl(e, x, y, t) {
+    const R = (e.r > 4 ? e.r : 44) * 0.95, ph = e.ph || 0, K = 0.92;
+        c.translate(x, y); c.scale(1, K);
+    // huni gövdesi: kenarda nehir rengine karışan, merkeze doğru koyulaşan derinlik
+    let g = c.createRadialGradient(0, 2, 1, 0, 0, R);
+    g.addColorStop(0, 'rgba(1,4,12,1)'); g.addColorStop(0.18, 'rgba(3,14,30,0.97)'); g.addColorStop(0.45, 'rgba(10,42,72,0.82)');
+    g.addColorStop(0.78, 'rgba(34,96,140,0.42)'); g.addColorStop(1, 'rgba(60,130,175,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+    // huni duvarında ışık: üst-sol yamaç aydınlık, alt-sağ gölgede (eğim hissi)
+    g = c.createLinearGradient(-R, -R, R * 0.6, R * 0.6);
+    g.addColorStop(0, 'rgba(150,215,245,0.16)'); g.addColorStop(0.5, 'rgba(150,215,245,0)'); g.addColorStop(1, 'rgba(0,8,20,0.22)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 0.9, 0, TAU); c.arc(0, 0, R * 0.2, 0, TAU, true); c.fill();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    // spiral bantlar: 3 katman (dış → iç), her katman 3 kol; içteki katmanlar daha hızlı döner
+    const BANDS = [[0.97, 0.5, 1.0, 0], [0.74, 0.3, 1.9, 1.05], [0.5, 0.2, 3.3, 2.1]];      // r0, r1, hız, faz
+    const N = 12, crest = [];
+    for (let b = 0; b < 3; b++) {
+      const B = BANDS[b], rot = -t * B[2] + ph + B[3], lw = 1 - b * 0.22;
+      for (let arm = 0; arm < 3; arm++) {
+        const a0 = rot + arm * TAU / 3, P = new Path2D();      // yol bir kez kurulur, üç kez çizilir
+        for (let i = 0; i <= N; i++) {
+          const f = i / N, rr = R * (B[0] + (B[1] - B[0]) * f), a = a0 + f * (2.1 + b * 0.5);
+          if (i) P.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else P.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        c.strokeStyle = 'rgba(2,12,26,0.42)'; c.lineWidth = 6.5 * lw; c.stroke(P);      // koyu oluk
+        c.strokeStyle = rgba(90, 165, 210, 0.36 - b * 0.06); c.lineWidth = 3.2 * lw;      // mavi su bandı
+        c.save(); c.translate(-0.9, -1.3); c.stroke(P);
+        c.strokeStyle = rgba(236, 250, 255, 0.85 - b * 0.15); c.lineWidth = 1.5 * lw; c.translate(-0.4, -0.5); c.stroke(P); c.restore();      // köpük sırtı
+        crest.push(Math.cos(a0) * R * B[0], Math.sin(a0) * R * B[0], lw, a0);
+      }
+    }
+    // köpük tepeleri: her kolun dış ucunda kabaran köpük
+    c.fillStyle = 'rgba(245,252,255,0.85)';
+    for (let k = 0; k < crest.length; k += 4) {
+      const s = 2.1 * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
+      ell(crest[k] - 1.3, crest[k + 1] - 1.8, s * 1.8, s, crest[k + 3] + 1.57); c.fill();
+    }
+    // çalkantılı kenar: iki zıt yönde kayan kesikli köpük halkası
+    c.strokeStyle = 'rgba(200,235,252,0.16)'; c.lineWidth = 5;      // yumuşak beyaz su kuşağı
+    c.beginPath(); c.arc(0, 0, R * 0.9, 0, TAU); c.stroke();
+    c.setLineDash([7, 3, 3, 5, 11, 4]); c.lineDashOffset = t * 26;
+    c.strokeStyle = 'rgba(225,245,255,0.5)'; c.lineWidth = 2.6;
+    c.beginPath(); c.arc(0, 0, R * 0.93, 0, TAU); c.stroke();
+    c.setLineDash([2, 7]); c.lineDashOffset = -t * 40;
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.2;
+    c.beginPath(); c.arc(0, 0, R * 0.86 + Math.sin(t * 3 + ph) * 0.8, 0, TAU); c.stroke();
+    c.setLineDash([]);
+    // çekilen buz kırıntıları: spiral yolla içe akar, merkeze yaklaştıkça küçülür ve kararır
+    for (let q = 0; q < 9; q++) {
+      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * 0.86;
+      const rr = R * (0.95 - f * 0.86), a = q * 2.4 - t * 1.2 - f * 6.5, s = (1 - u) * 1.9 + 0.5;
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr, al = Math.min(1, u * 6) * (1 - u * 0.8);
+      c.fillStyle = q % 3 ? rgba(205, 238, 255, al) : rgba(120, 90, 70, al * 0.9);      // buz parçası / odun kırıntısı
+      c.beginPath(); c.moveTo(px + Math.cos(a) * s * 1.6, py + Math.sin(a) * s * 1.6);
+      c.lineTo(px - Math.sin(a) * s, py + Math.cos(a) * s); c.lineTo(px - Math.cos(a) * s, py - Math.sin(a) * s); c.closePath(); c.fill();
+    }
+    // uçurum gözü: koyu kuyu + dar kenar ışığı + uğursuz buz moru parıltı
+    const er = R * 0.2;
+    const pu = 0.5 + 0.5 * Math.sin(t * 2.2 + ph);
+    add();
+    glow(0, 0, er * 2.4, '140,90,255', 0.24 + 0.12 * pu);
+    glow(0, 0, er * 1.4, '90,220,255', 0.22 + 0.14 * pu);
+    end();
+    g = c.createRadialGradient(0.8, 1.2, 0, 0, 0, er);
+    g.addColorStop(0, '#000105'); g.addColorStop(0.7, '#020a16'); g.addColorStop(1, '#0a2238');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, er, 0, TAU); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
+    c.strokeStyle = 'rgba(190,235,255,0.55)'; c.lineWidth = 1;
+    c.beginPath(); c.arc(0, 0, er + 0.9, 3.4, 4.7); c.stroke();
+  }
+
+  const CLASSIC = { mine: cMine, boat: cBoat, skim: cSkim, hunter: cHunter, turret: cTurret, whirl: cWhirl };
 
   window.FOES = {
     // 1-50. aşama düşmanları; çizdiyse true
