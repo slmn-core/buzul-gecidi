@@ -1669,7 +1669,7 @@
       G.fxFlash = 0.26; G.fxCol = '255,215,100'; G.shake = Math.max(G.shake, 3);
       for (let i = 0; i < n; i++) { const a = -1.25 + 2.5 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 14, wy: P.wy + 10, v: P.speed + 220, vx: Math.sin(a) * 320, dmg: dm, homing: true, gold: true, tgt: tg.length ? tg[i % tg.length] : null }); }
     } else if (k === 6) {      // Kutup Balinası: sonar dalgası — önündeki yayda hasar, mermiler silinir
-      const R = 200 + 110 * c, dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0);
+      const R = 380 + 140 * c, dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0);      // ekranın üstüne kadar uzanır
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue;
         const dx = e.x - P.x, dy = e.wy - P.wy; if (dy < -10 || Math.hypot(dx, dy) > R || Math.abs(Math.atan2(dx, dy)) > 1.05) continue;
