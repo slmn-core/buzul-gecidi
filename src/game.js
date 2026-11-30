@@ -136,7 +136,7 @@
     { req: 8, tags: ['ALAN', 'BEKÇİ AVCISI'], sp: 'Ejder nefesi: önüne alev püskürtür', pa: 'Bekçilere +%25 hasar' },
     { req: 10, tags: ['ÖZEL', 'ZENGİN'], sp: 'Altın füze yağmuru: güdümlü füzeler', pa: 'Toplanan altın +%20' },
     { req: 11, tags: ['AĞIR', 'SONAR'], sp: 'Sonar dalgası: önüne geniş yay, mermileri siler', pa: 'Düşman mermileri %20 yavaş' },
-    { req: 13, tags: ['GİZLİ', 'MAYIN'], sp: 'Mayın tarlası: 8 yakınlık mayını bırakır', pa: 'Kalkan kırılınca uzun dokunulmazlık' },
+    { req: 13, tags: ['GİZLİ', 'MAYIN'], sp: 'Avcı mayınlar: ileri saçılır, düşmana süzülür', pa: 'Kalkan kırılınca uzun dokunulmazlık' },
     { req: 15, tags: ['IŞIK', 'DELİCİ'], sp: 'Prizma ışını: 1,2 sn kesintisiz delici ışın', pa: 'Yaylım 2 kat hızlı şarj olur' }
   ];
   const PILOT_INFO = [
@@ -1680,7 +1680,7 @@
       G.fxFlash = 0.22; G.fxCol = '120,220,255'; G.shake = Math.max(G.shake, 5);
     } else if (k === 7) {      // Kara Dul: mayın tarlası
       const n = 8 + Math.round(c * 4), dm = 6 + Math.floor(G.power / 3);
-      for (let i = 0; i < n; i++) shots.push({ x: clamp(P.x + rand(-80, 80), 10, W - 10), wy: P.wy + rand(-20, 90), v: 0, vx: 0, dmg: dm, mine: true, life: 9, pellet: true, pierce: 0 });
+      for (let i = 0; i < n; i++) { const a = -0.7 + 1.4 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 8, wy: P.wy + 12, v: P.speed + 260 + rand(-30, 30), vx: Math.sin(a) * 160, dmg: dm, mine: true, life: 6, pellet: true, pierce: 0 }); }      // ileri saçılır, sonra hedefe süzülür
       G.fxFlash = 0.16; G.fxCol = '255,80,80';
     } else if (k === 8) {      // Prizma: kesintisiz ışın
       G.beamT = Math.max(G.beamT || 0, 1.2 + 0.6 * c); G.beamAcc = 0;
@@ -2531,6 +2531,12 @@
         } else s.v = approach(s.v, P.speed + 340, 900 * dt);
         if (Math.random() < 0.8) part(s.x + rand(-1, 1), s.wy - 4, rand(-10, 10), P.speed * 0.6 + rand(-20, 10), rand(0.25, 0.5), s.gold ? rand(1.8, 3.2) : rand(1.2, 2.4), s.gold ? (Math.random() < 0.5 ? '#ffd95a' : '#fff1b0') : Math.random() < 0.5 ? '#b8ffd8' : '#d9e6f2', true);      // duman izi
         if (sy(s.wy) > H + 20) { shots.splice(i, 1); continue; }
+      }
+      if (s.mine) {      // kara dul mayını: yavaşlar, en yakın düşmana doğru süzülür
+        let tg = null, bd = 190;
+        for (let k = 0; k < ents.length; k++) { const e = ents[k]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue; const d = Math.hypot(e.x - s.x, e.wy - s.wy); if (d < bd) { bd = d; tg = e; } }
+        if (tg) { const dx = tg.x - s.x, dy = tg.wy - s.wy, d = bd || 1; s.vx = approach(s.vx, dx / d * 150, 420 * dt); s.v = approach(s.v, P.speed + dy / d * 150, 420 * dt); }
+        else { s.vx = approach(s.vx, 0, 200 * dt); s.v = approach(s.v, P.speed + 60, 300 * dt); }
       }
       s.wy += s.v * dt;
       if (s.vx) s.x += s.vx * dt;
