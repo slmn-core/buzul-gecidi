@@ -2911,6 +2911,7 @@
       const fl = e.flash > 0;
       const big = e.type === 'mine' || e.type === 'boat' || e.type === 'skim' || e.type === 'hunter' || e.type === 'turret' || !!NEWHP[e.type];
       if (big) { const sc = e.type === 'mine' ? ES * 1.15 : ES; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); }      // mayınlar %15 büyük
+      if (window.FOES && FOES.drawClassic && FOES.drawClassic(ctx, e, x, y, G.t)) { if (big) ctx.restore(); return; }      // yeni klasik düşman çizimleri
       if (e.type === 'mine') {
         const bob = Math.sin(G.t * 2.4 + e.ph) * 1.2, yy = y + bob;
         ctx.fillStyle = 'rgba(0,0,0,0.25)';

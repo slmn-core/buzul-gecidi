@@ -1,5 +1,5 @@
 /* Buzul Geçidi: 50. aşamadan sonraki düşmanlar ve 60-100 bekçileri.
-   window.FOES.drawEnemy(ctx, e, x, y, t) · drawBoss(ctx, e, x, y, t) · drawMini(ctx, e, x, y, t) (e.mk 0..2) · drawMeteor(ctx, m, x, y, t) · drawMeteorShadow(ctx, x, y, r, k)
+   window.FOES.drawEnemy(ctx, e, x, y, t) · drawBoss(ctx, e, x, y, t) · drawMini(ctx, e, x, y, t) (e.mk 0..2) · drawMeteor(ctx, m, x, y, t) · drawMeteorShadow(ctx, x, y, r, k) · drawClassic(ctx, e, x, y, t) (mine/boat/skim/hunter/turret → true)
    Tarz game.js ile aynı: degrade dolgu, koyu kontur, 'lighter' ile radyal parıltı, shadowBlur yok. */
 (function () {
   'use strict';
@@ -1512,7 +1512,289 @@
   const MSMOKE = { 0: [90, 120, 150], 1: [90, 60, 130], 2: [150, 170, 190] };
   const MCORE = { 0: [0, 9.5, '110,200,255'], 1: [0, -5, '200,130,255'], 2: [0, 2.5, '120,220,255'] };
 
+  // =====================================================================
+  //  KLASİK DÜŞMANLAR (1-50. aşama): mayın, devriye botu, süzülen dron, avcı, gözcü kulesi
+  //  FOES.drawClassic(ctx, e, x, y, t): ölçeksiz çizer (oyun ES / mayın ×1.15 uygular)
+  // =====================================================================
+
+  // BUZ MAYINI: buzlu deniz mayını, dönen buz dikenleri, yanıp sönen kırmızı sensör, salınım
+  function cMine(e, x, y, t, fl) {
+    const ph = e.ph || 0, bob = Math.sin(t * 2.4 + ph) * 1.2, yy = y + bob;
+    // su halkası + gölge
+    c.fillStyle = 'rgba(0,10,25,0.28)'; ell(x + 1.5, y + 5.5, 9, 3.6); c.fill();
+    c.strokeStyle = rgba(220, 242, 255, 0.28 + 0.12 * Math.sin(t * 3 + ph)); c.lineWidth = 1;
+    ell(x, y + 5, 9.5 + Math.sin(t * 2.4 + ph) * 0.8, 3); c.stroke();
+    // dikenler: koyu kontur + buz gövde + uç parlaması
+    const rot = ph + t * 0.4;
+    for (let q = 0; q < 8; q++) {      // konik buz dikenleri
+      const a = rot + q * TAU / 8, ca = Math.cos(a), sa = Math.sin(a), L = q % 2 ? 8.6 : 10;
+      const bx = x + ca * 5.4, by = yy + sa * 5.4, w = 1.7;
+      path([bx - sa * w, by + ca * w, x + ca * L, yy + sa * L, bx + sa * w, by - ca * w]);
+      c.fillStyle = fl ? '#ffffff' : lin(bx - sa * w, by + ca * w, bx + sa * w, by - ca * w, '#ffffff', '#cfeaf8', '#7fb0cf'); c.fill();
+      c.strokeStyle = 'rgba(10,30,55,0.7)'; c.lineWidth = 0.9; c.lineJoin = 'round'; c.stroke();
+    }
+    // gövde küresi
+    c.beginPath(); c.arc(x, yy, 6.2, 0, TAU);
+    c.fillStyle = fl ? '#ffffff' : rad(x, yy, 6.2, '#ffffff', '#a9d6ee', '#3d6d92'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke();
+    // perçin bandı
+    c.strokeStyle = 'rgba(30,60,90,0.55)'; c.lineWidth = 0.9;
+    ell(x, yy + 0.6, 6, 2); c.stroke();
+    // buz kabuğu parlaması + kenar ışığı
+    c.fillStyle = 'rgba(255,255,255,0.75)'; ell(x - 2.2, yy - 2.6, 2.4, 1.3, -0.6); c.fill();
+    c.strokeStyle = 'rgba(190,240,255,0.6)'; c.lineWidth = 1;
+    c.beginPath(); c.arc(x, yy, 5.2, 0.2, 1.4); c.stroke();
+    // sensör
+    const blink = Math.sin(t * 6 + ph) > 0.2;
+    c.beginPath(); c.arc(x, yy, 2.7, 0, TAU); c.fillStyle = '#1a0a12'; c.fill();
+    c.beginPath(); c.arc(x, yy, 2, 0, TAU); c.fillStyle = blink ? '#ff4d4d' : '#6a1f2c'; c.fill();
+    if (blink) {
+      add(); glow(x, yy, 10, '255,70,70', 0.55); glow(x, yy, 3.5, '255,220,220', 0.6); end();
+    }
+  }
+
+  // DEVRİYE BOTU: zırhlı sürat teknesi, dümen suyu köpüğü, köprü, flama; armed → güverte topu + uyarı lambası
+  function cBoat(e, x, y, t, fl) {
+    const d = (e.vx || 0) >= 0 ? 1 : -1, ph = e.ph || 0, rk = Math.sin(t * 3 + ph) * 0.5;
+    // dümen suyu: V şeklinde köpük + kıç çalkantısı
+    c.lineCap = 'round';
+    for (let s = -1; s <= 1; s += 2) {
+      line([x - d * 11, y + s * 4, x - d * 18, y + s * 6.5, x - d * 27, y + s * 9]);
+      c.strokeStyle = 'rgba(210,238,255,0.22)'; c.lineWidth = 3; c.stroke();
+      c.strokeStyle = 'rgba(240,250,255,0.55)'; c.lineWidth = 1; c.stroke();
+    }
+    for (let q = 0; q < 4; q++) {
+      const p = (t * 2.2 + q * 0.25 + ph) % 1;
+      c.fillStyle = rgba(240, 250, 255, 0.55 * (1 - p));
+      c.beginPath(); c.arc(x - d * (13 + p * 12), y + Math.sin(q * 2.1 + ph) * 3 * p, 1.6 - p, 0, TAU); c.fill();
+    }
+    // pruva köpüğü
+    c.fillStyle = 'rgba(235,248,255,0.5)'; ell(x + d * 13, y + 1, 3, 4.5); c.fill();
+    // gölge
+    c.fillStyle = 'rgba(0,10,25,0.3)'; ell(x + 2, y + 4.5, 13, 5); c.fill();
+    const by = y + rk;
+    // gövde (alt, koyu)
+    const hull = [x + d * 15, by, x + d * 7, by - 6.5, x - d * 11, by - 6.5, x - d * 13.5, by - 3, x - d * 13.5, by + 3, x - d * 11, by + 6.5, x + d * 7, by + 6.5];
+    shape(hull, x, by - 6, x, by + 6, '#a873f0', '#4a2690', fl, OUT, 1.7);
+    // güverte (üst yarı, açık)
+    shape([x + d * 13, by - 0.5, x + d * 6.5, by - 5, x - d * 10, by - 5, x - d * 11.5, by - 1, x + d * 5, by - 1],
+      x, by - 5, x, by, '#e6d4ff', '#b48af2', fl, 0);
+    // zırh şeridi
+    c.strokeStyle = fl ? '#ffffff' : '#ff7ad1'; c.lineWidth = 1.2;
+    line([x + d * 11, by + 2.4, x - d * 12, by + 2.4]); c.stroke();
+    // kenar ışığı
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1;
+    line([x + d * 14, by - 0.6, x + d * 6.8, by - 5.8, x - d * 10.5, by - 5.8]); c.stroke();
+    // köprü / kabin
+    const kx = x - d * 6;
+    shape([kx - 4.5, by - 3.5, kx + 4.5, by - 3.5, kx + 4.5 + d * 1, by + 3, kx - 4.5, by + 3],
+      kx, by - 4, kx, by + 3, '#3a2a63', '#1d1436', fl, OUT, 1.3);
+    c.fillStyle = fl ? '#ffffff' : lin(kx - 3, 0, kx + 3, 0, '#7ef3ff', '#3aa5d8');
+    c.fillRect(kx + (d > 0 ? 0.5 : -3.5), by - 2, 3, 2.6);
+    // direk + dalgalanan flama
+    c.strokeStyle = OUT; c.lineWidth = 1.4; line([kx, by - 3.5, kx, by - 15]); c.stroke();
+    const fw = Math.sin(t * 9 + ph) * 2;
+    path([kx, by - 15, kx - d * 5, by - 14.5 + fw * 0.5, kx - d * 9, by - 13 + fw, kx, by - 10.5]);
+    c.fillStyle = fl ? '#ffffff' : lin(kx, 0, kx - d * 9, 0, '#ff9ae0', '#ff4fb0'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 0.9; c.stroke();
+    // anten ışığı
+    c.fillStyle = '#c8f6ff'; c.beginPath(); c.arc(kx, by - 15.5, 1, 0, TAU); c.fill();
+    if (e.armed) {
+      const gx = x + d * 3, on = (e.cd || 0) < 0.5;
+      // aşağı bakan top: kaide + namlu
+      c.fillStyle = OUT; c.fillRect(gx - 2, by - 0.5, 4, 10.5);
+      c.fillStyle = fl ? '#ffffff' : lin(gx - 1.4, 0, gx + 1.4, 0, '#55657c', '#1b2431'); c.fillRect(gx - 1.3, by, 2.6, 9.5);
+      c.fillStyle = '#0c1018'; c.fillRect(gx - 1.8, by + 8.5, 3.6, 1.6);
+      c.beginPath(); c.arc(gx, by - 1, 3, 0, TAU);
+      c.fillStyle = fl ? '#ffffff' : rad(gx, by - 1, 3, '#8a9ab3', '#2a3445'); c.fill();
+      c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
+      // uyarı lambası
+      const lx = kx + d * 2.5, ly = by - 5.3;
+      c.beginPath(); c.arc(lx, ly, 1.6, 0, TAU); c.fillStyle = on ? '#ff4d4d' : '#ffd27a'; c.fill();
+      add();
+      glow(lx, ly, on ? 8 : 4, on ? '255,70,70' : '255,210,120', on ? 0.7 : 0.35);
+      if (on) glow(gx, by + 9, 11, '255,80,80', 0.55);
+      end();
+    }
+  }
+
+  // SÜZÜLEN DRON: ok başı gövde, iki eğik pervane kanalı, motor izi; armed → alt kapsül
+  function cSkim(e, x, y, t, fl) {
+    const d = (e.vx || 0) >= 0 ? 1 : -1, ph = e.ph || 0, hov = Math.sin(t * 9 + ph), yy = y + hov;
+    // gölge (sağ-aşağı)
+    c.fillStyle = 'rgba(0,10,25,0.22)';
+    path([x + d * 11 + 5, y + 10, x - d * 9 + 5, y + 4, x - d * 9 + 5, y + 16]); c.fill();
+    // motor izi
+    add();
+    const g = c.createLinearGradient(x - d * 9, 0, x - d * 40, 0);
+    g.addColorStop(0, 'rgba(255,130,215,0.55)'); g.addColorStop(1, 'rgba(255,122,209,0)');
+    c.fillStyle = g; c.fillRect(Math.min(x - d * 9, x - d * 40), yy - 2, 31, 4);
+    c.fillStyle = 'rgba(255,240,250,0.6)'; c.fillRect(Math.min(x - d * 9, x - d * 22), yy - 0.6, 13, 1.2);
+    end();
+    // pervane kanalları (üst ve alt), eğik elips + dönen kanat
+    const tilt = d * 0.35;
+    for (let s = -1; s <= 1; s += 2) {
+      const fx = x - d * 5, fy = yy + s * 6.2;
+      // kol
+      c.strokeStyle = OUT; c.lineWidth = 2.6; line([x - d * 2, yy + s * 2, fx, fy]); c.stroke();
+      ell(fx, fy, 4.6, 2.6, tilt);
+      c.fillStyle = fl ? '#ffffff' : lin(fx, fy - 3, fx, fy + 3, '#7a2a66', '#2d0f2a'); c.fill();
+      c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke();
+      // bulanık dönen pervane
+      add();
+      const sp = t * 40 + s;
+      for (let b = 0; b < 2; b++) {
+        const a = sp + b * PI, ca = Math.cos(a), sa = Math.sin(a) * 0.55;
+        c.strokeStyle = 'rgba(200,245,255,0.35)'; c.lineWidth = 1.2;
+        line([fx - ca * 3.8, fy - sa * 3.8, fx + ca * 3.8, fy + sa * 3.8]); c.stroke();
+      }
+      end();
+      c.strokeStyle = 'rgba(255,190,235,0.55)'; c.lineWidth = 0.8; ell(fx, fy - 0.4, 3.9, 2, tilt); c.stroke();
+    }
+    // ana gövde
+    const body = [x + d * 12.5, yy, x - d * 8.5, yy - 5.5, x - d * 5, yy, x - d * 8.5, yy + 5.5];
+    shape(body, x, yy - 5, x, yy + 5, '#ff8fd0', '#b8237a', fl, OUT, 1.6);
+    shape([x + d * 12.5, yy, x - d * 8.5, yy - 5.5, x - d * 5, yy], x, yy - 5, x, yy, '#ffe2f3', '#ff9ad6', fl, 0);
+    // kenar ışığı
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 0.9;
+    line([x + d * 11.5, yy - 0.4, x - d * 7.5, yy - 5]); c.stroke();
+    // kokpit / sensör
+    c.beginPath(); c.arc(x + d * 2, yy, 2.2, 0, TAU);
+    c.fillStyle = fl ? '#ffffff' : rad(x + d * 2, yy, 2.2, '#e6ffff', '#4fd6ff', '#0f4a6a'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1; c.stroke();
+    if (e.armed) {
+      // alt kapsül (gövde altında, aşağı doğru)
+      const px = x + d * 1, py = yy + 3.4;
+      c.strokeStyle = OUT; c.lineWidth = 1.2; line([px, yy + 1, px, py]); c.stroke();
+      ell(px, py + 2.2, 2.2, 3); c.fillStyle = fl ? '#ffffff' : lin(px - 2, 0, px + 2, 0, '#5a6a80', '#1b2431'); c.fill();
+      c.strokeStyle = OUT; c.lineWidth = 1.1; c.stroke();
+      c.fillStyle = '#ff5a5a'; c.beginPath(); c.arc(px, py + 4.2, 0.9, 0, TAU); c.fill();
+    }
+    add();
+    glow(x + d * 2, yy, 6.5, '150,240,255', 0.45 + 0.3 * Math.sin(t * 12 + ph));
+    if (e.armed) glow(x + d * 1, yy + 6, 6.5, '255,90,90', 0.45);
+    end();
+  }
+
+  // AVCI: dalış yapan yırtıcı; çırpan bıçak kanatlar, kırmızı tek göz, alevli kuyruk; armed && cd<0.5 → namlu parlaması
+  function cHunter(e, x, y, t, fl) {
+    const ph = e.ph || 0, wob = Math.sin(t * 11 + ph) * 1.2, flap = Math.sin(t * 14 + ph);
+    // gölge
+    c.fillStyle = 'rgba(0,10,25,0.22)'; path([x + 5, y + 20, x + 15, y + 2, x - 5, y + 2]); c.fill();
+    // arka ısı izi (yukarı: avcı aşağı dalıyor)
+    add(); glow(x, y - 9, 12, '255,90,70', 0.45); glow(x, y - 7, 5, '255,210,150', 0.4); end();
+    // kanat bıçakları (çırpan)
+    for (let s = -1; s <= 1; s += 2) {
+      const tipY = y - 13 - flap * 3, tipX = x + s * (16 - Math.abs(flap) * 1.2);
+      const w = [x + s * 4, y - 3, tipX, tipY, x + s * 12, y - 4.5, x + s * 9, y + 1];
+      shape(w, x, tipY, x, y + 1, '#ff6a6a', '#6e0f22', fl, OUT, 1.4);
+      c.strokeStyle = 'rgba(255,200,190,0.7)'; c.lineWidth = 0.8;
+      line([x + s * 4.5, y - 3.2, tipX, tipY]); c.stroke();
+    }
+    // ana gövde: aşağı bakan ok başı
+    const body = [x + wob, y + 11.5, x + 9.5, y - 8, x + wob * 0.5, y - 3, x - 9.5, y - 8];
+    shape(body, x - 9, y - 8, x + 9, y + 8, '#ff7a6a', '#a3132e', fl, OUT, 1.7);
+    // sol yüz açık (ışık sol üstten)
+    shape([x + wob, y + 11.5, x - 9.5, y - 8, x + wob * 0.5, y - 3], x - 9, y - 8, x, y + 8, '#ffc0b0', '#ff6a5e', fl, 0);
+    // sırt çizgisi + kenar ışığı
+    c.strokeStyle = 'rgba(80,5,20,0.7)'; c.lineWidth = 0.9; line([x + wob * 0.5, y - 3, x + wob, y + 11]); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 0.9; line([x - 8.5, y - 7.6, x + wob * 0.9, y + 10]); c.stroke();
+    // göz yuvası + kırmızı tek göz
+    ell(x + wob * 0.6, y + 1, 3.6, 2.6); c.fillStyle = '#1a0610'; c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1; c.stroke();
+    add(); glow(x + wob * 0.6, y + 1, 9, '255,40,40', 0.6); end();
+    ell(x + wob * 0.6, y + 1, 2.3, 1.7); c.fillStyle = '#ff2a2a'; c.fill();
+    c.fillStyle = '#fff2e0'; c.beginPath(); c.arc(x + wob * 0.6 - 0.7, y + 0.4, 0.75, 0, TAU); c.fill();
+    // iki küçük sarı yan sensör
+    c.fillStyle = '#ffe14d';
+    c.beginPath(); c.arc(x - 4, y - 4.6, 1, 0, TAU); c.arc(x + 4, y - 4.6, 1, 0, TAU); c.fill();
+    if (e.armed) {
+      const on = (e.cd || 0) < 0.5, mx = x + wob, my = y + 11.5;
+      c.fillStyle = '#1b2431'; c.fillRect(mx - 1, my - 2, 2, 3.5);
+      if (on) {
+        const pul = 0.6 + 0.4 * Math.sin(t * 30);
+        add(); glow(mx, my + 1, 12, '255,230,80', 0.65 * pul); glow(mx, my + 1, 4, '255,255,230', 0.8 * pul); end();
+      }
+    }
+  }
+
+  // GÖZCÜ KULESİ: kaya ada üstünde zırhlı kule, altıgen zırh plakaları, dönen nişan halkası, yönlü namlular
+  function cTurret(e, x, y, t, fl) {
+    const ang = e.ang || 0, ax = Math.cos(ang), ay = -Math.sin(ang), px = -ay, py = ax;
+    const vol = clamp(e.vol | 0 || 1, 1, 4), hard = e.hp > 1;
+    const warn = (e.cd || 0) < 0.5;
+    // gölge + su halkası
+    c.fillStyle = 'rgba(0,10,25,0.32)'; ell(x + 3, y + 5, 13, 10); c.fill();
+    c.strokeStyle = rgba(220, 242, 255, 0.22 + 0.1 * Math.sin(t * 2.5)); c.lineWidth = 1;
+    ell(x, y + 1.5, 14 + Math.sin(t * 2) * 0.6, 12.5); c.stroke();
+    // kaya ada (sekizgen)
+    const isl = [];
+    for (let q = 0; q < 8; q++) { const a = q * TAU / 8 + 0.39, r = 11.6 + (q % 2) * 0.8; isl.push(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.95); }
+    path(isl); c.fillStyle = fl ? '#ffffff' : rad(x, y, 12, '#5f6f86', '#39465a', '#1f2836'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.7; c.lineJoin = 'round'; c.stroke();
+    // zırh plakaları
+    const pc = hard ? ['#ffc6ee', '#b0508f'] : ['#ffd08a', '#a8661c'];
+    for (let q = 0; q < 6; q++) {
+      const a = q * TAU / 6 + 0.52, cx = x + Math.cos(a) * 10.2, cy = y + Math.sin(a) * 10.2;
+      c.beginPath(); c.rect(cx - 2.4, cy - 2.4, 4.8, 4.8);
+      c.fillStyle = fl ? '#ffffff' : lin(cx - 2, cy - 2, cx + 2, cy + 2, '#4a5873', '#1d2533'); c.fill();
+      c.strokeStyle = OUT; c.lineWidth = 0.9; c.stroke();
+      c.fillStyle = fl ? '#ffffff' : pc[0]; c.fillRect(cx - 1.6, cy - 1.6, 1.4, 1.4);
+    }
+    // nişan halkası
+    c.strokeStyle = hard ? 'rgba(255,159,224,0.6)' : 'rgba(255,190,110,0.55)'; c.lineWidth = 1.2;
+    c.setLineDash([3, 4]); c.beginPath(); c.arc(x, y, 14, t * 1.5, t * 1.5 + TAU); c.stroke(); c.setLineDash([]);
+    // taret kubbesi
+    c.beginPath(); c.arc(x, y, 8, 0, TAU);
+    c.fillStyle = fl ? '#ffffff' : rad(x, y, 8, '#a8b8cf', '#5c6d86', '#2b3646'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.7; c.stroke();
+    c.strokeStyle = fl ? '#ffffff' : (hard ? pc[1] : '#8a5a20'); c.lineWidth = 1.4;
+    c.beginPath(); c.arc(x, y, 6.2, 0, TAU); c.stroke();
+    // namlular
+    c.lineCap = 'round';
+    const bw = vol > 1 ? 2.6 : 3.4, L = 13;
+    for (let pass = 0; pass < 2; pass++) {
+      c.beginPath();
+      for (let q = 0; q < vol; q++) {
+        const o = (q - (vol - 1) / 2) * 3.4;
+        c.moveTo(x + px * o + ax * 3, y + py * o + ay * 3); c.lineTo(x + px * o + ax * L, y + py * o + ay * L);
+      }
+      c.strokeStyle = pass ? (fl ? '#ffffff' : '#46546b') : OUT; c.lineWidth = pass ? bw : bw + 2; c.stroke();
+    }
+    // namlu ağzı halkaları + üst parlama
+    for (let q = 0; q < vol; q++) {
+      const o = (q - (vol - 1) / 2) * 3.4, mx = x + px * o + ax * L, my = y + py * o + ay * L;
+      c.fillStyle = '#0c1018'; c.beginPath(); c.arc(mx, my, bw * 0.55, 0, TAU); c.fill();
+      c.strokeStyle = 'rgba(200,220,240,0.55)'; c.lineWidth = 0.7;
+      line([x + px * (o - bw * 0.25) + ax * 4, y + py * (o - bw * 0.25) + ay * 4, x + px * (o - bw * 0.25) + ax * (L - 1.5), y + py * (o - bw * 0.25) + ay * (L - 1.5)]); c.stroke();
+    }
+    c.lineCap = 'butt';
+    // kubbe parlaması (namlunun üstünde kalan kapak)
+    c.beginPath(); c.arc(x, y, 4.2, 0, TAU);
+    c.fillStyle = fl ? '#ffffff' : rad(x, y, 4.2, '#c9d6e8', '#4a5873'); c.fill();
+    c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.7)'; ell(x - 2.4, y - 3.6, 2.6, 1.1, -0.5); c.fill();
+    // merkez göz
+    c.beginPath(); c.arc(x, y, 2.4, 0, TAU);
+    c.fillStyle = warn ? '#ff5a5a' : (hard ? '#ff9fe0' : '#ffb347'); c.fill();
+    add();
+    if (warn) { glow(x, y, 14, '255,80,80', 0.6); for (let q = 0; q < vol; q++) { const o = (q - (vol - 1) / 2) * 3.4; glow(x + px * o + ax * L, y + py * o + ay * L, 5, '255,120,90', 0.5); } }
+    else glow(x, y, 6, hard ? '255,159,224' : '255,180,80', 0.4);
+    end();
+  }
+
+  const CLASSIC = { mine: cMine, boat: cBoat, skim: cSkim, hunter: cHunter, turret: cTurret };
+
   window.FOES = {
+    // 1-50. aşama düşmanları; çizdiyse true
+    drawClassic(ctx, e, x, y, t) {
+      const f = CLASSIC[e && e.type];
+      if (!f) return false;
+      c = ctx; ctx.save();
+      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0); }
+      finally { ctx.restore(); }
+      return true;
+    },
     MINI_NAMES: MINI_NAMES,
     // mini bekçi: e.mk 0..2, e.hp/e.maxHp, e.flash, e.ulti 0..1, e.spin (M0), e.ph
     drawMini(ctx, e, x, y, t) {
