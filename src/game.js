@@ -1201,7 +1201,7 @@
     P.x = W / 2; P.wy = G.checkpoint; P.vx = 0; P.speed = SPEED_CRUISE; P.inv = G.av === 7 ? 3.2 : 1.8; P.fireCd = 0.3; P.tilt = 0;
     G.heat = 100; shots.length = 0; orbs.length = 0; shells.length = 0; clearUltis();
     mouse.mx = 0; mouse.my = 0;                          // yeniden doğunca sıfır noktası da yenilenir
-    G.blastCd = 0; P.holdT = 0; P.charge = 0; G.breath = 0;            // yeni kızak, yaylım hazır
+    G.blastCd = 0; G.nukeCd = 0; G.beamT = 0; P.holdT = 0; P.charge = 0; G.breath = 0;            // yeni gemi: yaylım ve nükleer hazır
     pilotStart();
     rearm();
     G.mode = 'playing';
