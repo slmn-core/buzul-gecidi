@@ -154,7 +154,7 @@
   const pilotLevel = () => { let l = 1; for (let i = 1; i < LV_MIN.length; i++) if (G.fly / 60 >= LV_MIN[i]) l = i + 1; return l; };
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
-  const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
+  const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0 };
   const loadSet = () => { try { return Object.assign({}, SET_DEF, JSON.parse(store('bg_set') || '{}')); } catch (_) { return Object.assign({}, SET_DEF); } };
   const vib = (ms) => { if (IS_TOUCH && G.set && G.set.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) { } } };
@@ -296,6 +296,7 @@
       return;
     }
     if (G.mode === 'tip') { if (hit[0] || hit[9]) tipClose(); return; }
+    if (G.mode === 'dshop') { if (hit[0] || hit[9]) beginDaily(); else if (hit[1]) G.mode = 'title'; return; }
     if (G.mode === 'intro') { if (hit[0]) introTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) introEnd(); return; }
     if (G.mode === 'store') {      // kol: yön tuşları gezinir, A al/seç, LB/RB sekme, B geri
       if (hit[14]) storeKey('left'); else if (hit[15]) storeKey('right'); else if (hit[12]) storeKey('up'); else if (hit[13]) storeKey('down');
@@ -325,6 +326,7 @@
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (G.mode === 'intro') { firstGesture(); if (!e.repeat) { if (e.code === 'Escape') introEnd(); else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowRight') introTap({ x: 0, y: 0 }); } e.preventDefault(); return; }
+    if (G.mode === 'dshop') { if (!e.repeat) { const dg2 = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (dg2) dsToggle(+dg2[1] - 1); else if (e.code === 'Enter' || e.code === 'Space') beginDaily(); else if (e.code === 'Escape' || e.code === 'Backspace') { G.mode = 'title'; A.play('hit'); } } e.preventDefault(); return; }
     if (G.mode === 'tip') { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) tipClose(); e.preventDefault(); return; }
     const m = KEYMAP[e.code];
     if (m) { keys[m] = true; e.preventDefault(); }
@@ -414,6 +416,7 @@
     const p = toLogical(e), isMouse = e.pointerType === 'mouse';
     e.preventDefault();
     if (G.mode === 'intro') { introTap(p); return; }
+    if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('hit'); } return; }
     if (G.mode === 'tip') { if (inBtn(p, TIP_BTN) || IS_TOUCH === false) tipClose(); else if (inBtn(p, { x: 36, y: 206, w: 288, h: 266 })) tipClose(); return; }
     if (G.mode === 'shop') {
       for (let i = 0; i < SHOP.length; i++) if (inBtn(p, shopBtn(i))) { if (isMouse) mouse.active = true; shopPick(i); break; }
@@ -1117,7 +1120,46 @@
   const dailyBest = () => parseInt(store('bg_daily_' + dailyKey()) || '0', 10) || 0;
   const DAILY_LEN = 10;      // günün etabı: art arda 10 etap
   function startEndless() { startGame(MAXLV); G.endless = true; G.last = 0; store('bg_last', '0'); pop(P.x, P.wy + 60, 'SONSUZ MOD', '#ff9fe0'); G.banner.a = 'SONSUZ MOD · ETAP ' + (MAXLV + 1); }
-  function startDaily() { startGame(dailyStage(), true); G.dailyGates = 0; pop(P.x, P.wy + 60, 'GÜNÜN ETABI · ' + DAILY_LEN + ' ETAP', '#ffd95a'); }
+  // Günün etabı öncesi destek: makul altınla başlangıç takviyesi
+  const BOOSTS = [{ k: 'sh', n: 'KALKAN', d: 'Bir darbeyi emer', c: 40 }, { k: 'wing', n: 'YARDIMCI DRONLAR', d: '1. kademe dronla başla', c: 60 },
+    { k: 'nk', n: 'EKSTRA NÜKLEER', d: 'Beklemeden ikinci bir nükleer', c: 50 }, { k: 'pw', n: 'SİLAH +4', d: '4. kademe silahla başla', c: 70 }];
+  const boostBtn = (i) => ({ x: 24, y: 150 + i * 62, w: 312, h: 54 });
+  const DS_GO = { x: 24, y: 420, w: 312, h: 48 }, DS_BACK = { x: 110, y: 482, w: 140, h: 36 };
+  const dsTotal = () => BOOSTS.reduce((a, b) => a + (G.dsel[b.k] ? b.c : 0), 0);
+  function startDaily() { G.mode = 'dshop'; G.dsel = G.dsel || {}; A.play('hit'); }
+  function dsToggle(i) { const b = BOOSTS[i]; G.dsel[b.k] = !G.dsel[b.k]; if (dsTotal() > G.coins) { G.dsel[b.k] = false; G.deny = 0.5; A.play('deny'); return; } A.play('hit'); }
+  function beginDaily() {
+    const tot = dsTotal(); if (tot > G.coins) { G.deny = 0.5; A.play('deny'); return; }
+    G.coins -= tot; store('bg_coins', String(G.coins));
+    const sel = Object.assign({}, G.dsel);
+    startGame(dailyStage(), true); G.dailyGates = 0; pop(P.x, P.wy + 60, 'GÜNÜN ETABI · ' + DAILY_LEN + ' ETAP', '#ffd95a');
+    if (sel.sh) G.shield = Math.max(G.shield, 1);
+    if (sel.wing) G.wing = Math.max(G.wing, 1);
+    if (sel.nk) G.nukeBank = 1;
+    if (sel.pw) G.power = G.powerBase = Math.max(G.power, 4);
+    if (tot) A.play('powerUp');
+  }
+  function drawDShop() {
+    dim(0.86);
+    text('GÜNÜN ETABI', W / 2, 60, 28, '#ffffff', 'center', 700);
+    text(DAILY_LEN + ' etap · herkese aynı · istersen takviye al', W / 2, 86, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
+    coinIcon(W / 2 - 34, 117, 5.5, 1); text(G.coins + ' altın', W / 2 - 24, 122, 14, '#ffd95a', 'left', 700);
+    for (let i = 0; i < BOOSTS.length; i++) {
+      const b = BOOSTS[i], r = boostBtn(i), on = !!G.dsel[b.k];
+      ctx.fillStyle = on ? 'rgba(60,46,16,0.95)' : 'rgba(8,18,30,0.85)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
+      ctx.strokeStyle = on ? '#ffd95a' : 'rgba(190,215,240,0.3)'; ctx.lineWidth = on ? 2 : 1.2; ctx.stroke();
+      if (window.PICK) PICK.draw(ctx, b.k === 'nk' ? 'gh' : b.k, r.x + 30, r.y + r.h / 2, G.t + i, 1.1);
+      if (b.k === 'nk' && window.PICK) { ctx.fillStyle = 'rgba(8,18,30,0.92)'; ctx.beginPath(); ctx.arc(r.x + 30, r.y + r.h / 2, 13, 0, 6.3); ctx.fill(); ctx.fillStyle = '#7dffb0'; for (let q = 0; q < 3; q++) { const an = q * 2.094 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(r.x + 30, r.y + r.h / 2); ctx.arc(r.x + 30, r.y + r.h / 2, 10, an - 0.45, an + 0.45); ctx.closePath(); ctx.fill(); } }
+      text(b.n, r.x + 60, r.y + 24, 15, '#ffffff', 'left', 700);
+      text(b.d, r.x + 60, r.y + 42, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
+      coinIcon(r.x + r.w - 62, r.y + 22, 4.5, 1); text(String(b.c), r.x + r.w - 54, r.y + 26.5, 13, '#ffd95a', 'left', 700);
+      ctx.strokeStyle = on ? '#7dffb0' : 'rgba(190,215,240,0.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(r.x + r.w - 36, r.y + 30, 18, 18, 4); ctx.stroke();
+      if (on) { ctx.beginPath(); ctx.moveTo(r.x + r.w - 32, r.y + 39); ctx.lineTo(r.x + r.w - 28, r.y + 44); ctx.lineTo(r.x + r.w - 21, r.y + 34); ctx.stroke(); }
+    }
+    const tot = dsTotal(), sh = G.deny > 0 ? Math.sin(G.deny * 60) * 3 : 0;
+    button(DS_GO, IS_TOUCH ? 'BAŞLA' : 'BAŞLA  ·  ENTER', tot ? tot + ' altın' : 'TAKVİYESİZ', true, true, sh);
+    button(DS_BACK, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+  }
   function endDaily(done) {
     G.dailyDone = done; G.mode = 'gameover'; G.overT = 0; G.won = false;
     if (G.score > dailyBest()) { store('bg_daily_' + dailyKey(), String(G.score)); G.newHi = true; } else G.newHi = false;
@@ -1127,7 +1169,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
-    G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
+    G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
@@ -2256,7 +2298,8 @@
   // Nükleer patlama: ekrandaki düşmanları, ışık çitlerini ve mermileri siler (girdap kalır, bekçi hasar alır)
   function nuke(free) {
     if (G.mode !== 'playing') return;
-    if (G.nukeCd > 0 && !free) { A.play('deny'); return; }
+    let useBank = false;
+    if (G.nukeCd > 0 && !free) { if (G.nukeBank > 0) { G.nukeBank--; useBank = true; pop(P.x, P.wy + 40, 'EKSTRA NÜKLEER', '#7dffb0'); } else { A.play('deny'); return; } }
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i], y = sy(e.wy);
       if (e.dead || y < -30 || y > H + 30 || e.type === 'whirl') continue;
@@ -2280,7 +2323,7 @@
       part(P.x, P.wy, Math.cos(a) * v, Math.sin(a) * v + P.speed, rand(0.4, 0.9), rand(2, 4), i % 3 ? '#fff6da' : '#ffb347', true);
     }
     padRumble(600, 0.9);
-    if (!free) { G.nukeCd = nukeCdMax(); if (window.META) metaNote(META.on('nuke')); vib(220); }
+    if (!free && !useBank) { G.nukeCd = nukeCdMax(); if (window.META) metaNote(META.on('nuke')); vib(220); }
     G.nukeT = 0.8; G.flash = 0.7; G.shake = 13;
     A.play('nuke');
   }
@@ -4151,6 +4194,7 @@
     else if (G.mode === 'settings') drawSettings();
     else if (G.mode === 'lb') drawLb();
     else if (G.mode === 'codex') drawCodex();
+    else if (G.mode === 'dshop') drawDShop();
     else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); if (G.gift) drawGift(); }
     else {
       drawHud();
