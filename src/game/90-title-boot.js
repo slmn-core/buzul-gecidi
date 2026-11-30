@@ -29,7 +29,12 @@
     } else miniShip(74, cy0 + 48);
     text(sName, 124, cy0 + 30, 15, '#ffffff', 'left', 700);
     const lv = pilotLevel();
-    text('PİLOT SV ' + lv + '  ·  ' + pName, 124, cy0 + 50, 11.5, '#ffe9b8', 'left', 700);
+    {      // pilot adı + rütbe noktaları
+      const pl = 'PİLOT SV ' + lv + '  ·  ' + pName;
+      text(pl, 124, cy0 + 50, 11.5, '#ffe9b8', 'left', 700);
+      ctx.font = '700 ' + (11.5 * txtScale()) + 'px ' + FONT; const pw = ctx.measureText(pl).width;
+      rankPips(Math.min(124 + pw + 10, 240), cy0 + 46, pilotRank(G.av), null, 3);
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(124, cy0 + 57, 130, 4);
     ctx.fillStyle = '#ffd95a'; ctx.fillRect(124, cy0 + 57, 130 * lvProgress(), 4);
     text(lv >= LV_MIN.length ? 'en üst seviye' : 'sonraki seviye ' + Math.max(0, Math.ceil(LV_MIN[lv] - G.fly / 60)) + ' dk uçuşta', 124, cy0 + 76, 10.5, 'rgba(190,215,240,0.75)', 'left', 500);
@@ -93,12 +98,17 @@
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    {      // günün etabı
+    {      // günün etabı ve haftalık bekçi: yan yana iki şerit
       const b = BTN.titleDaily, db = dailyBest();
       ctx.fillStyle = 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = 'rgba(255,217,90,' + (0.6 + 0.3 * Math.sin(G.t * 3)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      text('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + 14, b.y + 26, 15, '#ffe9b8', 'left', 700);
-      text(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w - 14, b.y + 26, 12, '#ffd95a', 'right', 700);
+      fitText('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + b.w / 2, b.y + 18, 13.5, b.w - 16, '#ffe9b8', 700);
+      fitText(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w / 2, b.y + 33, 10.5, b.w - 16, '#ffd95a', 500);
+      const w = BTN.titleWeekly, wb = weekBest();
+      ctx.fillStyle = 'rgba(44,14,40,0.85)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,122,209,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+      fitText('HAFTALIK BEKÇİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#ffd6f0', 700);
+      fitText(BOSS_NAMES[weekKind()] + (wb ? ' · ' + wkFmt(wb) : ''), w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#ff9fe0', 500);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
@@ -131,7 +141,34 @@
     text(IS_TOUCH ? 'kapatmak için dokun' : 'kapatmak için H ya da ESC', W / 2, H - 60, 13, '#ffcf8a', 'center', 500);
   }
 
+  function drawWeeklyOver() {      // haftalık bekçi sonucu: süre, haftanın en iyisi, bekçi adı
+    dim(Math.min(0.66, G.overT * 1.2));
+    const wb = weekBest();
+    text('HAFTALIK BEKÇİ', W / 2, 176, 34, G.wkWon ? '#7dffb0' : '#ffffff', 'center', 700);
+    text(BOSS_NAMES[G.wkKind || 0] + ' · HAFTA ' + weekKey().split('-')[1], W / 2, 204, 15, '#ff9fe0', 'center', 700);
+    if (G.wkWon) {
+      text('İNDİRME SÜRESİ', W / 2, 252, 12, 'rgba(190,215,240,0.85)', 'center', 500);
+      text(wkFmt(G.wkMs), W / 2, 298, 46, '#ffffff', 'center', 700);
+    } else {
+      text(G.wkWhy || 'BAŞARISIZ', W / 2, 286, 34, '#ff8f80', 'center', 700);
+      text(G.wkOn ? 'bekçiyle ' + wkFmt(G.wkT * 1000) + ' dövüştün' : 'bekçiye ulaşamadın', W / 2, 312, 13, 'rgba(190,215,240,0.85)', 'center', 500);
+    }
+    text(G.newHi ? 'BU HAFTANIN REKORU!' : 'BU HAFTANIN EN İYİSİ  ' + (wb ? wkFmt(wb) : '—'), W / 2, 340, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
+    text('silah 10 · 1 dron · 3 gemi · herkese aynı bekçi', W / 2, 366, 12, 'rgba(190,215,240,0.75)', 'center', 500);
+    if (G.overT <= 0.8) return;
+    button(BTN.overA, IS_TOUCH ? 'YENİDEN DENE' : 'YENİDEN DENE  ·  ENTER', null, true, true);
+    button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+  }
+  function drawCbHud() {      // renk körü: düşük yakıtta yakıt çubuğu çevresinde akan sarı-siyah tehlike şeridi
+    if (!(G.heat < 25) || !(G.mode === 'playing' || G.mode === 'paused')) return;
+    const bx = 62, bw = 198, by = H - 27, bh = 11, on = Math.floor(G.t * 6) % 2 === 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, bw + 8, bh + 8); ctx.rect(bx - 1, by - 1, bw + 2, bh + 2); ctx.clip('evenodd');
+    ctx.fillStyle = '#ffc428'; ctx.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
+    ctx.fillStyle = '#1a1200'; for (let q = -20; q < bw + 20; q += 10) { const o = on ? 0 : 5; ctx.beginPath(); ctx.moveTo(bx + q + o, by - 4); ctx.lineTo(bx + q + o + 5, by - 4); ctx.lineTo(bx + q + o + 5 - 19, by + bh + 4); ctx.lineTo(bx + q + o - 19, by + bh + 4); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   function drawGameOver() {
+    if (G.weekly) { drawWeeklyOver(); return; }
     dim(Math.min(0.66, G.overT * 1.2));
     const loop = Math.floor(G.sec / NSEC);
     text(G.endless ? 'SONSUZ MOD BİTTİ' : G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ', W / 2, 190, G.daily ? 34 : 40, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 'center', 700);
@@ -210,6 +247,7 @@
     else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); if (G.gift) drawGift(); }
     else {
       drawHud();
+      if (G.set.cb) drawCbHud();
       if (G.mode === 'gameover') { drawGameOver(); drawMuteBtn(); }
       else if (G.mode === 'tip') drawTip();
       else if (G.mode === 'paused') {
@@ -276,6 +314,7 @@
     version: VERSION, setSens: setSens, setSensLevel: setSensLevel, startAt: startGame, keys: keys, tryContinue: tryContinue, btn: BTN,
     counts: function () { return { ents: ents.length, shots: shots.length, orbs: orbs.length, parts: parts.length, coins: coinsL.length }; },
     state: function () { return { mode: G.mode, sec: G.sec, daily: !!G.daily, dailyDone: !!G.dailyDone, score: G.score, card: G.card ? G.card.stars : 0, ev: G.ev ? G.ev.k : null, lives: G.lives, toasts: G.toasts.length, meteors: meteors.length }; },
-    startDaily: startDaily
+    startDaily: startDaily, startWeekly: startWeekly, weekKey: weekKey, weekKind: weekKind,
+    pilotRank: pilotRank, pfly: PFLY, setPilotSec: function (id, s) { PFLY[id] = s; store('bg_pfly', JSON.stringify(PFLY)); }
   };
 })();

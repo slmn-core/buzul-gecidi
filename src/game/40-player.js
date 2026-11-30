@@ -145,7 +145,7 @@
     const autoRelease = cfg.auto;       // otomatik pilotta dolunca kendi ateşler
     const shootNormal = function () {
       if (P.fireCd > 0 || normalShots() >= 60) return;
-      const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? 1 : 0);
+      const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? prv('dmg') : 0);
       G.st.shots += n;       // +%50: çift, +%100: üçlü, +%125: çift hasar, +%200: dörtlü, +%250: üç kat hasar
       const pierce = G.power >= 13 ? 1 : 0;
       for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce });
@@ -185,7 +185,7 @@
       }
     }
     if (charging) {
-      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 ? 1.4 : 1));      // Nova: +%40 yakıt
+      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 ? prv('fuel') : 1));      // Nova: +%40/55/70 yakıt (rütbeye göre)
       if (Math.random() < 0.6) part(P.x + rand(-9, 9), P.wy + rand(-8, 10), rand(-10, 10), rand(10, 50), rand(0.3, 0.7), rand(1.5, 3), '#ffd9a0', true);
     }
     if (charging && !G.charging) { A.play('vent'); tutHint('vent'); }
@@ -257,6 +257,7 @@
         G.st = { t0: G.fly, shots: 0, hits: 0, coins: 0, deaths: 0 };
       }
       G.sec++; G.stats.gates++; G.flash = 0.35;
+      if (G.av === 2 && pilotRank(2) >= 3 && G.shield < 1) { G.shield = 1; pop(W / 2, gy + 140, 'AYAZ KALKANI YENİLENDİ', '#8fd0ff'); A.play('powerUp'); }      // Ayaz rütbe 3: etap başına bir kez
       if (G.daily && ++G.dailyGates >= DAILY_LEN) { endDaily(true); return; }      // günün etabı: 10 fener geçilince biter
       if (G.daily) { pop(W / 2, gy + 110, 'GÜNÜN ETABI ' + G.dailyGates + '/' + DAILY_LEN, '#ffd95a'); }
       if (G.sec > G.best && !G.cheated) { G.best = G.sec; store('bg_stage', String(G.best)); }

@@ -20,9 +20,9 @@
   const WING_DROP = 0.0225, WING_MAX = 3, SHIELD_MAX = 1, SHIELD_SHARE = 0.25;      // kanat yardımcıları: %5 (3 kademe); güçlendirmelerin dörtte biri kalkan
   const POWER_DROP = 0.06, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
   const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 ? 2 : 1;
-  const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? 1.1 : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10      // atış/sn: 1-3. kademe hızlandırır
+  const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? prv('rate') : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10/15/15 (rütbeye göre)      // atış/sn: 1-3. kademe hızlandırır
   const blastCdMax = () => Math.max(5, BLAST_CD * (1 - 0.04 * G.power)) * (G.sled === 1 ? 0.75 : 1);      // Kutup Tilkisi: −%25
-  const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? 0.6 : 1);      // Roket: −%40
+  const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? prv('nuke') : 1);      // Roket: −%40/50/60 (rütbeye göre)
   const NUKE_CD = 60, NUKE_BOSS_DMG = 8;       // nükleer patlama: ekranı temizler, dakikada bir
   const BLAST_CD = 10, BLAST_CHARGE = 1.2, BLAST_HOLD = 0.18, BLAST_MIN = 0.25;
   const FONT = '"Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
@@ -150,12 +150,55 @@
     { req: 14, tags: ['GÖLGE'], pa: 'Her cana bir kez kıyıdan seker', pa2: 'Yeniden doğunca 3 sn görünmez' },
     { req: 15, tags: ['ÇELİK'], pa: 'Her 7000 puanda ek gemi', pa2: 'Oyuna 4 gemiyle başlar' }
   ];
+  // Pilot rütbesi: her pilotla ayrı uçuş süresi (bg_pfly: {id: sn}); 0 / 20 / 60 dk → Rütbe 1 / 2 / 3, yetenek değerleri büyür
+  const RANK_MIN = [0, 20, 60];
+  const PFLY = (function () { try { const o = JSON.parse(store('bg_pfly') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (_) { return {}; } })();
+  const pilotSec = (id) => +PFLY[id] || 0;
+  const pilotRank = (id) => { const m = pilotSec(id) / 60; return m >= RANK_MIN[2] ? 3 : m >= RANK_MIN[1] ? 2 : 1; };
+  const rankNextMin = (id) => { const r = pilotRank(id); return r >= 3 ? 0 : Math.max(1, Math.ceil(RANK_MIN[r] - pilotSec(id) / 60)); };
+  const rankProg = (id) => { const r = pilotRank(id); if (r >= 3) return 1; return clamp((pilotSec(id) / 60 - RANK_MIN[r - 1]) / (RANK_MIN[r] - RANK_MIN[r - 1]), 0, 1); };
+  const PRANK = {      // [rütbe 1, 2, 3]
+    fuel: [1.4, 1.55, 1.7], nuke: [0.6, 0.5, 0.4], fog: [0.35, 0.25, 0.15], night: [0.45, 0.35, 0.25], mag: [2, 2, 3], wing: [2, 2, 3],
+    dmg: [1, 1, 2], rate: [1.1, 1.15, 1.15], inv: [3.2, 4, 5], life: [7000, 6000, 5000], shInv: [1.3, 2, 2]
+  };
+  const prv = (k) => PRANK[k][pilotRank(G.av) - 1];      // seçili pilotun rütbe değeri
+  // Mağaza ayrıntısı: rütbeye göre değişen satırlar (pa / pa2 üzerine yazılır) ve sonraki rütbenin getirisi
+  const PILOT_RANK = [
+    [{}, { pa: 'İstasyonlardan %55 fazla yakıt alır' }, { pa: 'İstasyonlardan %70 fazla yakıt alır' }],
+    [{}, { pa: 'Nükleer bekleme süresi %50 kısa' }, { pa: 'Nükleer bekleme süresi %60 kısa' }],
+    [{}, { pa: 'Her cana kalkanla başlar · kalkan kırılınca 2 sn koruma' }, { pa: 'Kalkan her etapta bir kez yenilenir' }],
+    [{}, { pa2: 'Sis ve gece karanlığı %75 azalır' }, { pa2: 'Sis ve gece karanlığı %85 azalır' }],
+    [{}, {}, { pa: '3. kademe mıknatısla başlar' }],
+    [{}, {}, { pa: '3. kademe dronlarla başlar' }],
+    [{}, { pa2: 'Atış hızı +%15' }, { pa: 'Mermiler +2 hasar', pa2: 'Atış hızı +%15' }],
+    [{}, { pa2: 'Yeniden doğunca 4 sn görünmez' }, { pa2: 'Yeniden doğunca 5 sn görünmez' }],
+    [{}, { pa: 'Her 6000 puanda ek gemi' }, { pa: 'Her 5000 puanda ek gemi' }]
+  ];
+  const RANK_GAIN = [['', 'yakıt +%55', 'yakıt +%70'], ['', 'nükleer −%50', 'nükleer −%60'], ['', 'kalkan koruması 2 sn', 'etapta kalkan yenilenir'],
+    ['', 'sis/gece −%75', 'sis/gece −%85'], ['', '', 'mıknatıs 3. kademe'], ['', '', 'dron 3. kademe'], ['', 'atış hızı +%15', 'hasar +2'], ['', 'görünmezlik 4 sn', 'görünmezlik 5 sn'], ['', 'gemi her 6000', 'gemi her 5000']];
+  const pilotInfoAt = (i, r) => Object.assign({}, PILOT_INFO[i] || { req: 1, tags: [], pa: '' }, PILOT_RANK[i] ? PILOT_RANK[i][r - 1] : {});
+  function rankPips(x, y, r, prog, sz) {      // üç rütbe noktası (+ isteğe bağlı ilerleme çubuğu); dolu = kazanılan rütbe
+    sz = sz || 3.2;
+    for (let q = 0; q < 3; q++) {
+      const cx = x + q * (sz * 2 + 3);
+      ctx.beginPath(); ctx.moveTo(cx, y - sz); ctx.lineTo(cx + sz, y); ctx.lineTo(cx, y + sz); ctx.lineTo(cx - sz, y); ctx.closePath();
+      ctx.fillStyle = q < r ? '#ffd95a' : 'rgba(255,255,255,0.14)'; ctx.fill();
+      ctx.strokeStyle = q < r ? 'rgba(255,245,200,0.9)' : 'rgba(190,215,240,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (prog != null && r < 3) { const w = 3 * (sz * 2 + 3) - 3; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - sz, y + sz + 3, w, 2.5); ctx.fillStyle = '#ffd95a'; ctx.fillRect(x - sz, y + sz + 3, w * prog, 2.5); }
+  }
   const LV_MIN = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320, 400, 490, 590, 700, 820];      // pilot seviyesi: toplam uçuş dakikası
   const pilotLevel = () => { let l = 1; for (let i = 1; i < LV_MIN.length; i++) if (G.fly / 60 >= LV_MIN[i]) l = i + 1; return l; };
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
-  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0 };
+  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
+  // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
+  const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };
+  const cbRgb = (c) => G.set.cb && CB_RED[c] ? '255,196,40' : c;
+  const CB_HEX = { '#ff6a5a': 1, '#ff6a6a': 1, '#ff5a5a': 1, '#ff4a4a': 1 };
+  const cbHex = (c) => G.set.cb && CB_HEX[c] ? '#ffc428' : c;
+  const txtScale = () => G.set && G.set.big ? 1.15 : 1;
   const loadSet = () => { try { return Object.assign({}, SET_DEF, JSON.parse(store('bg_set') || '{}')); } catch (_) { return Object.assign({}, SET_DEF); } };
   const vib = (ms) => { if (IS_TOUCH && G.set && G.set.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) { } } };
   const TRAILS = [

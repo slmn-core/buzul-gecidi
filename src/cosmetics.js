@@ -99,7 +99,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x - 1.1, -5.6, 0.6, 8.6);
       rrect(ctx, x - 1.9, -8.2, 3.8, 2.3, 0.8); fo(ctx, cap, 1.3);
       ctx.fillStyle = OUT; circ(ctx, x, -7.4, 0.7); ctx.fill();
-      glow(ctx, x, -8.4, 3.2, rgb, 0.3 + 0.2 * Math.sin(t * 8 + q));
+      glow(ctx, x, -8.4, 5.5, rgb, 0.55 + 0.25 * Math.sin(t * 8 + q));      // namlu ağzı: oyun ölçeğinde seçilsin
     }
   }
   function crownSpike(ctx, tipY, t, col, rgb) {          // tier 3 burun sivrisi + parıltı
@@ -642,6 +642,93 @@
   }
 
   const SLED_FN = [sled0, sled1, sled2, sled3, sled4, sled5, sled6, sled7, sled8];
+
+  /* ---------- güç kademesi vurgusu (bütün gemiler) ----------
+     Oyun içi ölçekte (×0.91) kanatçık/namlu/taç ayrıntıları kaybolur; bu yüzden
+     her kademe gövdenin dış hattına kendi renginde bir kenar ışığı ve gövde
+     üstünde akan enerji çizgileri ekler. Siluet (t = 0 anı) gemi ve kademe başına
+     bir kez önbelleğe alınır; her karede yalnızca küçük bir tuval birleştirilir.
+     1: camgöbeği kenar · 2: kehribar enerji çizgileri · 3: altın hale + taç yıldızı */
+  const TIER_FX = [null,
+    { rgb: '90,232,255', a: 0.85, band: 0.30, n: 1, sp: 0.55 },
+    { rgb: '255,138,24', a: 0.95, band: 0.6, n: 3, sp: 0.9 },
+    { rgb: '255,226,110', a: 1, band: 0.5, n: 2, sp: 0.7 }];
+  const BOX = { x: -27, y: -36, w: 54, h: 62 }, RES = 3;
+  const SIL = {};
+  let work = null;
+  function mkCanvas(w, h) {
+    if (typeof document !== 'undefined' && document.createElement) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+    return typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : null;
+  }
+  function silhouette(i, tier) {
+    const key = i * 4 + tier;
+    if (key in SIL) return SIL[key];
+    const W = BOX.w * RES, H = BOX.h * RES, m = mkCanvas(W, H), h = mkCanvas(W, H);
+    if (!m || !h) return (SIL[key] = null);
+    let c = m.getContext('2d');
+    c.setTransform(RES, 0, 0, RES, -BOX.x * RES, -BOX.y * RES);
+    SLED_FN[i](c, tier, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+    let top = 0;      // burun ucu: en üstteki dolu satır
+    try { const d = m.getContext('2d').getImageData(0, 0, W, H).data; scan: for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { top = y; break scan; } } catch (_) { top = 8 * RES; }
+    // hale: siluet halkalar hâlinde genişletilir, renklenir, gövdenin içi oyulur
+    c = h.getContext('2d');
+    const rings = [[0.8, 1], [1.6, 0.6], [2.6, 0.3], [3.8, 0.12]];
+    for (const r of rings) { c.globalAlpha = r[1]; for (let k = 0; k < 16; k++) { const an = k * TAU / 16; c.drawImage(m, Math.cos(an) * r[0] * RES, Math.sin(an) * r[0] * RES); } }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(' + TIER_FX[tier].rgb + ')'; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'destination-out'; c.drawImage(m, 0, 0);
+    return (SIL[key] = { m: m, h: h, nose: BOX.y + top / RES });
+  }
+  function tierBack(ctx, i, tier, t) {
+    const fx = TIER_FX[tier], s = silhouette(i, tier);
+    glow(ctx, 0, -1, 16 + tier * 4, fx.rgb, 0.08 + tier * 0.06);
+    if (tier >= 3) {      // altın hale: yavaş dönen ışık yaprakları
+      glow(ctx, 0, -2, 34, '255,200,90', 0.26 + 0.08 * Math.sin(t * 3));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.rotate(t * 0.6);
+      for (let k = 0; k < 6; k++) {
+        ctx.rotate(TAU / 6);
+        ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(2.2, -27); ctx.lineTo(0, -31); ctx.lineTo(-2.2, -27); ctx.closePath();
+        ctx.fillStyle = 'rgba(255,225,140,' + (0.12 + 0.06 * Math.sin(t * 4 + k)) + ')'; ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (!s) return;
+    ctx.save(); ctx.globalAlpha = fx.a * (0.78 + 0.22 * Math.sin(t * 5));
+    ctx.drawImage(s.h, BOX.x, BOX.y, BOX.w, BOX.h);
+    ctx.restore();
+  }
+  function tierFront(ctx, i, tier, t) {
+    const fx = TIER_FX[tier], s = silhouette(i, tier);
+    if (s) {      // gövdede kuyruktan buruna akan enerji bantları
+      const W = BOX.w * RES, H = BOX.h * RES;
+      if (!work) work = mkCanvas(W, H);
+      if (work) {
+        const c = work.getContext('2d');
+        c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.drawImage(s.m, 0, 0);
+        c.globalCompositeOperation = 'source-in';
+        const g = c.createLinearGradient(0, 0, 0, H), per = 1 / fx.n, ph = mod(-t * fx.sp, 1) * per, hw = tier >= 2 ? 0.045 : 0.07;
+        const col = (a) => 'rgba(' + fx.rgb + ',' + a + ')';
+        g.addColorStop(0, col(0));
+        for (let p = ph - per; p < 1 + per; p += per) {
+          const a = Math.max(0, Math.min(1, p - hw)), b = Math.max(0, Math.min(1, p)), e = Math.max(0, Math.min(1, p + hw));
+          if (e <= 0 || a >= 1) continue;
+          g.addColorStop(a, col(0)); g.addColorStop(b, col(fx.band)); g.addColorStop(e, col(0));
+        }
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(work, BOX.x, BOX.y, BOX.w, BOX.h); ctx.restore();
+      }
+    }
+    if (tier >= 3) {      // taç yıldızı: burnun üstünde parlayan altın yıldız
+      const ny = (s ? s.nose : -20) - 4.5, p = 0.5 + 0.5 * Math.sin(t * 5);
+      glow(ctx, 0, ny, 9, '255,220,120', 0.55 + 0.25 * p);
+      star(ctx, 0, ny, 5, 1.5, 3.6, -Math.PI / 2); fo(ctx, '#ffd84a', 1.2);
+      star(ctx, 0, ny, 5, 0.8, 1.9, -Math.PI / 2); fill(ctx, '#fffbe0');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      sparkle(ctx, 0, ny, 4 + 3 * p, 'rgba(255,250,220,0.9)');
+      for (let k = 0; k < 3; k++) { const an = t * 1.8 + k * TAU / 3; sparkle(ctx, Math.cos(an) * 17, -2 + Math.sin(an) * 19, 1.4 + 1.2 * Math.sin(t * 6 + k), 'rgba(255,236,160,0.95)'); }
+      ctx.restore();
+    }
+  }
 
   /* ---------- avatar yardımcıları ----------
      Portreler 40 birim yarıçaplı dairede çizilir; ışık sol üstten gelir,
@@ -1763,9 +1850,12 @@
     ],
     drawSled(ctx, id, tier, t) {
       tier = Math.max(0, Math.min(3, tier | 0)); t = +t || 0;
+      const i = idx(id, SLED_FN.length);
       ctx.save();
-      SLED_FN[idx(id, SLED_FN.length)](ctx, tier, t);
+      if (tier) { ctx.save(); tierBack(ctx, i, tier, t); ctx.restore(); }
+      SLED_FN[i](ctx, tier, t);
       ctx.restore();
+      if (tier) { ctx.save(); tierFront(ctx, i, tier, t); ctx.restore(); }
     },
     drawAvatar(ctx, id, x, y, r, t) {
       const i = idx(id, AV_FN.length);

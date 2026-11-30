@@ -1,4 +1,24 @@
   function drawPlayer() {
+    // gemi kademesi (silah gücü 0..16 → 0..3); oyun sırasında kademe artarsa "gelişme" anı
+    const tier = G.power >= 13 ? 3 : G.power >= 9 ? 2 : G.power >= 4 ? 1 : 0;
+    if (G.shipTier == null || tier < G.shipTier || G.fly - (G.runFly0 || 0) < 0.5 || (G.mode !== 'playing' && G.mode !== 'tip')) G.shipTier = tier;      // başlangıç/yeniden başlama: sessizce eşitle
+    else if (tier > G.shipTier) {
+      G.shipTier = tier; G.evoT = G.t;
+      boom(P.x, P.wy, 28, ['#ffffff', '#fff1b8', '#ffd24a', '#ffb02e'], 230);
+      pop(clamp(P.x, 112, W - 112), P.wy + 66, 'GEMİ GELİŞTİ · KADEME ' + tier, '#ffe58a');      // uzun yazı kenardan taşmasın
+      A.play('buy'); vib(40);
+    }
+    const evo = G.evoT != null ? G.t - G.evoT : 9;      // gelişme anından beri geçen süre
+    if (evo < 0.7) {      // beyaz-altın parlama halkası
+      const k = evo / 0.7, e = 1 - (1 - k) * (1 - k);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(P.x, PSY, 46 * (0.6 + 0.6 * e), '255,236,170', 0.75 * (1 - k));
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * (1 - k)) + ')'; ctx.lineWidth = 1 + 5 * (1 - k);
+      ctx.beginPath(); ctx.arc(P.x, PSY, 10 + 46 * e, 0, 6.3); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,205,80,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 2 * (1 - k) + 0.5;
+      ctx.beginPath(); ctx.arc(P.x, PSY, 6 + 30 * e, 0, 6.3); ctx.stroke();
+      ctx.restore();
+    }
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
     if (G.wing) {      // yardımcı dronlar: dönen halka, çift itici, füze kapsülleri; kademe arttıkça zırh ve altın şerit
@@ -76,14 +96,14 @@
     ctx.restore();
 
     ctx.save();
-    ctx.translate(x, y); ctx.rotate(t * 0.2); ctx.scale(PS * (1 - Math.abs(t) * 0.16), PS);
+    const evs = evo < 0.4 ? 1 + 0.3 * Math.sin(Math.PI * evo / 0.4) : 1;      // gelişme: 0.4 sn büyüyüp küçülme
+    ctx.translate(x, y); ctx.rotate(t * 0.2); ctx.scale(PS * evs * (1 - Math.abs(t) * 0.16), PS * evs);
     ctx.fillStyle = 'rgba(0,0,0,0.22)';      // gemi havada: gölge yere düşer
     ctx.beginPath(); ctx.ellipse(9, 14, 8, 11, 0, 0, 6.3); ctx.fill();
     // itici alevi
     const fl = 6 + clamp((P.speed / G.sm - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1) * 13 + Math.random() * 3;
     ctx.fillStyle = '#ffb347'; poly([-3.2, 10, 3.2, 10, 0, 10 + fl]);
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
-    const tier = G.power >= 13 ? 3 : G.power >= 9 ? 2 : G.power >= 4 ? 1 : 0;
     if (window.COS) COS.drawSled(ctx, G.sled, tier, G.t);      // mağazadan seçilen kızak
     ctx.restore();
 

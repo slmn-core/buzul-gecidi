@@ -21,9 +21,9 @@
   const WING_DROP = 0.0225, WING_MAX = 3, SHIELD_MAX = 1, SHIELD_SHARE = 0.25;      // kanat yardımcıları: %5 (3 kademe); güçlendirmelerin dörtte biri kalkan
   const POWER_DROP = 0.06, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
   const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 ? 2 : 1;
-  const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? 1.1 : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10      // atış/sn: 1-3. kademe hızlandırır
+  const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? prv('rate') : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10/15/15 (rütbeye göre)      // atış/sn: 1-3. kademe hızlandırır
   const blastCdMax = () => Math.max(5, BLAST_CD * (1 - 0.04 * G.power)) * (G.sled === 1 ? 0.75 : 1);      // Kutup Tilkisi: −%25
-  const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? 0.6 : 1);      // Roket: −%40
+  const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? prv('nuke') : 1);      // Roket: −%40/50/60 (rütbeye göre)
   const NUKE_CD = 60, NUKE_BOSS_DMG = 8;       // nükleer patlama: ekranı temizler, dakikada bir
   const BLAST_CD = 10, BLAST_CHARGE = 1.2, BLAST_HOLD = 0.18, BLAST_MIN = 0.25;
   const FONT = '"Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
@@ -151,12 +151,55 @@
     { req: 14, tags: ['GÖLGE'], pa: 'Her cana bir kez kıyıdan seker', pa2: 'Yeniden doğunca 3 sn görünmez' },
     { req: 15, tags: ['ÇELİK'], pa: 'Her 7000 puanda ek gemi', pa2: 'Oyuna 4 gemiyle başlar' }
   ];
+  // Pilot rütbesi: her pilotla ayrı uçuş süresi (bg_pfly: {id: sn}); 0 / 20 / 60 dk → Rütbe 1 / 2 / 3, yetenek değerleri büyür
+  const RANK_MIN = [0, 20, 60];
+  const PFLY = (function () { try { const o = JSON.parse(store('bg_pfly') || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (_) { return {}; } })();
+  const pilotSec = (id) => +PFLY[id] || 0;
+  const pilotRank = (id) => { const m = pilotSec(id) / 60; return m >= RANK_MIN[2] ? 3 : m >= RANK_MIN[1] ? 2 : 1; };
+  const rankNextMin = (id) => { const r = pilotRank(id); return r >= 3 ? 0 : Math.max(1, Math.ceil(RANK_MIN[r] - pilotSec(id) / 60)); };
+  const rankProg = (id) => { const r = pilotRank(id); if (r >= 3) return 1; return clamp((pilotSec(id) / 60 - RANK_MIN[r - 1]) / (RANK_MIN[r] - RANK_MIN[r - 1]), 0, 1); };
+  const PRANK = {      // [rütbe 1, 2, 3]
+    fuel: [1.4, 1.55, 1.7], nuke: [0.6, 0.5, 0.4], fog: [0.35, 0.25, 0.15], night: [0.45, 0.35, 0.25], mag: [2, 2, 3], wing: [2, 2, 3],
+    dmg: [1, 1, 2], rate: [1.1, 1.15, 1.15], inv: [3.2, 4, 5], life: [7000, 6000, 5000], shInv: [1.3, 2, 2]
+  };
+  const prv = (k) => PRANK[k][pilotRank(G.av) - 1];      // seçili pilotun rütbe değeri
+  // Mağaza ayrıntısı: rütbeye göre değişen satırlar (pa / pa2 üzerine yazılır) ve sonraki rütbenin getirisi
+  const PILOT_RANK = [
+    [{}, { pa: 'İstasyonlardan %55 fazla yakıt alır' }, { pa: 'İstasyonlardan %70 fazla yakıt alır' }],
+    [{}, { pa: 'Nükleer bekleme süresi %50 kısa' }, { pa: 'Nükleer bekleme süresi %60 kısa' }],
+    [{}, { pa: 'Her cana kalkanla başlar · kalkan kırılınca 2 sn koruma' }, { pa: 'Kalkan her etapta bir kez yenilenir' }],
+    [{}, { pa2: 'Sis ve gece karanlığı %75 azalır' }, { pa2: 'Sis ve gece karanlığı %85 azalır' }],
+    [{}, {}, { pa: '3. kademe mıknatısla başlar' }],
+    [{}, {}, { pa: '3. kademe dronlarla başlar' }],
+    [{}, { pa2: 'Atış hızı +%15' }, { pa: 'Mermiler +2 hasar', pa2: 'Atış hızı +%15' }],
+    [{}, { pa2: 'Yeniden doğunca 4 sn görünmez' }, { pa2: 'Yeniden doğunca 5 sn görünmez' }],
+    [{}, { pa: 'Her 6000 puanda ek gemi' }, { pa: 'Her 5000 puanda ek gemi' }]
+  ];
+  const RANK_GAIN = [['', 'yakıt +%55', 'yakıt +%70'], ['', 'nükleer −%50', 'nükleer −%60'], ['', 'kalkan koruması 2 sn', 'etapta kalkan yenilenir'],
+    ['', 'sis/gece −%75', 'sis/gece −%85'], ['', '', 'mıknatıs 3. kademe'], ['', '', 'dron 3. kademe'], ['', 'atış hızı +%15', 'hasar +2'], ['', 'görünmezlik 4 sn', 'görünmezlik 5 sn'], ['', 'gemi her 6000', 'gemi her 5000']];
+  const pilotInfoAt = (i, r) => Object.assign({}, PILOT_INFO[i] || { req: 1, tags: [], pa: '' }, PILOT_RANK[i] ? PILOT_RANK[i][r - 1] : {});
+  function rankPips(x, y, r, prog, sz) {      // üç rütbe noktası (+ isteğe bağlı ilerleme çubuğu); dolu = kazanılan rütbe
+    sz = sz || 3.2;
+    for (let q = 0; q < 3; q++) {
+      const cx = x + q * (sz * 2 + 3);
+      ctx.beginPath(); ctx.moveTo(cx, y - sz); ctx.lineTo(cx + sz, y); ctx.lineTo(cx, y + sz); ctx.lineTo(cx - sz, y); ctx.closePath();
+      ctx.fillStyle = q < r ? '#ffd95a' : 'rgba(255,255,255,0.14)'; ctx.fill();
+      ctx.strokeStyle = q < r ? 'rgba(255,245,200,0.9)' : 'rgba(190,215,240,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    if (prog != null && r < 3) { const w = 3 * (sz * 2 + 3) - 3; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - sz, y + sz + 3, w, 2.5); ctx.fillStyle = '#ffd95a'; ctx.fillRect(x - sz, y + sz + 3, w * prog, 2.5); }
+  }
   const LV_MIN = [0, 10, 25, 45, 70, 100, 140, 190, 250, 320, 400, 490, 590, 700, 820];      // pilot seviyesi: toplam uçuş dakikası
   const pilotLevel = () => { let l = 1; for (let i = 1; i < LV_MIN.length; i++) if (G.fly / 60 >= LV_MIN[i]) l = i + 1; return l; };
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
-  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0 };
+  const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
+  // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
+  const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };
+  const cbRgb = (c) => G.set.cb && CB_RED[c] ? '255,196,40' : c;
+  const CB_HEX = { '#ff6a5a': 1, '#ff6a6a': 1, '#ff5a5a': 1, '#ff4a4a': 1 };
+  const cbHex = (c) => G.set.cb && CB_HEX[c] ? '#ffc428' : c;
+  const txtScale = () => G.set && G.set.big ? 1.15 : 1;
   const loadSet = () => { try { return Object.assign({}, SET_DEF, JSON.parse(store('bg_set') || '{}')); } catch (_) { return Object.assign({}, SET_DEF); } };
   const vib = (ms) => { if (IS_TOUCH && G.set && G.set.vib && navigator.vibrate) { try { navigator.vibrate(ms); } catch (_) { } } };
   const TRAILS = [
@@ -319,7 +362,7 @@
     if (hit[3]) {
       firstGesture();
       if (G.mode === 'title') tryContinue(G.last);
-      else if (G.mode === 'gameover' && G.overT > 0.8) tryContinue(G.sec);
+      else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
     }
     if (hit[8]) { muted = !muted; A.setMuted(muted); store('bg_muted', muted ? '1' : '0'); }
   }
@@ -362,6 +405,7 @@
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDaily(); e.preventDefault(); return; }
+    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { startWeekly(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
     if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
@@ -381,7 +425,8 @@
     firstGesture();
     tb.seen = false;
     if (e.code === 'Enter' || e.code === 'Space') {
-      if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
+      if (G.mode === 'gameover' && G.overT > 0.8 && G.weekly) startWeekly();
+      else if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
       else if (G.mode === 'gameover' && G.overT > 0.8 && G.won) startEndless();
       else if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) startGame(0);
       else if (G.mode === 'paused') togglePause();
@@ -390,7 +435,7 @@
       nuke();
     } else if (e.code === 'KeyC') {
       if (G.mode === 'title') tryContinue(G.last);
-      else if (G.mode === 'gameover' && G.overT > 0.8) tryContinue(G.sec);
+      else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
     } else if (e.code === 'KeyP') {
       togglePause();
     } else if (e.code === 'KeyQ' && G.mode === 'paused') {
@@ -459,6 +504,7 @@
       if (act === 'share') { shareScore(); return; }
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
+      if (act === 'weekly') { if (isMouse) mouse.active = true; startWeekly(); if (!isMouse) tb.seen = true; return; }
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
       let ok = true;
       if (act === 'new') startGame(0);
@@ -591,14 +637,15 @@
 
   // Menü düğmeleri (mantıksal koordinat)
   const BTN = {
-    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 312, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
+    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 154, h: 40 }, titleWeekly: { x: 182, y: 370, w: 154, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
     overA: { x: 40, y: 398, w: 280, h: 38 }, overB: { x: 40, y: 446, w: 280, h: 38 }, overC: { x: 40, y: 494, w: 280, h: 36 }, pauseGo: { x: 40, y: 246, w: 280, h: 46 }, pauseMenu: { x: 40, y: 302, w: 280, h: 40 },
     mute: { x: W - 48, y: 10, w: 38, h: 38 }, store: { x: 10, y: 10, w: 112, h: 34 }, storeBack: { x: 110, y: 596, w: 140, h: 36 }, storeBuy: { x: 24, y: 596, w: 196, h: 36 }, storeBack2: { x: 230, y: 596, w: 106, h: 36 },
     sensMinus: { x: 76, y: 418, w: 46, h: 36 }, sensPlus: { x: 238, y: 418, w: 46, h: 36 }
   };
   const inBtn = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   function menuAction(p) {
-    if (G.mode === 'title') return inBtn(p, BTN.titleNew) ? 'new' : (G.last > 0 && inBtn(p, BTN.titleCont)) ? 'cont-title' : inBtn(p, BTN.titleStore) ? 'store' : inBtn(p, BTN.titleHelp) ? 'help' : inBtn(p, BTN.titleMap) ? 'map' : inBtn(p, BTN.titleQuests) ? 'meta' : inBtn(p, BTN.gear) ? 'settings' : inBtn(p, BTN.titleDaily) ? 'daily' : inBtn(p, BTN.titleLb) ? 'lb' : inBtn(p, BTN.titleCodex) ? 'codex' : null;
+    if (G.mode === 'title') return inBtn(p, BTN.titleNew) ? 'new' : (G.last > 0 && inBtn(p, BTN.titleCont)) ? 'cont-title' : inBtn(p, BTN.titleStore) ? 'store' : inBtn(p, BTN.titleHelp) ? 'help' : inBtn(p, BTN.titleMap) ? 'map' : inBtn(p, BTN.titleQuests) ? 'meta' : inBtn(p, BTN.gear) ? 'settings' : inBtn(p, BTN.titleDaily) ? 'daily' : inBtn(p, BTN.titleWeekly) ? 'weekly' : inBtn(p, BTN.titleLb) ? 'lb' : inBtn(p, BTN.titleCodex) ? 'codex' : null;
+    if (G.weekly) return inBtn(p, BTN.overA) ? 'weekly' : inBtn(p, BTN.overB) ? 'menu' : null;      // haftalık bekçi sonucu: paylaşım yok
     if (inBtn(p, BTN.overShare)) return 'share';
     if (G.daily) return inBtn(p, BTN.overA) ? 'daily' : inBtn(p, BTN.overB) ? 'menu' : null;
     if (G.sec > 0 && !G.won) return inBtn(p, BTN.overA) ? 'cont' : inBtn(p, BTN.overB) ? 'new' : inBtn(p, BTN.overC) ? 'menu' : null;
@@ -628,42 +675,52 @@
   const SET_ROWS = [
     { k: 'music', label: 'MÜZİK', type: 'lvl' }, { k: 'sfx', label: 'EFEKTLER', type: 'lvl' },
     { k: 'vib', label: 'TİTREŞİM', type: 'tog', touch: true }, { k: 'shake', label: 'EKRAN SARSINTISI', type: 'tog' }, { k: 'side', label: 'DÜĞMELER', type: 'side', touch: true },
-    { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' }
+    { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' },
+    { k: 'cb', label: 'RENK KÖRÜ MODU', type: 'tog' }, { k: 'big', label: 'YAZI BOYUTU', type: 'size' }
   ];
   const setRows = () => SET_ROWS.filter((r) => !r.touch || IS_TOUCH);
-  const setRowY = (i) => 106 + i * 62;
+  // 9 satır (dokunmatik) 360×640'a sığsın: satır 42 px, aralık 48 px
+  const setRowY = (i) => 92 + i * 48;
+  const setGeo = (y) => ({ minus: { x: 128, y: y + 8, w: 32, h: 26 }, plus: { x: 288, y: y + 8, w: 32, h: 26 }, bar: { x: 168, y: y + 8, w: 112, h: 26 }, tog: { x: 214, y: y + 5, w: 106, h: 32 } });
   function drawSettings() {
     dim(0.86);
     text('AYARLAR', W / 2, 60, 28, '#ffffff', 'center', 700);
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
-      const r = rows[i], y = setRowY(i), v = G.set[r.k];
-      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y - 10, 312, 54, 12); ctx.fill();
+      const r = rows[i], y = setRowY(i), v = G.set[r.k], g = setGeo(y);
+      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y, 312, 42, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1; ctx.stroke();
-      text(r.label, 40, y + 10, 14, '#ffe9b8', 'left', 700);
       if (r.type === 'lvl') {
-        button({ x: 40, y: y + 18, w: 36, h: 26 }, '−', null, false, v > 0);
-        button({ x: 284, y: y + 18, w: 36, h: 26 }, '+', null, false, v < 1);
-        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(86, y + 28, 188, 6);
-        ctx.fillStyle = '#ffd95a'; ctx.fillRect(86, y + 28, 188 * v, 6);
-        text(Math.round(v * 100) + '%', 320, y + 10, 13, '#ffffff', 'right', 700);
-      } else if (r.type === 'tog') button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'AÇIK' : 'KAPALI', null, !!v, true);
-      else button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'SAĞDA' : 'SOLDA', null, false, true);
+        text(r.label, 40, y + 19, 13.5, '#ffe9b8', 'left', 700);
+        text(Math.round(v * 100) + '%', 40, y + 34, 10.5, 'rgba(225,238,250,0.85)', 'left', 700);
+        button(g.minus, '−', null, false, v > 0);
+        button(g.plus, '+', null, false, v < 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(g.bar.x, y + 18, g.bar.w, 6);
+        ctx.fillStyle = '#ffd95a'; ctx.fillRect(g.bar.x, y + 18, g.bar.w * v, 6);
+      } else {
+        text(r.label, 40, y + 26, 13.5, '#ffe9b8', 'left', 700);
+        const lb = r.type === 'tog' ? (v ? 'AÇIK' : 'KAPALI') : r.type === 'size' ? (v ? 'BÜYÜK' : 'NORMAL') : (v ? 'SAĞDA' : 'SOLDA');
+        button(g.tog, lb, null, r.type === 'tog' && !!v, true);
+      }
+      if (r.k === 'cb' && v) {      // renk körü önizleme: desenli tehlike örneği
+        ctx.save(); ctx.beginPath(); ctx.rect(176, y + 9, 28, 24); ctx.clip(); ctx.fillStyle = 'rgba(255,196,40,0.35)'; ctx.fillRect(176, y + 9, 28, 24);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); for (let hx = 150; hx < 210; hx += 7) { ctx.moveTo(hx, y + 9); ctx.lineTo(hx + 24, y + 33); } ctx.stroke(); ctx.restore();
+      }
     }
-    if (window.__bgInstall) button({ x: 24, y: 552, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
+    if (window.__bgInstall) button({ x: 24, y: 548, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
     button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
   }
   function settingsTap(p) {
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
-      const r = rows[i], y = setRowY(i);
+      const r = rows[i], y = setRowY(i), g = setGeo(y);
       if (r.type === 'lvl') {
-        if (inBtn(p, { x: 40, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, { x: 284, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, { x: 86, y: y + 18, w: 188, h: 26 })) { G.set[r.k] = Math.round(clamp((p.x - 86) / 188, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
-      } else if (inBtn(p, { x: 214, y: y + 8, w: 106, h: 32 })) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
+        if (inBtn(p, g.minus)) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
+        if (inBtn(p, g.plus)) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
+        if (inBtn(p, g.bar)) { G.set[r.k] = Math.round(clamp((p.x - g.bar.x) / g.bar.w, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
+      } else if (inBtn(p, g.tog)) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
     }
-    if (window.__bgInstall && inBtn(p, { x: 24, y: 552, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
+    if (window.__bgInstall && inBtn(p, { x: 24, y: 548, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
     if (inBtn(p, BTN.storeBack)) closePage();
   }
   function shareScore() {      // skor kartı üret ve paylaş (ya da indir)
@@ -690,15 +747,17 @@
   }
   // ---- Bulut: kayıt birleştirme, skor gönderme, liderlik sayfası
   const cloudOn = () => !!(window.CLOUD && CLOUD.enabled && CLOUD.enabled());
+  const pflySave = () => { const o = {}; for (const id in PFLY) o[id] = Math.floor(PFLY[id]); return o; };
   function saveObj() {
     let meta = null; try { meta = JSON.parse(store('bg_meta') || 'null'); } catch (_) { meta = null; }
-    return { coins: G.coins, hi: G.hi, best: G.best, fly: Math.floor(G.fly), bossCp: G.bossCp, sleds: G.ownS.slice(), avs: G.ownA.slice(), sled: G.sled, av: G.av, meta: meta, updatedAt: parseInt(store('bg_saved_at') || '0', 10) || 0 };
+    return { coins: G.coins, hi: G.hi, best: G.best, fly: Math.floor(G.fly), pfly: pflySave(), bossCp: G.bossCp, sleds: G.ownS.slice(), avs: G.ownA.slice(), sled: G.sled, av: G.av, meta: meta, updatedAt: parseInt(store('bg_saved_at') || '0', 10) || 0 };
   }
   function applySave(o) {
     if (!o) return;
     G.coins = o.coins | 0; G.hi = o.hi | 0; G.best = o.best | 0; G.fly = +o.fly || 0; G.bossCp = o.bossCp | 0;
     G.ownS = Array.isArray(o.sleds) && o.sleds.length ? o.sleds : [0]; G.ownA = Array.isArray(o.avs) && o.avs.length ? o.avs : [0];
     if (o.sled != null) G.sled = o.sled | 0; if (o.av != null) G.av = o.av | 0;
+    if (o.pfly && typeof o.pfly === 'object') { for (const id in o.pfly) PFLY[id] = Math.max(pilotSec(id), +o.pfly[id] || 0); store('bg_pfly', JSON.stringify(PFLY)); }      // pilot rütbe süreleri
     store('bg_coins', String(G.coins)); store('bg_hi', String(G.hi)); store('bg_stage', String(G.best)); store('bg_fly', String(Math.floor(G.fly))); store('bg_bosscp', String(G.bossCp));
     store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA)); store('bg_sled', String(G.sled)); store('bg_av', String(G.av));
     if (o.meta) { store('bg_meta', JSON.stringify(o.meta)); if (window.META) META.init(UI); }
@@ -879,7 +938,7 @@
   function toMenu() {      // oyun bittikten sonra ana menüye dön
     G.mode = 'title'; G.boss = null; G.help = false; clearUltis(); shells.length = 0; orbs.length = 0; shots.length = 0;
     mouse.down = false; unlockPointer(); A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0); A.play('hit');
-    if (G.sec > 0 && !G.endless && !G.daily) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
+    if (G.sec > 0 && !G.endless && !G.daily && !G.weekly) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
     giftCheck();
   }
   // Altın harcayıp k. etabın başından devam et (puan sıfırlanır)
@@ -996,9 +1055,10 @@
     stScrollTo(G.stCur);
   }
   function fitText(s, x, y, size, maxW, color, weight) {
-    ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+    const ts = txtScale();      // büyük yazıda da kutuya sığar
+    ctx.font = (weight || 700) + ' ' + (size * ts) + 'px ' + FONT;
     const w = ctx.measureText(s).width;
-    text(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, 'center', weight);
+    text(s, x, y, w > maxW ? Math.max(7 / ts, size * maxW / w) : size, color, 'center', weight);
   }
   function drawStore() {
     dim(0.86);
@@ -1065,6 +1125,7 @@
         ctx.fillStyle = '#c9d6e4'; ctx.fillRect(px - 8, py - 4, 16, 12); ctx.fillStyle = '#26323f'; ctx.fillRect(px - 1, py, 2, 5);
       }
       fitText(it.name, px, c.y + 101, 14, c.w - 12, lock ? 'rgba(225,238,250,0.6)' : '#ffffff', 700);
+      if (G.stTab === 1 && has) { rankPips(x + 13, c.y + 13, pilotRank(it.id), rankProg(it.id), 3.4); }      // pilot rütbesi: 3 nokta + ilerleme
       if (sel) text('SEÇİLİ', px, c.y + 118, 12.5, '#7dffb0', 'center', 700);
       else if (has) text('SEÇ', px, c.y + 118, 12.5, '#ffe9b8', 'center', 700);
       else {      // fiyat her zaman görünür; kilitliyse soluk ve sağ üstte seviye rozeti
@@ -1086,7 +1147,15 @@
       }
       if (G.stTab === 2) { fitText(inf.pa, W / 2, y0 + 44, 13, 300, '#e6fff8', 700); }
       else if (!G.stTab) { fitText('ÖZEL: ' + inf.sp, W / 2, y0 + 40, 12, 300, '#ffe9b8', 700); fitText('ARTI: ' + inf.pa, W / 2, y0 + 58, 12, 300, 'rgba(190,215,240,0.9)', 500); }
-      else { fitText('YETENEK: ' + inf.pa, W / 2, y0 + 40, 12, 300, '#e6dcff', 700); fitText('+ ' + (inf.pa2 || ''), W / 2, y0 + 58, 12, 300, '#e6dcff', 700); }
+      else {
+        const pid = L[G.stCur].id, rk = pilotRank(pid), ri = pilotInfoAt(G.stCur, rk), nx = rankNextMin(pid);
+        const rl = 'RÜTBE ' + rk + ' · ' + (rk >= 3 ? 'EN ÜST' : 'sonraki rütbe ' + nx + ' dk');
+        ctx.font = '700 ' + (10.5 * txtScale()) + 'px ' + FONT; const rw = ctx.measureText(rl).width;
+        rankPips(W - 34 - rw - 26, y0 + 15, rk, null, 3);
+        text(rl, W - 34, y0 + 19, 10.5, '#ffe9b8', 'right', 700);
+        fitText('YETENEK: ' + ri.pa, W / 2, y0 + 40, 12, 300, '#e6dcff', 700);
+        fitText('+ ' + (ri.pa2 || '') + (rk < 3 && RANK_GAIN[pid] && RANK_GAIN[pid][rk] ? '   ·   R' + (rk + 1) + ': ' + RANK_GAIN[pid][rk] : ''), W / 2, y0 + 58, 12, 300, '#e6dcff', 700);
+      }
     }
     const fb = stFocusBuy();
     if (fb) {
@@ -1168,13 +1237,53 @@
     if (window.CLOUD && CLOUD.enabled && CLOUD.enabled()) CLOUD.submitDaily({ day: dailyKey(), score: G.score, stage: G.sec });
     A.stopMusic(); A.stopEngine(); A.play(done ? 'lapDone' : 'playerDie'); mouse.down = false; unlockPointer();
   }
+  // Haftalık bekçi meydan okuması: ISO hafta → bekçi türü; doğrudan o bekçinin arenasında, silah 10 + 1 dron, 3 gemi; süre = indirme süresi
+  const WK_POWER = 10;
+  const weekKey = () => {      // ISO yıl-hafta: '2026-49'
+    const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const wd = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - wd);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)), wn = Math.ceil(((t - y0) / 864e5 + 1) / 7);
+    return t.getUTCFullYear() + '-' + String(wn).padStart(2, '0');
+  };
+  const weekKind = () => { const k = weekKey(); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h % 10; };
+  const weekBest = () => parseInt(store('bg_wk_' + weekKey()) || '0', 10) || 0;      // en iyi süre (ms), 0 = yok
+  const wkFmt = (ms) => (ms / 1000).toFixed(2).replace('.', ',') + ' sn';
+  // Bulut: günlük tabloyu kullanır; tablo yalnız YYYY-AA-GG kabul ettiği için hafta, gerçek günlerle çakışmayan 9xxx yılına kodlanır
+  const weekCloudDay = () => { const p = weekKey().split('-'), d = new Date(Date.UTC(9000 + (+p[0] - 2000), 0, 1 + (+p[1] - 1) * 7)); return d.toISOString().slice(0, 10); };
+  function startWeekly() {
+    const kind = weekKind(), k = kind * BOSS_EVERY + BOSS_EVERY - 1, keepLast = G.last;
+    startGame(k);
+    G.last = keepLast; store('bg_last', String(keepLast));      // devam noktası bozulmasın
+    let by = sec(k).gateY - 4000; { const sp = sec(k).spawns; for (let i = 0; i < sp.length; i++) if (sp[i].type === 'boss') { by = sp[i].y; break; } }
+    const y = by - 900, t = terrain(y, T1);
+    P.wy = y; P.x = (t.L + t.R) / 2; G.checkpoint = y; mouse.mx = P.x - W / 2;
+    rearm();
+    G.weekly = true; G.wkOn = false; G.wkT = 0; G.wkKind = kind; G.cheated = true;      // ilerleme, rekor ve etap kaydı etkilenmez
+    G.lives = 3; G.nextLife = Infinity; G.power = G.powerBase = WK_POWER; G.wing = 1;
+    G.banner.a = 'HAFTALIK BEKÇİ'; G.banner.b = BOSS_NAMES[kind]; G.banner.c = ''; G.ev = null;
+    pop(P.x, P.wy + 60, 'HAFTALIK BEKÇİ · ' + BOSS_NAMES[kind], '#ff9fe0');
+  }
+  function endWeekly(won, why) {
+    if (G.wkDone) return;
+    G.wkDone = true;
+    const ms = Math.round(G.wkT * 1000);
+    G.mode = 'gameover'; G.overT = 0; G.won = false; G.wkWon = won; G.wkMs = ms; G.wkWhy = won ? '' : (why || 'BAŞARISIZ'); G.newHi = false;
+    if (won) {
+      const b = weekBest();
+      if (!b || ms < b) { store('bg_wk_' + weekKey(), String(ms)); G.newHi = true; }
+      if (window.CLOUD && CLOUD.enabled && CLOUD.enabled() && CLOUD.user && CLOUD.user()) CLOUD.submitDaily({ day: weekCloudDay(), score: Math.max(1, 100000 - (ms / 10 | 0)), stage: G.wkKind });
+    }
+    A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0);
+    A.play(won ? 'lapDone' : 'playerDie'); mouse.down = false; unlockPointer();
+  }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
-    G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? 7000 : 10000;
+    G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? prv('life') : 10000;      // Çelik: 7000/6000/5000 (rütbeye göre)
+    G.weekly = false; G.wkOn = false; G.wkT = 0; G.wkDone = false;
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = false;
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
@@ -1205,7 +1314,7 @@
   function addScore(n) {
     G.score += n;
     while (G.score >= G.nextLife) {
-      G.nextLife += G.av === 8 ? 7000 : 10000;
+      G.nextLife += G.av === 8 ? prv('life') : 10000;
       if (G.lives < 6) { G.lives++; A.play('extraLife'); pop(P.x, P.wy + 40, '+1 GEMİ', '#7dffb0'); }
     }
   }
@@ -1213,7 +1322,7 @@
   function die(why, hard) {
     if (G.mode !== 'playing') return;
     if (G.shield > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
-      G.shield--; P.inv = G.sled === 7 ? 2.8 : 1.3; G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
+      G.shield--; P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
       boom(P.x, P.wy, 18, ['#ffffff', '#bfe4ff', '#5fb4ff'], 130);
       pop(P.x, P.wy + 40, G.shield ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
       return;
@@ -1233,8 +1342,8 @@
     G.bounced = false;
     if (G.av === 2) G.shield = Math.max(G.shield, 1);
     if (G.av === 3) G.windPf = 1;      // Vega: rüzgâr işlemez
-    if (G.av === 4) G.mag = Math.max(G.mag, 2);
-    if (G.av === 5) G.wing = Math.max(G.wing, 2);
+    if (G.av === 4) G.mag = Math.max(G.mag, prv('mag'));      // Pusula: rütbe 3'te 3. kademe
+    if (G.av === 5) G.wing = Math.max(G.wing, prv('wing'));      // Aurora: rütbe 3'te 3. kademe
   }
 
   function afterDeath() {
@@ -1242,6 +1351,7 @@
     if (G.lives <= 0) {
       G.mode = 'gameover'; G.overT = 0;
       if (G.daily) { endDaily(false); return; }
+      if (G.weekly) { endWeekly(false, 'GEMİLER BİTTİ'); return; }
       if (window.META) metaNote(META.on('run', { stage: G.sec, score: G.score, time: G.fly - G.runT0, ship: G.sled, pilot: G.av }));
       if (cloudOn() && !G.cheated) { CLOUD.submitScore({ score: G.score, stage: G.sec, ship: G.sled, pilot: G.av, won: false }); cloudPush(); }
       if (G.score > G.hi && !G.cheated) { G.hi = G.score; G.newHi = true; store('bg_hi', String(G.hi)); }
@@ -1249,7 +1359,7 @@
       mouse.down = false; unlockPointer();
       return;
     }
-    P.x = W / 2; P.wy = G.checkpoint; P.vx = 0; P.speed = SPEED_CRUISE; P.inv = G.av === 7 ? 3.2 : 1.8; P.fireCd = 0.3; P.tilt = 0;
+    P.x = W / 2; P.wy = G.checkpoint; P.vx = 0; P.speed = SPEED_CRUISE; P.inv = G.av === 7 ? prv('inv') : 1.8;      // Gölge: 3,2/4/5 sn P.fireCd = 0.3; P.tilt = 0;
     G.heat = 100; shots.length = 0; orbs.length = 0; shells.length = 0; clearUltis();
     mouse.mx = 0; mouse.my = 0;                          // yeniden doğunca sıfır noktası da yenilenir
     G.blastCd = 0; G.nukeCd = 0; G.beamT = 0; P.holdT = 0; P.charge = 0; G.breath = 0;            // yeni gemi: yaylım ve nükleer hazır
@@ -1405,7 +1515,7 @@
     const autoRelease = cfg.auto;       // otomatik pilotta dolunca kendi ateşler
     const shootNormal = function () {
       if (P.fireCd > 0 || normalShots() >= 60) return;
-      const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? 1 : 0);
+      const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? prv('dmg') : 0);
       G.st.shots += n;       // +%50: çift, +%100: üçlü, +%125: çift hasar, +%200: dörtlü, +%250: üç kat hasar
       const pierce = G.power >= 13 ? 1 : 0;
       for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce });
@@ -1445,7 +1555,7 @@
       }
     }
     if (charging) {
-      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 ? 1.4 : 1));      // Nova: +%40 yakıt
+      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 ? prv('fuel') : 1));      // Nova: +%40/55/70 yakıt (rütbeye göre)
       if (Math.random() < 0.6) part(P.x + rand(-9, 9), P.wy + rand(-8, 10), rand(-10, 10), rand(10, 50), rand(0.3, 0.7), rand(1.5, 3), '#ffd9a0', true);
     }
     if (charging && !G.charging) { A.play('vent'); tutHint('vent'); }
@@ -1517,6 +1627,7 @@
         G.st = { t0: G.fly, shots: 0, hits: 0, coins: 0, deaths: 0 };
       }
       G.sec++; G.stats.gates++; G.flash = 0.35;
+      if (G.av === 2 && pilotRank(2) >= 3 && G.shield < 1) { G.shield = 1; pop(W / 2, gy + 140, 'AYAZ KALKANI YENİLENDİ', '#8fd0ff'); A.play('powerUp'); }      // Ayaz rütbe 3: etap başına bir kez
       if (G.daily && ++G.dailyGates >= DAILY_LEN) { endDaily(true); return; }      // günün etabı: 10 fener geçilince biter
       if (G.daily) { pop(W / 2, gy + 110, 'GÜNÜN ETABI ' + G.dailyGates + '/' + DAILY_LEN, '#ffd95a'); }
       if (G.sec > G.best && !G.cheated) { G.best = G.sec; store('bg_stage', String(G.best)); }
@@ -1992,33 +2103,89 @@
     if (mouse.active) lockPointer();
   }
   const TIP_BTN = { x: 70, y: 412, w: 220, h: 44 };
-  function drawTip() {
-    const tp = TIPS[G.tipK]; if (!tp) return;
-    const a = Math.min(1, G.tipT * 6);
-    dim(0.55 * a);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.scale(0.9 + 0.1 * a, 0.9 + 0.1 * a); ctx.translate(-W / 2, -330);
-    ctx.fillStyle = 'rgba(8,18,30,0.96)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 266, 16); ctx.fill();
-    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,207,138,0.15)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 30, [16, 16, 0, 0]); ctx.fill();
-    text('İPUCU', W / 2, 226, 11, '#ffcf8a', 'center', 700);
-    // simge
-    const cx = W / 2, cy = 274;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 34, '255,190,110', 0.3); ctx.restore();
-    ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function tipIcon(tp, cx, cy, sc) {      // ipucunun kendi simgesi (sc: ölçek)
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const ic = tp.ic;
-    if (ic === 'pwk') { ctx.restore(); const cc = CODEX.find((q) => q.k === G.tipK); if (cc) codexPortrait(cc, cx, cy, 2.4, G.t); ctx.save(); ctx.translate(cx, cy); }
+    if (ic === 'pwk') { ctx.restore(); const cc = CODEX.find((q) => q.k === G.tipK); if (cc) codexPortrait(cc, cx, cy, 2.4 * sc, G.t); ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); }
     else if (ic === 'move') { ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.moveTo(-14, -6); ctx.lineTo(-20, 0); ctx.lineTo(-14, 6); ctx.moveTo(14, -6); ctx.lineTo(20, 0); ctx.lineTo(14, 6); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.moveTo(-6, -12); ctx.lineTo(0, -18); ctx.lineTo(6, -12); ctx.stroke(); }
     else if (ic === 'fuel') { ctx.beginPath(); ctx.moveTo(0, -18); ctx.bezierCurveTo(14, -2, 12, 14, 0, 14); ctx.bezierCurveTo(-12, 14, -14, -2, 0, -18); ctx.stroke(); ctx.fillStyle = '#ffba68'; ctx.beginPath(); ctx.arc(0, 6, 5, 0, 6.3); ctx.fill(); }
     else if (ic === 'enemy') { ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -8); ctx.moveTo(0, 8); ctx.lineTo(0, 20); ctx.moveTo(-20, 0); ctx.lineTo(-8, 0); ctx.moveTo(8, 0); ctx.lineTo(20, 0); ctx.stroke(); }
     else if (ic === 'pw') { ctx.rotate(G.t * 1.6); ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.roundRect(-12, -12, 24, 24, 5); ctx.fill(); ctx.strokeStyle = '#fff1dc'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-2, -8, 4, 16); ctx.fillRect(-8, -2, 16, 4); }
-    else if (ic === 'coin') { ctx.restore(); coinIcon(cx, cy, 13, Math.abs(Math.cos(G.t * 3)) * 0.65 + 0.35); ctx.save(); ctx.translate(cx, cy); }
+    else if (ic === 'coin') { ctx.restore(); coinIcon(cx, cy, 13 * sc, Math.abs(Math.cos(G.t * 3)) * 0.65 + 0.35); ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); }
     else if (ic === 'blast') { for (let q = -2; q <= 2; q++) { const an = -Math.PI / 2 + q * 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(an) * 4, 10 + Math.sin(an) * 4); ctx.lineTo(Math.cos(an) * 22, 10 + Math.sin(an) * 22); ctx.stroke(); } }
     else if (ic === 'nuke') { ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); for (let q = 0; q < 3; q++) { const an = q * 2.094 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 18, an - 0.45, an + 0.45); ctx.closePath(); ctx.fill(); } }
     else if (ic === 'gate') { ctx.fillRect(-3, -16, 6, 30); ctx.beginPath(); ctx.arc(0, -18, 5, 0, 6.3); ctx.fill(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -18, 16, '255,220,140', 0.7); ctx.restore(); }
     else { ctx.beginPath(); ctx.moveTo(-18, -8); ctx.lineTo(-8, -14); ctx.lineTo(8, -14); ctx.lineTo(18, -8); ctx.lineTo(12, 10); ctx.lineTo(0, 16); ctx.lineTo(-12, 10); ctx.closePath(); ctx.stroke(); ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(-6, -3, 3, 0, 6.3); ctx.arc(6, -3, 3, 0, 6.3); ctx.fill(); }
     ctx.restore();
-    text(tp.t, W / 2, 330, 24, '#ffffff', 'center', 700);
-    for (let i = 0; i < tp.d.length; i++) fitText(tp.d[i], W / 2, 358 + i * 19, 13.5, 260, 'rgba(225,238,250,0.92)', 500);
+  }
+  function tipWrap(str, maxW, font) {      // paragrafı balon genişliğine göre satırlara böl
+    ctx.font = font;
+    const out = []; let cur = '';
+    for (const w of str.split(' ')) {
+      const n = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(n).width > maxW) { out.push(cur); cur = w; } else cur = n;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  // İpucu kartı: pilot NOVA solda, konuşma balonunda başlık + açıklama, altta DEVAM ET.
+  // Dokunma alanı (10-input: 36,206,288,266) ve TIP_BTN değişmedi.
+  function drawTip() {
+    const tp = TIPS[G.tipK]; if (!tp) return;
+    const T = G.tipT, a = Math.min(1, T * 6);
+    dim(0.6 * a);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 266, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,138,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    // balon ölçüleri ve metin
+    const ts = txtScale(), bx = 124, bw = 192, pad = 12, fs = 14.5 * ts, lh = 18 * ts;
+    const bf = '600 ' + fs + 'px ' + FONT;
+    const lines = tipWrap(tp.d.join(' '), bw - pad * 2, bf);
+    const bh = 46 * ts + lines.length * lh + 8;
+    const by = Math.max(218, 314 - bh / 2), ay = clamp(by + bh / 2 + 4, 262, 352);
+    // NOVA portresi (pop girişi)
+    const pk = Math.min(1, T / 0.25), ps = pk < 1 ? 0.55 + 0.45 * pk + 0.18 * Math.sin(Math.PI * pk) : 1;
+    ctx.save(); ctx.translate(78, ay); ctx.scale(ps, ps);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 0, 50, '255,190,110', 0.28); ctx.restore();
+    if (window.COS) COS.drawAvatar(ctx, 0, 0, 0, 34, G.t);
+    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 35.5, 0, 6.3); ctx.stroke();
+    ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.roundRect(-25, 30, 50, 17, 6); ctx.fill();
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 1.6; ctx.stroke();
+    text('NOVA', 0, 43, 13, '#ffffff', 'center', 700);
+    ctx.restore();
+    // konuşma balonu: kuyruğun ucundan büyüyerek açılır
+    const bk = Math.min(1, Math.max(0, (T - 0.05) / 0.2)), bs = 0.8 + 0.2 * bk + 0.06 * Math.sin(Math.PI * bk);
+    const tx = bx - 14, ty = ay + 2;
+    ctx.save(); ctx.globalAlpha = a * (0.35 + 0.65 * bk); ctx.translate(tx, ty); ctx.scale(bs, bs); ctx.translate(-tx, -ty);
+    const bubble = () => {
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14);
+      ctx.moveTo(bx + 1, ay - 12); ctx.lineTo(tx, ty); ctx.lineTo(bx + 1, ay + 6);
+    };
+    ctx.save(); ctx.translate(3, 4); bubble(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();      // çizgi roman gölgesi
+    bubble(); ctx.fillStyle = '#f6f9ff'; ctx.fill('nonzero');
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + 1.6, ay - 10.5); ctx.lineTo(bx + 1.6, ay + 4.5); ctx.strokeStyle = '#f6f9ff'; ctx.lineWidth = 3; ctx.stroke();      // kuyruk ile balon birleşimi
+    // başlık
+    ctx.font = '700 ' + (20 * ts) + 'px ' + FONT; ctx.textAlign = 'left';
+    const tw = ctx.measureText(tp.t).width, tmax = bw - pad - 34;
+    if (tw > tmax) ctx.font = '700 ' + (20 * ts * tmax / tw) + 'px ' + FONT;
+    ctx.fillStyle = G.tipK === 'boss' ? '#c4202e' : '#d2541a'; ctx.fillText(tp.t, bx + pad, by + 27 * ts);
+    ctx.fillStyle = 'rgba(11,17,27,0.14)'; ctx.fillRect(bx + pad, by + 35 * ts, bw - pad * 2, 1.5);
+    // açıklama: 0.4 sn'de daktilo gibi açılır
+    const total = lines.reduce((n, l) => n + l.length, 0);
+    let left = T >= 0.4 ? total : Math.floor(total * T / 0.4);
+    ctx.font = bf; ctx.fillStyle = '#16263a';
+    for (let i = 0; i < lines.length && left > 0; i++) {
+      ctx.fillText(lines[i].slice(0, left), bx + pad, by + 46 * ts + 8 + i * lh);
+      left -= lines[i].length;
+    }
+    // köşe rozeti: ipucunun kendi simgesi
+    const ix = bx + bw - 12, iy = by + 10;
+    ctx.fillStyle = '#10233a'; ctx.beginPath(); ctx.arc(ix, iy, 18, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.clip(); tipIcon(tp, ix, iy, 0.55); ctx.restore();
+    ctx.restore();
     button(TIP_BTN, IS_TOUCH ? 'DEVAM ET' : 'DEVAM ET  ·  ENTER', null, true, true);
     ctx.restore();
   }
@@ -2186,12 +2353,18 @@
   function drawUltis() {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     for (let i = 0; i < lasers.length; i++) {
-      const L = lasers[i], e = L.e, x0 = e.x, y0 = e.scr - 4, x1 = x0 + Math.cos(L.ang) * L.len, y1 = y0 + Math.sin(L.ang) * L.len;
+      const L0 = lasers[i], L = G.set.cb && CB_RED[L0.col] ? Object.assign({}, L0, { col: cbRgb(L0.col) }) : L0;      // renk körü: kırmızı → turuncu-sarı
+      const e = L.e, x0 = e.x, y0 = e.scr - 4, x1 = x0 + Math.cos(L.ang) * L.len, y1 = y0 + Math.sin(L.ang) * L.len;
+      if (G.set.cb) {      // renk körü: ışın hattının iki yanında kesik beyaz çizgi (şekil ipucu)
+        const nx = -Math.sin(L.ang), ny = Math.cos(L.ang), off = (L.on ? L.w * 1.8 : 6) + 2;
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.lineDashOffset = G.t * 40;
+        ctx.beginPath(); ctx.moveTo(x0 + nx * off, y0 + ny * off); ctx.lineTo(x1 + nx * off, y1 + ny * off); ctx.moveTo(x0 - nx * off, y0 - ny * off); ctx.lineTo(x1 - nx * off, y1 - ny * off); ctx.stroke(); ctx.restore();
+      }
       if (!L.on) {      // uyarı: ince kesik çizgi, gittikçe parlar
         const k = L.t / L.warn, locked = L.track && L.t >= L.warn - (L.lock || 0.3);
         if (locked) {      // kilitlendi: kırmızı, sabit, yanıp sönen çizgi + yazı
           const bl = Math.floor(G.t * 12) % 2 ? 1 : 0.55;
-          ctx.strokeStyle = 'rgba(255,70,70,' + (0.75 * bl) + ')'; ctx.lineWidth = 3; ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(' + cbRgb('255,70,70') + ',' + (0.75 * bl) + ')'; ctx.lineWidth = 3; ctx.setLineDash([]);
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
           ctx.globalCompositeOperation = 'source-over'; text('KİLİTLENDİ · KAÇ!', x0 + Math.cos(L.ang) * 90, y0 + Math.sin(L.ang) * 90, 12, '#ff6a6a', 'center', 700); ctx.globalCompositeOperation = 'lighter';
         }
@@ -2202,6 +2375,10 @@
           const a0 = Math.PI / 2 - L.wedge, a1 = Math.PI / 2 + L.wedge;
           ctx.fillStyle = 'rgba(' + L.col + ',' + (0.08 + 0.1 * k) + ')';
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a0) * L.len, y0 + Math.sin(a0) * L.len); ctx.lineTo(x0 + Math.cos(a1) * L.len, y0 + Math.sin(a1) * L.len); ctx.closePath(); ctx.fill();
+          if (G.set.cb) {      // renk körü: dilimin içi çapraz taralı
+            ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.22 * k) + ')'; ctx.lineWidth = 2;
+            ctx.beginPath(); for (let hx = x0 - L.len; hx < x0 + L.len; hx += 14) { ctx.moveTo(hx, y0); ctx.lineTo(hx + L.len, y0 + L.len); } ctx.stroke(); ctx.restore();
+          }
           ctx.strokeStyle = 'rgba(' + L.col + ',' + (0.4 + 0.4 * k) + ')'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 6]);
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a0) * L.len, y0 + Math.sin(a0) * L.len); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a1) * L.len, y0 + Math.sin(a1) * L.len); ctx.stroke(); ctx.setLineDash([]);
           if (L.safe) {      // güvenli alanlar: senin hizanda dilimin dışı yeşil
@@ -2255,6 +2432,16 @@
         }
         ctx.stroke();
       }
+      if (G.set.cb) {      // renk körü: halkanın yaylarına kesik koyu-sarı desen (açıklıklar boş kalır)
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(40,24,0,' + (0.8 * a) + ')'; ctx.lineWidth = Math.max(1.5, n.th * 0.5); ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        for (let q = 0; q < n.gaps.length; q++) {
+          const a0 = n.gaps[q] + n.gw / 2, a1 = n.gaps[(q + 1) % n.gaps.length] - n.gw / 2 + (q + 1 >= n.gaps.length ? 6.283 : 0);
+          ctx.moveTo(n.x + Math.cos(a0) * n.r, y - Math.sin(a0) * n.r);
+          for (let s2 = 1; s2 <= 24; s2++) { const an = a0 + (a1 - a0) * s2 / 24; ctx.lineTo(n.x + Math.cos(an) * n.r, y - Math.sin(an) * n.r); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
     }
     for (let i = 0; i < walls.length; i++) {      // yılan gövdesi: geçit dışında halkalı kuyruk
       const w = walls[i], y = sy(w.wy), bob = Math.sin(G.t * 6) * 2;
@@ -2294,6 +2481,7 @@
     G.chapT = 0; G.chapN = Math.floor(G.sec / BOSS_EVERY) + 2;
     if (!G.cheated && G.sec + 1 > G.bossCp) { G.bossCp = G.sec + 1; store('bg_bosscp', String(G.bossCp)); }
     A.play('extraLife');
+    if (G.weekly) endWeekly(true);      // haftalık bekçi: indirildiği an süre durur
   }
 
   // Nükleer patlama: ekrandaki düşmanları, ışık çitlerini ve mermileri siler (girdap kalır, bekçi hasar alır)
@@ -2654,6 +2842,12 @@
     if (G.mode === 'playing') {      // toplam uçuş süresi → pilot seviyesi
       G.fly += dt;
       if ((G.flySave -= dt) <= 0) { G.flySave = 5; store('bg_fly', String(Math.floor(G.fly))); if ((G.cloudT = (G.cloudT || 0) + 5) >= 60) { G.cloudT = 0; cloudPush(); } }
+      {      // seçili pilotla uçuş süresi → pilot rütbesi
+        const r0 = pilotRank(G.av); PFLY[G.av] = pilotSec(G.av) + dt;
+        const r1 = pilotRank(G.av);
+        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); G.toasts.push({ title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
+      }
+      if (G.flySave <= 0.0001 || G.flySave === 5) store('bg_pfly', JSON.stringify(PFLY));
       const lv = pilotLevel();
       if (lv > G.lvSeen) { if (G.lvSeen) { pop(P.x, P.wy + 70, 'PİLOT SEVİYESİ ' + lv, '#ffd95a'); A.play('extraLife'); if (window.META) metaNote(META.on('level', { lv: lv })); } G.lvSeen = lv; }
     }
@@ -2664,9 +2858,15 @@
       A.stopEngine(); A.setWind(0);
     } else if (G.mode === 'playing') {
       updatePlayer(dt);
+      if (G.weekly && G.wkOn) G.wkT += dt;
       const edt = G.slowT > 0 ? dt * 0.45 : dt;      // zaman yavaşlatma: düşmanlar yavaş, sen değilsin
       if (G.slowT > 0) G.slowT -= dt; if (G.ghostT > 0) G.ghostT -= dt; if (G.x2T > 0) G.x2T -= dt;
       updateShots(dt); updateEnts(edt); updateOrbs(edt); updateShells(edt); updateUltis(edt); updateEvent(dt); updateMini(edt);
+      if (G.weekly && G.mode === 'playing') {      // haftalık bekçi: sabit silah 10 + 1 dron; süre bekçi göründüğünde başlar; kaçarsa başarısız
+        G.power = G.powerBase = WK_POWER; G.wing = 1;
+        if (G.boss && G.boss.on) G.wkOn = true;
+        if (G.boss && G.boss.flee) endWeekly(false, 'BEKÇİ KAÇTI');
+      }
       { const rt = G.fly - G.runFly0; if (rt > 0.6) tutHint('move'); if (rt > 6) tutHint('fuel'); if (rt > 24) tutHint('blast'); if (rt > 50) tutHint('nuke'); }
       if (A.setIntensity) {      // müzik: etap ilerledikçe ve yakıt azaldıkça yoğunlaşır; bekçide ayrı mod
         const danger = G.heat < 25 ? 0.15 : 0;
@@ -2675,8 +2875,9 @@
       if (A.setBossMode) A.setBossMode(!!(G.boss && G.boss.on && !G.boss.flee));
       scroll = P.speed;
       setPal(dt, sec(G.sec).info.pal);
-      G.fog += (((sec(G.sec).info.fog || 0) + (evOn('storm') ? 0.7 : 0)) * (G.av === 3 ? 0.35 : 1) - G.fog) * Math.min(1, dt * 0.9);
+      G.fog += (((sec(G.sec).info.fog || 0) + (evOn('storm') ? 0.7 : 0)) * (G.av === 3 ? prv('fog') : 1) - G.fog) * Math.min(1, dt * 0.9);
     } else if (G.mode === 'dying') {
+      if (G.weekly && G.wkOn) G.wkT += dt;
       updateEnts(dt); updateOrbs(dt); shells.length = 0;
       G.deathT -= dt;
       if (G.deathT <= 0) afterDeath();
@@ -2707,11 +2908,11 @@
   window.addEventListener('resize', resize);
 
   function text(s, x, y, size, color, align, weight) {
-    ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+    ctx.font = (weight || 700) + ' ' + (size * txtScale()) + 'px ' + FONT;      // YAZI BOYUTU: büyükte +%15
     ctx.textAlign = align || 'left';
     ctx.fillStyle = 'rgba(3,9,16,0.7)';
     ctx.fillText(s, x + 1, y + 1.5);
-    ctx.fillStyle = color;
+    ctx.fillStyle = cbHex(color);
     ctx.fillText(s, x, y);
   }
   let ROUND = 0;                 // > 0 iken poly() köşeleri bu kalınlıkta yuvarlatır
@@ -3056,7 +3257,7 @@
   }
 
   function drawNight() {
-    const n = G.night * (G.av === 3 ? 0.45 : 1);      // Vega: gece görüşü
+    const n = G.night * (G.av === 3 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
     // kızağın çevresi ve önü aydınlık, uzaklar karanlık
@@ -3210,12 +3411,17 @@
   function drawShells() {
     for (let i = 0; i < shells.length; i++) {
       const s = shells[i], p = 1 - s.t / s.T, ty = sy(s.wy);
-      const pulse = 0.5 + 0.5 * Math.sin(G.t * 16);
-      ctx.strokeStyle = 'rgba(255,90,70,' + (0.35 + 0.4 * p) + ')'; ctx.lineWidth = 2;      // hedef işareti
+      const pulse = 0.5 + 0.5 * Math.sin(G.t * 16), rc = cbRgb('255,90,70');
+      ctx.strokeStyle = 'rgba(' + rc + ',' + (0.35 + 0.4 * p) + ')'; ctx.lineWidth = 2;      // hedef işareti
       ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.stroke();
       ctx.beginPath(); ctx.arc(s.x, ty, 24 * (1 - p) + 3, 0, 6.3); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,90,70,' + (0.08 + 0.12 * p * pulse) + ')'; ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(' + rc + ',' + (0.08 + 0.12 * p * pulse) + ')'; ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.fill();
       ctx.beginPath(); ctx.moveTo(s.x - 8, ty); ctx.lineTo(s.x + 8, ty); ctx.moveTo(s.x, ty - 8); ctx.lineTo(s.x, ty + 8); ctx.stroke();
+      if (G.set.cb) {      // renk körü: kesik beyaz dış çember + çapraz çizgiler (şekil ipucu)
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * p) + ')'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -G.t * 20;
+        ctx.beginPath(); ctx.arc(s.x, ty, 28, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(s.x - 12, ty - 12); ctx.lineTo(s.x - 6, ty - 6); ctx.moveTo(s.x + 12, ty - 12); ctx.lineTo(s.x + 6, ty - 6); ctx.moveTo(s.x - 12, ty + 12); ctx.lineTo(s.x - 6, ty + 6); ctx.moveTo(s.x + 12, ty + 12); ctx.lineTo(s.x + 6, ty + 6); ctx.stroke();
+      }
       const bx = s.sx + (s.x - s.sx) * p, by = sy(s.swy + (s.wy - s.swy) * p) - Math.sin(p * Math.PI) * 90, r = 4 + Math.sin(p * Math.PI) * 3;
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(bx + 4, sy(s.swy + (s.wy - s.swy) * p), r * 0.8, 0, 6.3); ctx.fill();
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(bx, by, r * 3, '255,160,80', 0.6); ctx.restore();
@@ -3238,12 +3444,33 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       glow(o.x, y, 13, '255,90,170', 0.75);
       ctx.restore();
-      ctx.fillStyle = '#ff5fb8'; ctx.beginPath(); ctx.arc(o.x, y, 4.2, 0, 6.3); ctx.fill();
+      ctx.fillStyle = G.set.cb ? '#ffc428' : '#ff5fb8'; ctx.beginPath(); ctx.arc(o.x, y, 4.2, 0, 6.3); ctx.fill();
       ctx.fillStyle = '#fff0fa'; ctx.beginPath(); ctx.arc(o.x, y, 2, 0, 6.3); ctx.fill();
+      if (G.set.cb) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, y, 6.6, 0, 6.3); ctx.stroke(); }      // renk körü: beyaz halka
     }
   }
 
   function drawPlayer() {
+    // gemi kademesi (silah gücü 0..16 → 0..3); oyun sırasında kademe artarsa "gelişme" anı
+    const tier = G.power >= 13 ? 3 : G.power >= 9 ? 2 : G.power >= 4 ? 1 : 0;
+    if (G.shipTier == null || tier < G.shipTier || G.fly - (G.runFly0 || 0) < 0.5 || (G.mode !== 'playing' && G.mode !== 'tip')) G.shipTier = tier;      // başlangıç/yeniden başlama: sessizce eşitle
+    else if (tier > G.shipTier) {
+      G.shipTier = tier; G.evoT = G.t;
+      boom(P.x, P.wy, 28, ['#ffffff', '#fff1b8', '#ffd24a', '#ffb02e'], 230);
+      pop(clamp(P.x, 112, W - 112), P.wy + 66, 'GEMİ GELİŞTİ · KADEME ' + tier, '#ffe58a');      // uzun yazı kenardan taşmasın
+      A.play('buy'); vib(40);
+    }
+    const evo = G.evoT != null ? G.t - G.evoT : 9;      // gelişme anından beri geçen süre
+    if (evo < 0.7) {      // beyaz-altın parlama halkası
+      const k = evo / 0.7, e = 1 - (1 - k) * (1 - k);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glow(P.x, PSY, 46 * (0.6 + 0.6 * e), '255,236,170', 0.75 * (1 - k));
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * (1 - k)) + ')'; ctx.lineWidth = 1 + 5 * (1 - k);
+      ctx.beginPath(); ctx.arc(P.x, PSY, 10 + 46 * e, 0, 6.3); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,205,80,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 2 * (1 - k) + 0.5;
+      ctx.beginPath(); ctx.arc(P.x, PSY, 6 + 30 * e, 0, 6.3); ctx.stroke();
+      ctx.restore();
+    }
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
     if (G.wing) {      // yardımcı dronlar: dönen halka, çift itici, füze kapsülleri; kademe arttıkça zırh ve altın şerit
@@ -3321,14 +3548,14 @@
     ctx.restore();
 
     ctx.save();
-    ctx.translate(x, y); ctx.rotate(t * 0.2); ctx.scale(PS * (1 - Math.abs(t) * 0.16), PS);
+    const evs = evo < 0.4 ? 1 + 0.3 * Math.sin(Math.PI * evo / 0.4) : 1;      // gelişme: 0.4 sn büyüyüp küçülme
+    ctx.translate(x, y); ctx.rotate(t * 0.2); ctx.scale(PS * evs * (1 - Math.abs(t) * 0.16), PS * evs);
     ctx.fillStyle = 'rgba(0,0,0,0.22)';      // gemi havada: gölge yere düşer
     ctx.beginPath(); ctx.ellipse(9, 14, 8, 11, 0, 0, 6.3); ctx.fill();
     // itici alevi
     const fl = 6 + clamp((P.speed / G.sm - SPEED_MIN) / (SPEED_MAX - SPEED_MIN), 0, 1) * 13 + Math.random() * 3;
     ctx.fillStyle = '#ffb347'; poly([-3.2, 10, 3.2, 10, 0, 10 + fl]);
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
-    const tier = G.power >= 13 ? 3 : G.power >= 9 ? 2 : G.power >= 4 ? 1 : 0;
     if (window.COS) COS.drawSled(ctx, G.sled, tier, G.t);      // mağazadan seçilen kızak
     ctx.restore();
 
@@ -3687,7 +3914,12 @@
     } else miniShip(74, cy0 + 48);
     text(sName, 124, cy0 + 30, 15, '#ffffff', 'left', 700);
     const lv = pilotLevel();
-    text('PİLOT SV ' + lv + '  ·  ' + pName, 124, cy0 + 50, 11.5, '#ffe9b8', 'left', 700);
+    {      // pilot adı + rütbe noktaları
+      const pl = 'PİLOT SV ' + lv + '  ·  ' + pName;
+      text(pl, 124, cy0 + 50, 11.5, '#ffe9b8', 'left', 700);
+      ctx.font = '700 ' + (11.5 * txtScale()) + 'px ' + FONT; const pw = ctx.measureText(pl).width;
+      rankPips(Math.min(124 + pw + 10, 240), cy0 + 46, pilotRank(G.av), null, 3);
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(124, cy0 + 57, 130, 4);
     ctx.fillStyle = '#ffd95a'; ctx.fillRect(124, cy0 + 57, 130 * lvProgress(), 4);
     text(lv >= LV_MIN.length ? 'en üst seviye' : 'sonraki seviye ' + Math.max(0, Math.ceil(LV_MIN[lv] - G.fly / 60)) + ' dk uçuşta', 124, cy0 + 76, 10.5, 'rgba(190,215,240,0.75)', 'left', 500);
@@ -3751,12 +3983,17 @@
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    {      // günün etabı
+    {      // günün etabı ve haftalık bekçi: yan yana iki şerit
       const b = BTN.titleDaily, db = dailyBest();
       ctx.fillStyle = 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = 'rgba(255,217,90,' + (0.6 + 0.3 * Math.sin(G.t * 3)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      text('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + 14, b.y + 26, 15, '#ffe9b8', 'left', 700);
-      text(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w - 14, b.y + 26, 12, '#ffd95a', 'right', 700);
+      fitText('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + b.w / 2, b.y + 18, 13.5, b.w - 16, '#ffe9b8', 700);
+      fitText(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w / 2, b.y + 33, 10.5, b.w - 16, '#ffd95a', 500);
+      const w = BTN.titleWeekly, wb = weekBest();
+      ctx.fillStyle = 'rgba(44,14,40,0.85)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,122,209,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+      fitText('HAFTALIK BEKÇİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#ffd6f0', 700);
+      fitText(BOSS_NAMES[weekKind()] + (wb ? ' · ' + wkFmt(wb) : ''), w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#ff9fe0', 500);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
@@ -3789,7 +4026,34 @@
     text(IS_TOUCH ? 'kapatmak için dokun' : 'kapatmak için H ya da ESC', W / 2, H - 60, 13, '#ffcf8a', 'center', 500);
   }
 
+  function drawWeeklyOver() {      // haftalık bekçi sonucu: süre, haftanın en iyisi, bekçi adı
+    dim(Math.min(0.66, G.overT * 1.2));
+    const wb = weekBest();
+    text('HAFTALIK BEKÇİ', W / 2, 176, 34, G.wkWon ? '#7dffb0' : '#ffffff', 'center', 700);
+    text(BOSS_NAMES[G.wkKind || 0] + ' · HAFTA ' + weekKey().split('-')[1], W / 2, 204, 15, '#ff9fe0', 'center', 700);
+    if (G.wkWon) {
+      text('İNDİRME SÜRESİ', W / 2, 252, 12, 'rgba(190,215,240,0.85)', 'center', 500);
+      text(wkFmt(G.wkMs), W / 2, 298, 46, '#ffffff', 'center', 700);
+    } else {
+      text(G.wkWhy || 'BAŞARISIZ', W / 2, 286, 34, '#ff8f80', 'center', 700);
+      text(G.wkOn ? 'bekçiyle ' + wkFmt(G.wkT * 1000) + ' dövüştün' : 'bekçiye ulaşamadın', W / 2, 312, 13, 'rgba(190,215,240,0.85)', 'center', 500);
+    }
+    text(G.newHi ? 'BU HAFTANIN REKORU!' : 'BU HAFTANIN EN İYİSİ  ' + (wb ? wkFmt(wb) : '—'), W / 2, 340, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
+    text('silah 10 · 1 dron · 3 gemi · herkese aynı bekçi', W / 2, 366, 12, 'rgba(190,215,240,0.75)', 'center', 500);
+    if (G.overT <= 0.8) return;
+    button(BTN.overA, IS_TOUCH ? 'YENİDEN DENE' : 'YENİDEN DENE  ·  ENTER', null, true, true);
+    button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+  }
+  function drawCbHud() {      // renk körü: düşük yakıtta yakıt çubuğu çevresinde akan sarı-siyah tehlike şeridi
+    if (!(G.heat < 25) || !(G.mode === 'playing' || G.mode === 'paused')) return;
+    const bx = 62, bw = 198, by = H - 27, bh = 11, on = Math.floor(G.t * 6) % 2 === 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(bx - 4, by - 4, bw + 8, bh + 8); ctx.rect(bx - 1, by - 1, bw + 2, bh + 2); ctx.clip('evenodd');
+    ctx.fillStyle = '#ffc428'; ctx.fillRect(bx - 4, by - 4, bw + 8, bh + 8);
+    ctx.fillStyle = '#1a1200'; for (let q = -20; q < bw + 20; q += 10) { const o = on ? 0 : 5; ctx.beginPath(); ctx.moveTo(bx + q + o, by - 4); ctx.lineTo(bx + q + o + 5, by - 4); ctx.lineTo(bx + q + o + 5 - 19, by + bh + 4); ctx.lineTo(bx + q + o - 19, by + bh + 4); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   function drawGameOver() {
+    if (G.weekly) { drawWeeklyOver(); return; }
     dim(Math.min(0.66, G.overT * 1.2));
     const loop = Math.floor(G.sec / NSEC);
     text(G.endless ? 'SONSUZ MOD BİTTİ' : G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ', W / 2, 190, G.daily ? 34 : 40, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 'center', 700);
@@ -3868,6 +4132,7 @@
     else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); if (G.gift) drawGift(); }
     else {
       drawHud();
+      if (G.set.cb) drawCbHud();
       if (G.mode === 'gameover') { drawGameOver(); drawMuteBtn(); }
       else if (G.mode === 'tip') drawTip();
       else if (G.mode === 'paused') {
@@ -3934,6 +4199,7 @@
     version: VERSION, setSens: setSens, setSensLevel: setSensLevel, startAt: startGame, keys: keys, tryContinue: tryContinue, btn: BTN,
     counts: function () { return { ents: ents.length, shots: shots.length, orbs: orbs.length, parts: parts.length, coins: coinsL.length }; },
     state: function () { return { mode: G.mode, sec: G.sec, daily: !!G.daily, dailyDone: !!G.dailyDone, score: G.score, card: G.card ? G.card.stars : 0, ev: G.ev ? G.ev.k : null, lives: G.lives, toasts: G.toasts.length, meteors: meteors.length }; },
-    startDaily: startDaily
+    startDaily: startDaily, startWeekly: startWeekly, weekKey: weekKey, weekKind: weekKind,
+    pilotRank: pilotRank, pfly: PFLY, setPilotSec: function (id, s) { PFLY[id] = s; store('bg_pfly', JSON.stringify(PFLY)); }
   };
 })();

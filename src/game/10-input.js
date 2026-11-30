@@ -109,7 +109,7 @@
     if (hit[3]) {
       firstGesture();
       if (G.mode === 'title') tryContinue(G.last);
-      else if (G.mode === 'gameover' && G.overT > 0.8) tryContinue(G.sec);
+      else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
     }
     if (hit[8]) { muted = !muted; A.setMuted(muted); store('bg_muted', muted ? '1' : '0'); }
   }
@@ -152,6 +152,7 @@
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDaily(); e.preventDefault(); return; }
+    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { startWeekly(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
     if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
@@ -171,7 +172,8 @@
     firstGesture();
     tb.seen = false;
     if (e.code === 'Enter' || e.code === 'Space') {
-      if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
+      if (G.mode === 'gameover' && G.overT > 0.8 && G.weekly) startWeekly();
+      else if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
       else if (G.mode === 'gameover' && G.overT > 0.8 && G.won) startEndless();
       else if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) startGame(0);
       else if (G.mode === 'paused') togglePause();
@@ -180,7 +182,7 @@
       nuke();
     } else if (e.code === 'KeyC') {
       if (G.mode === 'title') tryContinue(G.last);
-      else if (G.mode === 'gameover' && G.overT > 0.8) tryContinue(G.sec);
+      else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
     } else if (e.code === 'KeyP') {
       togglePause();
     } else if (e.code === 'KeyQ' && G.mode === 'paused') {
@@ -249,6 +251,7 @@
       if (act === 'share') { shareScore(); return; }
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
+      if (act === 'weekly') { if (isMouse) mouse.active = true; startWeekly(); if (!isMouse) tb.seen = true; return; }
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
       let ok = true;
       if (act === 'new') startGame(0);

@@ -51,9 +51,10 @@
     stScrollTo(G.stCur);
   }
   function fitText(s, x, y, size, maxW, color, weight) {
-    ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+    const ts = txtScale();      // büyük yazıda da kutuya sığar
+    ctx.font = (weight || 700) + ' ' + (size * ts) + 'px ' + FONT;
     const w = ctx.measureText(s).width;
-    text(s, x, y, w > maxW ? Math.max(7, size * maxW / w) : size, color, 'center', weight);
+    text(s, x, y, w > maxW ? Math.max(7 / ts, size * maxW / w) : size, color, 'center', weight);
   }
   function drawStore() {
     dim(0.86);
@@ -120,6 +121,7 @@
         ctx.fillStyle = '#c9d6e4'; ctx.fillRect(px - 8, py - 4, 16, 12); ctx.fillStyle = '#26323f'; ctx.fillRect(px - 1, py, 2, 5);
       }
       fitText(it.name, px, c.y + 101, 14, c.w - 12, lock ? 'rgba(225,238,250,0.6)' : '#ffffff', 700);
+      if (G.stTab === 1 && has) { rankPips(x + 13, c.y + 13, pilotRank(it.id), rankProg(it.id), 3.4); }      // pilot rütbesi: 3 nokta + ilerleme
       if (sel) text('SEÇİLİ', px, c.y + 118, 12.5, '#7dffb0', 'center', 700);
       else if (has) text('SEÇ', px, c.y + 118, 12.5, '#ffe9b8', 'center', 700);
       else {      // fiyat her zaman görünür; kilitliyse soluk ve sağ üstte seviye rozeti
@@ -141,7 +143,15 @@
       }
       if (G.stTab === 2) { fitText(inf.pa, W / 2, y0 + 44, 13, 300, '#e6fff8', 700); }
       else if (!G.stTab) { fitText('ÖZEL: ' + inf.sp, W / 2, y0 + 40, 12, 300, '#ffe9b8', 700); fitText('ARTI: ' + inf.pa, W / 2, y0 + 58, 12, 300, 'rgba(190,215,240,0.9)', 500); }
-      else { fitText('YETENEK: ' + inf.pa, W / 2, y0 + 40, 12, 300, '#e6dcff', 700); fitText('+ ' + (inf.pa2 || ''), W / 2, y0 + 58, 12, 300, '#e6dcff', 700); }
+      else {
+        const pid = L[G.stCur].id, rk = pilotRank(pid), ri = pilotInfoAt(G.stCur, rk), nx = rankNextMin(pid);
+        const rl = 'RÜTBE ' + rk + ' · ' + (rk >= 3 ? 'EN ÜST' : 'sonraki rütbe ' + nx + ' dk');
+        ctx.font = '700 ' + (10.5 * txtScale()) + 'px ' + FONT; const rw = ctx.measureText(rl).width;
+        rankPips(W - 34 - rw - 26, y0 + 15, rk, null, 3);
+        text(rl, W - 34, y0 + 19, 10.5, '#ffe9b8', 'right', 700);
+        fitText('YETENEK: ' + ri.pa, W / 2, y0 + 40, 12, 300, '#e6dcff', 700);
+        fitText('+ ' + (ri.pa2 || '') + (rk < 3 && RANK_GAIN[pid] && RANK_GAIN[pid][rk] ? '   ·   R' + (rk + 1) + ': ' + RANK_GAIN[pid][rk] : ''), W / 2, y0 + 58, 12, 300, '#e6dcff', 700);
+      }
     }
     const fb = stFocusBuy();
     if (fb) {
@@ -223,13 +233,53 @@
     if (window.CLOUD && CLOUD.enabled && CLOUD.enabled()) CLOUD.submitDaily({ day: dailyKey(), score: G.score, stage: G.sec });
     A.stopMusic(); A.stopEngine(); A.play(done ? 'lapDone' : 'playerDie'); mouse.down = false; unlockPointer();
   }
+  // Haftalık bekçi meydan okuması: ISO hafta → bekçi türü; doğrudan o bekçinin arenasında, silah 10 + 1 dron, 3 gemi; süre = indirme süresi
+  const WK_POWER = 10;
+  const weekKey = () => {      // ISO yıl-hafta: '2026-49'
+    const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const wd = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - wd);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)), wn = Math.ceil(((t - y0) / 864e5 + 1) / 7);
+    return t.getUTCFullYear() + '-' + String(wn).padStart(2, '0');
+  };
+  const weekKind = () => { const k = weekKey(); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h % 10; };
+  const weekBest = () => parseInt(store('bg_wk_' + weekKey()) || '0', 10) || 0;      // en iyi süre (ms), 0 = yok
+  const wkFmt = (ms) => (ms / 1000).toFixed(2).replace('.', ',') + ' sn';
+  // Bulut: günlük tabloyu kullanır; tablo yalnız YYYY-AA-GG kabul ettiği için hafta, gerçek günlerle çakışmayan 9xxx yılına kodlanır
+  const weekCloudDay = () => { const p = weekKey().split('-'), d = new Date(Date.UTC(9000 + (+p[0] - 2000), 0, 1 + (+p[1] - 1) * 7)); return d.toISOString().slice(0, 10); };
+  function startWeekly() {
+    const kind = weekKind(), k = kind * BOSS_EVERY + BOSS_EVERY - 1, keepLast = G.last;
+    startGame(k);
+    G.last = keepLast; store('bg_last', String(keepLast));      // devam noktası bozulmasın
+    let by = sec(k).gateY - 4000; { const sp = sec(k).spawns; for (let i = 0; i < sp.length; i++) if (sp[i].type === 'boss') { by = sp[i].y; break; } }
+    const y = by - 900, t = terrain(y, T1);
+    P.wy = y; P.x = (t.L + t.R) / 2; G.checkpoint = y; mouse.mx = P.x - W / 2;
+    rearm();
+    G.weekly = true; G.wkOn = false; G.wkT = 0; G.wkKind = kind; G.cheated = true;      // ilerleme, rekor ve etap kaydı etkilenmez
+    G.lives = 3; G.nextLife = Infinity; G.power = G.powerBase = WK_POWER; G.wing = 1;
+    G.banner.a = 'HAFTALIK BEKÇİ'; G.banner.b = BOSS_NAMES[kind]; G.banner.c = ''; G.ev = null;
+    pop(P.x, P.wy + 60, 'HAFTALIK BEKÇİ · ' + BOSS_NAMES[kind], '#ff9fe0');
+  }
+  function endWeekly(won, why) {
+    if (G.wkDone) return;
+    G.wkDone = true;
+    const ms = Math.round(G.wkT * 1000);
+    G.mode = 'gameover'; G.overT = 0; G.won = false; G.wkWon = won; G.wkMs = ms; G.wkWhy = won ? '' : (why || 'BAŞARISIZ'); G.newHi = false;
+    if (won) {
+      const b = weekBest();
+      if (!b || ms < b) { store('bg_wk_' + weekKey(), String(ms)); G.newHi = true; }
+      if (window.CLOUD && CLOUD.enabled && CLOUD.enabled() && CLOUD.user && CLOUD.user()) CLOUD.submitDaily({ day: weekCloudDay(), score: Math.max(1, 100000 - (ms / 10 | 0)), stage: G.wkKind });
+    }
+    A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0);
+    A.play(won ? 'lapDone' : 'playerDie'); mouse.down = false; unlockPointer();
+  }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
-    G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? 7000 : 10000;
+    G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? prv('life') : 10000;      // Çelik: 7000/6000/5000 (rütbeye göre)
+    G.weekly = false; G.wkOn = false; G.wkT = 0; G.wkDone = false;
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = false;
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
@@ -260,7 +310,7 @@
   function addScore(n) {
     G.score += n;
     while (G.score >= G.nextLife) {
-      G.nextLife += G.av === 8 ? 7000 : 10000;
+      G.nextLife += G.av === 8 ? prv('life') : 10000;
       if (G.lives < 6) { G.lives++; A.play('extraLife'); pop(P.x, P.wy + 40, '+1 GEMİ', '#7dffb0'); }
     }
   }
@@ -268,7 +318,7 @@
   function die(why, hard) {
     if (G.mode !== 'playing') return;
     if (G.shield > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
-      G.shield--; P.inv = G.sled === 7 ? 2.8 : 1.3; G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
+      G.shield--; P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
       boom(P.x, P.wy, 18, ['#ffffff', '#bfe4ff', '#5fb4ff'], 130);
       pop(P.x, P.wy + 40, G.shield ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
       return;
@@ -288,8 +338,8 @@
     G.bounced = false;
     if (G.av === 2) G.shield = Math.max(G.shield, 1);
     if (G.av === 3) G.windPf = 1;      // Vega: rüzgâr işlemez
-    if (G.av === 4) G.mag = Math.max(G.mag, 2);
-    if (G.av === 5) G.wing = Math.max(G.wing, 2);
+    if (G.av === 4) G.mag = Math.max(G.mag, prv('mag'));      // Pusula: rütbe 3'te 3. kademe
+    if (G.av === 5) G.wing = Math.max(G.wing, prv('wing'));      // Aurora: rütbe 3'te 3. kademe
   }
 
   function afterDeath() {
@@ -297,6 +347,7 @@
     if (G.lives <= 0) {
       G.mode = 'gameover'; G.overT = 0;
       if (G.daily) { endDaily(false); return; }
+      if (G.weekly) { endWeekly(false, 'GEMİLER BİTTİ'); return; }
       if (window.META) metaNote(META.on('run', { stage: G.sec, score: G.score, time: G.fly - G.runT0, ship: G.sled, pilot: G.av }));
       if (cloudOn() && !G.cheated) { CLOUD.submitScore({ score: G.score, stage: G.sec, ship: G.sled, pilot: G.av, won: false }); cloudPush(); }
       if (G.score > G.hi && !G.cheated) { G.hi = G.score; G.newHi = true; store('bg_hi', String(G.hi)); }
@@ -304,7 +355,7 @@
       mouse.down = false; unlockPointer();
       return;
     }
-    P.x = W / 2; P.wy = G.checkpoint; P.vx = 0; P.speed = SPEED_CRUISE; P.inv = G.av === 7 ? 3.2 : 1.8; P.fireCd = 0.3; P.tilt = 0;
+    P.x = W / 2; P.wy = G.checkpoint; P.vx = 0; P.speed = SPEED_CRUISE; P.inv = G.av === 7 ? prv('inv') : 1.8;      // Gölge: 3,2/4/5 sn P.fireCd = 0.3; P.tilt = 0;
     G.heat = 100; shots.length = 0; orbs.length = 0; shells.length = 0; clearUltis();
     mouse.mx = 0; mouse.my = 0;                          // yeniden doğunca sıfır noktası da yenilenir
     G.blastCd = 0; G.nukeCd = 0; G.beamT = 0; P.holdT = 0; P.charge = 0; G.breath = 0;            // yeni gemi: yaylım ve nükleer hazır

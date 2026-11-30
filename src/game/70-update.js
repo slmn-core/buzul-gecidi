@@ -285,6 +285,12 @@
     if (G.mode === 'playing') {      // toplam uçuş süresi → pilot seviyesi
       G.fly += dt;
       if ((G.flySave -= dt) <= 0) { G.flySave = 5; store('bg_fly', String(Math.floor(G.fly))); if ((G.cloudT = (G.cloudT || 0) + 5) >= 60) { G.cloudT = 0; cloudPush(); } }
+      {      // seçili pilotla uçuş süresi → pilot rütbesi
+        const r0 = pilotRank(G.av); PFLY[G.av] = pilotSec(G.av) + dt;
+        const r1 = pilotRank(G.av);
+        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); G.toasts.push({ title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
+      }
+      if (G.flySave <= 0.0001 || G.flySave === 5) store('bg_pfly', JSON.stringify(PFLY));
       const lv = pilotLevel();
       if (lv > G.lvSeen) { if (G.lvSeen) { pop(P.x, P.wy + 70, 'PİLOT SEVİYESİ ' + lv, '#ffd95a'); A.play('extraLife'); if (window.META) metaNote(META.on('level', { lv: lv })); } G.lvSeen = lv; }
     }
@@ -295,9 +301,15 @@
       A.stopEngine(); A.setWind(0);
     } else if (G.mode === 'playing') {
       updatePlayer(dt);
+      if (G.weekly && G.wkOn) G.wkT += dt;
       const edt = G.slowT > 0 ? dt * 0.45 : dt;      // zaman yavaşlatma: düşmanlar yavaş, sen değilsin
       if (G.slowT > 0) G.slowT -= dt; if (G.ghostT > 0) G.ghostT -= dt; if (G.x2T > 0) G.x2T -= dt;
       updateShots(dt); updateEnts(edt); updateOrbs(edt); updateShells(edt); updateUltis(edt); updateEvent(dt); updateMini(edt);
+      if (G.weekly && G.mode === 'playing') {      // haftalık bekçi: sabit silah 10 + 1 dron; süre bekçi göründüğünde başlar; kaçarsa başarısız
+        G.power = G.powerBase = WK_POWER; G.wing = 1;
+        if (G.boss && G.boss.on) G.wkOn = true;
+        if (G.boss && G.boss.flee) endWeekly(false, 'BEKÇİ KAÇTI');
+      }
       { const rt = G.fly - G.runFly0; if (rt > 0.6) tutHint('move'); if (rt > 6) tutHint('fuel'); if (rt > 24) tutHint('blast'); if (rt > 50) tutHint('nuke'); }
       if (A.setIntensity) {      // müzik: etap ilerledikçe ve yakıt azaldıkça yoğunlaşır; bekçide ayrı mod
         const danger = G.heat < 25 ? 0.15 : 0;
@@ -306,8 +318,9 @@
       if (A.setBossMode) A.setBossMode(!!(G.boss && G.boss.on && !G.boss.flee));
       scroll = P.speed;
       setPal(dt, sec(G.sec).info.pal);
-      G.fog += (((sec(G.sec).info.fog || 0) + (evOn('storm') ? 0.7 : 0)) * (G.av === 3 ? 0.35 : 1) - G.fog) * Math.min(1, dt * 0.9);
+      G.fog += (((sec(G.sec).info.fog || 0) + (evOn('storm') ? 0.7 : 0)) * (G.av === 3 ? prv('fog') : 1) - G.fog) * Math.min(1, dt * 0.9);
     } else if (G.mode === 'dying') {
+      if (G.weekly && G.wkOn) G.wkT += dt;
       updateEnts(dt); updateOrbs(dt); shells.length = 0;
       G.deathT -= dt;
       if (G.deathT <= 0) afterDeath();

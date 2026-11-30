@@ -448,33 +448,89 @@
     if (mouse.active) lockPointer();
   }
   const TIP_BTN = { x: 70, y: 412, w: 220, h: 44 };
-  function drawTip() {
-    const tp = TIPS[G.tipK]; if (!tp) return;
-    const a = Math.min(1, G.tipT * 6);
-    dim(0.55 * a);
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 330); ctx.scale(0.9 + 0.1 * a, 0.9 + 0.1 * a); ctx.translate(-W / 2, -330);
-    ctx.fillStyle = 'rgba(8,18,30,0.96)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 266, 16); ctx.fill();
-    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,207,138,0.15)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 30, [16, 16, 0, 0]); ctx.fill();
-    text('İPUCU', W / 2, 226, 11, '#ffcf8a', 'center', 700);
-    // simge
-    const cx = W / 2, cy = 274;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 34, '255,190,110', 0.3); ctx.restore();
-    ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  function tipIcon(tp, cx, cy, sc) {      // ipucunun kendi simgesi (sc: ölçek)
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const ic = tp.ic;
-    if (ic === 'pwk') { ctx.restore(); const cc = CODEX.find((q) => q.k === G.tipK); if (cc) codexPortrait(cc, cx, cy, 2.4, G.t); ctx.save(); ctx.translate(cx, cy); }
+    if (ic === 'pwk') { ctx.restore(); const cc = CODEX.find((q) => q.k === G.tipK); if (cc) codexPortrait(cc, cx, cy, 2.4 * sc, G.t); ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); }
     else if (ic === 'move') { ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.moveTo(-14, -6); ctx.lineTo(-20, 0); ctx.lineTo(-14, 6); ctx.moveTo(14, -6); ctx.lineTo(20, 0); ctx.lineTo(14, 6); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.moveTo(-6, -12); ctx.lineTo(0, -18); ctx.lineTo(6, -12); ctx.stroke(); }
     else if (ic === 'fuel') { ctx.beginPath(); ctx.moveTo(0, -18); ctx.bezierCurveTo(14, -2, 12, 14, 0, 14); ctx.bezierCurveTo(-12, 14, -14, -2, 0, -18); ctx.stroke(); ctx.fillStyle = '#ffba68'; ctx.beginPath(); ctx.arc(0, 6, 5, 0, 6.3); ctx.fill(); }
     else if (ic === 'enemy') { ctx.beginPath(); ctx.arc(0, 0, 13, 0, 6.3); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, -8); ctx.moveTo(0, 8); ctx.lineTo(0, 20); ctx.moveTo(-20, 0); ctx.lineTo(-8, 0); ctx.moveTo(8, 0); ctx.lineTo(20, 0); ctx.stroke(); }
     else if (ic === 'pw') { ctx.rotate(G.t * 1.6); ctx.fillStyle = '#ff7a1f'; ctx.beginPath(); ctx.roundRect(-12, -12, 24, 24, 5); ctx.fill(); ctx.strokeStyle = '#fff1dc'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-2, -8, 4, 16); ctx.fillRect(-8, -2, 16, 4); }
-    else if (ic === 'coin') { ctx.restore(); coinIcon(cx, cy, 13, Math.abs(Math.cos(G.t * 3)) * 0.65 + 0.35); ctx.save(); ctx.translate(cx, cy); }
+    else if (ic === 'coin') { ctx.restore(); coinIcon(cx, cy, 13 * sc, Math.abs(Math.cos(G.t * 3)) * 0.65 + 0.35); ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc); }
     else if (ic === 'blast') { for (let q = -2; q <= 2; q++) { const an = -Math.PI / 2 + q * 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(an) * 4, 10 + Math.sin(an) * 4); ctx.lineTo(Math.cos(an) * 22, 10 + Math.sin(an) * 22); ctx.stroke(); } }
     else if (ic === 'nuke') { ctx.beginPath(); ctx.arc(0, 0, 4, 0, 6.3); ctx.fill(); for (let q = 0; q < 3; q++) { const an = q * 2.094 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 18, an - 0.45, an + 0.45); ctx.closePath(); ctx.fill(); } }
     else if (ic === 'gate') { ctx.fillRect(-3, -16, 6, 30); ctx.beginPath(); ctx.arc(0, -18, 5, 0, 6.3); ctx.fill(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -18, 16, '255,220,140', 0.7); ctx.restore(); }
     else { ctx.beginPath(); ctx.moveTo(-18, -8); ctx.lineTo(-8, -14); ctx.lineTo(8, -14); ctx.lineTo(18, -8); ctx.lineTo(12, 10); ctx.lineTo(0, 16); ctx.lineTo(-12, 10); ctx.closePath(); ctx.stroke(); ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(-6, -3, 3, 0, 6.3); ctx.arc(6, -3, 3, 0, 6.3); ctx.fill(); }
     ctx.restore();
-    text(tp.t, W / 2, 330, 24, '#ffffff', 'center', 700);
-    for (let i = 0; i < tp.d.length; i++) fitText(tp.d[i], W / 2, 358 + i * 19, 13.5, 260, 'rgba(225,238,250,0.92)', 500);
+  }
+  function tipWrap(str, maxW, font) {      // paragrafı balon genişliğine göre satırlara böl
+    ctx.font = font;
+    const out = []; let cur = '';
+    for (const w of str.split(' ')) {
+      const n = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(n).width > maxW) { out.push(cur); cur = w; } else cur = n;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+  // İpucu kartı: pilot NOVA solda, konuşma balonunda başlık + açıklama, altta DEVAM ET.
+  // Dokunma alanı (10-input: 36,206,288,266) ve TIP_BTN değişmedi.
+  function drawTip() {
+    const tp = TIPS[G.tipK]; if (!tp) return;
+    const T = G.tipT, a = Math.min(1, T * 6);
+    dim(0.6 * a);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.roundRect(36, 206, 288, 266, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,138,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    // balon ölçüleri ve metin
+    const ts = txtScale(), bx = 124, bw = 192, pad = 12, fs = 14.5 * ts, lh = 18 * ts;
+    const bf = '600 ' + fs + 'px ' + FONT;
+    const lines = tipWrap(tp.d.join(' '), bw - pad * 2, bf);
+    const bh = 46 * ts + lines.length * lh + 8;
+    const by = Math.max(218, 314 - bh / 2), ay = clamp(by + bh / 2 + 4, 262, 352);
+    // NOVA portresi (pop girişi)
+    const pk = Math.min(1, T / 0.25), ps = pk < 1 ? 0.55 + 0.45 * pk + 0.18 * Math.sin(Math.PI * pk) : 1;
+    ctx.save(); ctx.translate(78, ay); ctx.scale(ps, ps);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 0, 50, '255,190,110', 0.28); ctx.restore();
+    if (window.COS) COS.drawAvatar(ctx, 0, 0, 0, 34, G.t);
+    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, 0, 35.5, 0, 6.3); ctx.stroke();
+    ctx.fillStyle = '#ff8a2a'; ctx.beginPath(); ctx.roundRect(-25, 30, 50, 17, 6); ctx.fill();
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 1.6; ctx.stroke();
+    text('NOVA', 0, 43, 13, '#ffffff', 'center', 700);
+    ctx.restore();
+    // konuşma balonu: kuyruğun ucundan büyüyerek açılır
+    const bk = Math.min(1, Math.max(0, (T - 0.05) / 0.2)), bs = 0.8 + 0.2 * bk + 0.06 * Math.sin(Math.PI * bk);
+    const tx = bx - 14, ty = ay + 2;
+    ctx.save(); ctx.globalAlpha = a * (0.35 + 0.65 * bk); ctx.translate(tx, ty); ctx.scale(bs, bs); ctx.translate(-tx, -ty);
+    const bubble = () => {
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 14);
+      ctx.moveTo(bx + 1, ay - 12); ctx.lineTo(tx, ty); ctx.lineTo(bx + 1, ay + 6);
+    };
+    ctx.save(); ctx.translate(3, 4); bubble(); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill(); ctx.restore();      // çizgi roman gölgesi
+    bubble(); ctx.fillStyle = '#f6f9ff'; ctx.fill('nonzero');
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + 1.6, ay - 10.5); ctx.lineTo(bx + 1.6, ay + 4.5); ctx.strokeStyle = '#f6f9ff'; ctx.lineWidth = 3; ctx.stroke();      // kuyruk ile balon birleşimi
+    // başlık
+    ctx.font = '700 ' + (20 * ts) + 'px ' + FONT; ctx.textAlign = 'left';
+    const tw = ctx.measureText(tp.t).width, tmax = bw - pad - 34;
+    if (tw > tmax) ctx.font = '700 ' + (20 * ts * tmax / tw) + 'px ' + FONT;
+    ctx.fillStyle = G.tipK === 'boss' ? '#c4202e' : '#d2541a'; ctx.fillText(tp.t, bx + pad, by + 27 * ts);
+    ctx.fillStyle = 'rgba(11,17,27,0.14)'; ctx.fillRect(bx + pad, by + 35 * ts, bw - pad * 2, 1.5);
+    // açıklama: 0.4 sn'de daktilo gibi açılır
+    const total = lines.reduce((n, l) => n + l.length, 0);
+    let left = T >= 0.4 ? total : Math.floor(total * T / 0.4);
+    ctx.font = bf; ctx.fillStyle = '#16263a';
+    for (let i = 0; i < lines.length && left > 0; i++) {
+      ctx.fillText(lines[i].slice(0, left), bx + pad, by + 46 * ts + 8 + i * lh);
+      left -= lines[i].length;
+    }
+    // köşe rozeti: ipucunun kendi simgesi
+    const ix = bx + bw - 12, iy = by + 10;
+    ctx.fillStyle = '#10233a'; ctx.beginPath(); ctx.arc(ix, iy, 18, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.clip(); tipIcon(tp, ix, iy, 0.55); ctx.restore();
+    ctx.restore();
     button(TIP_BTN, IS_TOUCH ? 'DEVAM ET' : 'DEVAM ET  ·  ENTER', null, true, true);
     ctx.restore();
   }

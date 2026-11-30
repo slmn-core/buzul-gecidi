@@ -28,14 +28,15 @@
 
   // Menü düğmeleri (mantıksal koordinat)
   const BTN = {
-    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 312, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
+    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 154, h: 40 }, titleWeekly: { x: 182, y: 370, w: 154, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
     overA: { x: 40, y: 398, w: 280, h: 38 }, overB: { x: 40, y: 446, w: 280, h: 38 }, overC: { x: 40, y: 494, w: 280, h: 36 }, pauseGo: { x: 40, y: 246, w: 280, h: 46 }, pauseMenu: { x: 40, y: 302, w: 280, h: 40 },
     mute: { x: W - 48, y: 10, w: 38, h: 38 }, store: { x: 10, y: 10, w: 112, h: 34 }, storeBack: { x: 110, y: 596, w: 140, h: 36 }, storeBuy: { x: 24, y: 596, w: 196, h: 36 }, storeBack2: { x: 230, y: 596, w: 106, h: 36 },
     sensMinus: { x: 76, y: 418, w: 46, h: 36 }, sensPlus: { x: 238, y: 418, w: 46, h: 36 }
   };
   const inBtn = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
   function menuAction(p) {
-    if (G.mode === 'title') return inBtn(p, BTN.titleNew) ? 'new' : (G.last > 0 && inBtn(p, BTN.titleCont)) ? 'cont-title' : inBtn(p, BTN.titleStore) ? 'store' : inBtn(p, BTN.titleHelp) ? 'help' : inBtn(p, BTN.titleMap) ? 'map' : inBtn(p, BTN.titleQuests) ? 'meta' : inBtn(p, BTN.gear) ? 'settings' : inBtn(p, BTN.titleDaily) ? 'daily' : inBtn(p, BTN.titleLb) ? 'lb' : inBtn(p, BTN.titleCodex) ? 'codex' : null;
+    if (G.mode === 'title') return inBtn(p, BTN.titleNew) ? 'new' : (G.last > 0 && inBtn(p, BTN.titleCont)) ? 'cont-title' : inBtn(p, BTN.titleStore) ? 'store' : inBtn(p, BTN.titleHelp) ? 'help' : inBtn(p, BTN.titleMap) ? 'map' : inBtn(p, BTN.titleQuests) ? 'meta' : inBtn(p, BTN.gear) ? 'settings' : inBtn(p, BTN.titleDaily) ? 'daily' : inBtn(p, BTN.titleWeekly) ? 'weekly' : inBtn(p, BTN.titleLb) ? 'lb' : inBtn(p, BTN.titleCodex) ? 'codex' : null;
+    if (G.weekly) return inBtn(p, BTN.overA) ? 'weekly' : inBtn(p, BTN.overB) ? 'menu' : null;      // haftalık bekçi sonucu: paylaşım yok
     if (inBtn(p, BTN.overShare)) return 'share';
     if (G.daily) return inBtn(p, BTN.overA) ? 'daily' : inBtn(p, BTN.overB) ? 'menu' : null;
     if (G.sec > 0 && !G.won) return inBtn(p, BTN.overA) ? 'cont' : inBtn(p, BTN.overB) ? 'new' : inBtn(p, BTN.overC) ? 'menu' : null;
@@ -65,42 +66,52 @@
   const SET_ROWS = [
     { k: 'music', label: 'MÜZİK', type: 'lvl' }, { k: 'sfx', label: 'EFEKTLER', type: 'lvl' },
     { k: 'vib', label: 'TİTREŞİM', type: 'tog', touch: true }, { k: 'shake', label: 'EKRAN SARSINTISI', type: 'tog' }, { k: 'side', label: 'DÜĞMELER', type: 'side', touch: true },
-    { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' }
+    { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' },
+    { k: 'cb', label: 'RENK KÖRÜ MODU', type: 'tog' }, { k: 'big', label: 'YAZI BOYUTU', type: 'size' }
   ];
   const setRows = () => SET_ROWS.filter((r) => !r.touch || IS_TOUCH);
-  const setRowY = (i) => 106 + i * 62;
+  // 9 satır (dokunmatik) 360×640'a sığsın: satır 42 px, aralık 48 px
+  const setRowY = (i) => 92 + i * 48;
+  const setGeo = (y) => ({ minus: { x: 128, y: y + 8, w: 32, h: 26 }, plus: { x: 288, y: y + 8, w: 32, h: 26 }, bar: { x: 168, y: y + 8, w: 112, h: 26 }, tog: { x: 214, y: y + 5, w: 106, h: 32 } });
   function drawSettings() {
     dim(0.86);
     text('AYARLAR', W / 2, 60, 28, '#ffffff', 'center', 700);
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
-      const r = rows[i], y = setRowY(i), v = G.set[r.k];
-      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y - 10, 312, 54, 12); ctx.fill();
+      const r = rows[i], y = setRowY(i), v = G.set[r.k], g = setGeo(y);
+      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y, 312, 42, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1; ctx.stroke();
-      text(r.label, 40, y + 10, 14, '#ffe9b8', 'left', 700);
       if (r.type === 'lvl') {
-        button({ x: 40, y: y + 18, w: 36, h: 26 }, '−', null, false, v > 0);
-        button({ x: 284, y: y + 18, w: 36, h: 26 }, '+', null, false, v < 1);
-        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(86, y + 28, 188, 6);
-        ctx.fillStyle = '#ffd95a'; ctx.fillRect(86, y + 28, 188 * v, 6);
-        text(Math.round(v * 100) + '%', 320, y + 10, 13, '#ffffff', 'right', 700);
-      } else if (r.type === 'tog') button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'AÇIK' : 'KAPALI', null, !!v, true);
-      else button({ x: 214, y: y + 8, w: 106, h: 32 }, v ? 'SAĞDA' : 'SOLDA', null, false, true);
+        text(r.label, 40, y + 19, 13.5, '#ffe9b8', 'left', 700);
+        text(Math.round(v * 100) + '%', 40, y + 34, 10.5, 'rgba(225,238,250,0.85)', 'left', 700);
+        button(g.minus, '−', null, false, v > 0);
+        button(g.plus, '+', null, false, v < 1);
+        ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(g.bar.x, y + 18, g.bar.w, 6);
+        ctx.fillStyle = '#ffd95a'; ctx.fillRect(g.bar.x, y + 18, g.bar.w * v, 6);
+      } else {
+        text(r.label, 40, y + 26, 13.5, '#ffe9b8', 'left', 700);
+        const lb = r.type === 'tog' ? (v ? 'AÇIK' : 'KAPALI') : r.type === 'size' ? (v ? 'BÜYÜK' : 'NORMAL') : (v ? 'SAĞDA' : 'SOLDA');
+        button(g.tog, lb, null, r.type === 'tog' && !!v, true);
+      }
+      if (r.k === 'cb' && v) {      // renk körü önizleme: desenli tehlike örneği
+        ctx.save(); ctx.beginPath(); ctx.rect(176, y + 9, 28, 24); ctx.clip(); ctx.fillStyle = 'rgba(255,196,40,0.35)'; ctx.fillRect(176, y + 9, 28, 24);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); for (let hx = 150; hx < 210; hx += 7) { ctx.moveTo(hx, y + 9); ctx.lineTo(hx + 24, y + 33); } ctx.stroke(); ctx.restore();
+      }
     }
-    if (window.__bgInstall) button({ x: 24, y: 552, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
+    if (window.__bgInstall) button({ x: 24, y: 548, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
     button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
   }
   function settingsTap(p) {
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
-      const r = rows[i], y = setRowY(i);
+      const r = rows[i], y = setRowY(i), g = setGeo(y);
       if (r.type === 'lvl') {
-        if (inBtn(p, { x: 40, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, { x: 284, y: y + 18, w: 36, h: 26 })) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, { x: 86, y: y + 18, w: 188, h: 26 })) { G.set[r.k] = Math.round(clamp((p.x - 86) / 188, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
-      } else if (inBtn(p, { x: 214, y: y + 8, w: 106, h: 32 })) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
+        if (inBtn(p, g.minus)) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
+        if (inBtn(p, g.plus)) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
+        if (inBtn(p, g.bar)) { G.set[r.k] = Math.round(clamp((p.x - g.bar.x) / g.bar.w, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
+      } else if (inBtn(p, g.tog)) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
     }
-    if (window.__bgInstall && inBtn(p, { x: 24, y: 552, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
+    if (window.__bgInstall && inBtn(p, { x: 24, y: 548, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
     if (inBtn(p, BTN.storeBack)) closePage();
   }
   function shareScore() {      // skor kartı üret ve paylaş (ya da indir)
@@ -127,15 +138,17 @@
   }
   // ---- Bulut: kayıt birleştirme, skor gönderme, liderlik sayfası
   const cloudOn = () => !!(window.CLOUD && CLOUD.enabled && CLOUD.enabled());
+  const pflySave = () => { const o = {}; for (const id in PFLY) o[id] = Math.floor(PFLY[id]); return o; };
   function saveObj() {
     let meta = null; try { meta = JSON.parse(store('bg_meta') || 'null'); } catch (_) { meta = null; }
-    return { coins: G.coins, hi: G.hi, best: G.best, fly: Math.floor(G.fly), bossCp: G.bossCp, sleds: G.ownS.slice(), avs: G.ownA.slice(), sled: G.sled, av: G.av, meta: meta, updatedAt: parseInt(store('bg_saved_at') || '0', 10) || 0 };
+    return { coins: G.coins, hi: G.hi, best: G.best, fly: Math.floor(G.fly), pfly: pflySave(), bossCp: G.bossCp, sleds: G.ownS.slice(), avs: G.ownA.slice(), sled: G.sled, av: G.av, meta: meta, updatedAt: parseInt(store('bg_saved_at') || '0', 10) || 0 };
   }
   function applySave(o) {
     if (!o) return;
     G.coins = o.coins | 0; G.hi = o.hi | 0; G.best = o.best | 0; G.fly = +o.fly || 0; G.bossCp = o.bossCp | 0;
     G.ownS = Array.isArray(o.sleds) && o.sleds.length ? o.sleds : [0]; G.ownA = Array.isArray(o.avs) && o.avs.length ? o.avs : [0];
     if (o.sled != null) G.sled = o.sled | 0; if (o.av != null) G.av = o.av | 0;
+    if (o.pfly && typeof o.pfly === 'object') { for (const id in o.pfly) PFLY[id] = Math.max(pilotSec(id), +o.pfly[id] || 0); store('bg_pfly', JSON.stringify(PFLY)); }      // pilot rütbe süreleri
     store('bg_coins', String(G.coins)); store('bg_hi', String(G.hi)); store('bg_stage', String(G.best)); store('bg_fly', String(Math.floor(G.fly))); store('bg_bosscp', String(G.bossCp));
     store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA)); store('bg_sled', String(G.sled)); store('bg_av', String(G.av));
     if (o.meta) { store('bg_meta', JSON.stringify(o.meta)); if (window.META) META.init(UI); }
@@ -316,7 +329,7 @@
   function toMenu() {      // oyun bittikten sonra ana menüye dön
     G.mode = 'title'; G.boss = null; G.help = false; clearUltis(); shells.length = 0; orbs.length = 0; shots.length = 0;
     mouse.down = false; unlockPointer(); A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0); A.play('hit');
-    if (G.sec > 0 && !G.endless && !G.daily) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
+    if (G.sec > 0 && !G.endless && !G.daily && !G.weekly) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
     giftCheck();
   }
   // Altın harcayıp k. etabın başından devam et (puan sıfırlanır)

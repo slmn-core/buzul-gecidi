@@ -162,12 +162,18 @@
   function drawUltis() {
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     for (let i = 0; i < lasers.length; i++) {
-      const L = lasers[i], e = L.e, x0 = e.x, y0 = e.scr - 4, x1 = x0 + Math.cos(L.ang) * L.len, y1 = y0 + Math.sin(L.ang) * L.len;
+      const L0 = lasers[i], L = G.set.cb && CB_RED[L0.col] ? Object.assign({}, L0, { col: cbRgb(L0.col) }) : L0;      // renk körü: kırmızı → turuncu-sarı
+      const e = L.e, x0 = e.x, y0 = e.scr - 4, x1 = x0 + Math.cos(L.ang) * L.len, y1 = y0 + Math.sin(L.ang) * L.len;
+      if (G.set.cb) {      // renk körü: ışın hattının iki yanında kesik beyaz çizgi (şekil ipucu)
+        const nx = -Math.sin(L.ang), ny = Math.cos(L.ang), off = (L.on ? L.w * 1.8 : 6) + 2;
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]); ctx.lineDashOffset = G.t * 40;
+        ctx.beginPath(); ctx.moveTo(x0 + nx * off, y0 + ny * off); ctx.lineTo(x1 + nx * off, y1 + ny * off); ctx.moveTo(x0 - nx * off, y0 - ny * off); ctx.lineTo(x1 - nx * off, y1 - ny * off); ctx.stroke(); ctx.restore();
+      }
       if (!L.on) {      // uyarı: ince kesik çizgi, gittikçe parlar
         const k = L.t / L.warn, locked = L.track && L.t >= L.warn - (L.lock || 0.3);
         if (locked) {      // kilitlendi: kırmızı, sabit, yanıp sönen çizgi + yazı
           const bl = Math.floor(G.t * 12) % 2 ? 1 : 0.55;
-          ctx.strokeStyle = 'rgba(255,70,70,' + (0.75 * bl) + ')'; ctx.lineWidth = 3; ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(' + cbRgb('255,70,70') + ',' + (0.75 * bl) + ')'; ctx.lineWidth = 3; ctx.setLineDash([]);
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
           ctx.globalCompositeOperation = 'source-over'; text('KİLİTLENDİ · KAÇ!', x0 + Math.cos(L.ang) * 90, y0 + Math.sin(L.ang) * 90, 12, '#ff6a6a', 'center', 700); ctx.globalCompositeOperation = 'lighter';
         }
@@ -178,6 +184,10 @@
           const a0 = Math.PI / 2 - L.wedge, a1 = Math.PI / 2 + L.wedge;
           ctx.fillStyle = 'rgba(' + L.col + ',' + (0.08 + 0.1 * k) + ')';
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a0) * L.len, y0 + Math.sin(a0) * L.len); ctx.lineTo(x0 + Math.cos(a1) * L.len, y0 + Math.sin(a1) * L.len); ctx.closePath(); ctx.fill();
+          if (G.set.cb) {      // renk körü: dilimin içi çapraz taralı
+            ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.22 * k) + ')'; ctx.lineWidth = 2;
+            ctx.beginPath(); for (let hx = x0 - L.len; hx < x0 + L.len; hx += 14) { ctx.moveTo(hx, y0); ctx.lineTo(hx + L.len, y0 + L.len); } ctx.stroke(); ctx.restore();
+          }
           ctx.strokeStyle = 'rgba(' + L.col + ',' + (0.4 + 0.4 * k) + ')'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 6]);
           ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a0) * L.len, y0 + Math.sin(a0) * L.len); ctx.moveTo(x0, y0); ctx.lineTo(x0 + Math.cos(a1) * L.len, y0 + Math.sin(a1) * L.len); ctx.stroke(); ctx.setLineDash([]);
           if (L.safe) {      // güvenli alanlar: senin hizanda dilimin dışı yeşil
@@ -231,6 +241,16 @@
         }
         ctx.stroke();
       }
+      if (G.set.cb) {      // renk körü: halkanın yaylarına kesik koyu-sarı desen (açıklıklar boş kalır)
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(40,24,0,' + (0.8 * a) + ')'; ctx.lineWidth = Math.max(1.5, n.th * 0.5); ctx.setLineDash([5, 7]);
+        ctx.beginPath();
+        for (let q = 0; q < n.gaps.length; q++) {
+          const a0 = n.gaps[q] + n.gw / 2, a1 = n.gaps[(q + 1) % n.gaps.length] - n.gw / 2 + (q + 1 >= n.gaps.length ? 6.283 : 0);
+          ctx.moveTo(n.x + Math.cos(a0) * n.r, y - Math.sin(a0) * n.r);
+          for (let s2 = 1; s2 <= 24; s2++) { const an = a0 + (a1 - a0) * s2 / 24; ctx.lineTo(n.x + Math.cos(an) * n.r, y - Math.sin(an) * n.r); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
     }
     for (let i = 0; i < walls.length; i++) {      // yılan gövdesi: geçit dışında halkalı kuyruk
       const w = walls[i], y = sy(w.wy), bob = Math.sin(G.t * 6) * 2;
@@ -270,6 +290,7 @@
     G.chapT = 0; G.chapN = Math.floor(G.sec / BOSS_EVERY) + 2;
     if (!G.cheated && G.sec + 1 > G.bossCp) { G.bossCp = G.sec + 1; store('bg_bosscp', String(G.bossCp)); }
     A.play('extraLife');
+    if (G.weekly) endWeekly(true);      // haftalık bekçi: indirildiği an süre durur
   }
 
   // Nükleer patlama: ekrandaki düşmanları, ışık çitlerini ve mermileri siler (girdap kalır, bekçi hasar alır)

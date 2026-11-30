@@ -14,11 +14,11 @@
   window.addEventListener('resize', resize);
 
   function text(s, x, y, size, color, align, weight) {
-    ctx.font = (weight || 700) + ' ' + size + 'px ' + FONT;
+    ctx.font = (weight || 700) + ' ' + (size * txtScale()) + 'px ' + FONT;      // YAZI BOYUTU: büyükte +%15
     ctx.textAlign = align || 'left';
     ctx.fillStyle = 'rgba(3,9,16,0.7)';
     ctx.fillText(s, x + 1, y + 1.5);
-    ctx.fillStyle = color;
+    ctx.fillStyle = cbHex(color);
     ctx.fillText(s, x, y);
   }
   let ROUND = 0;                 // > 0 iken poly() köşeleri bu kalınlıkta yuvarlatır
@@ -363,7 +363,7 @@
   }
 
   function drawNight() {
-    const n = G.night * (G.av === 3 ? 0.45 : 1);      // Vega: gece görüşü
+    const n = G.night * (G.av === 3 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
     // kızağın çevresi ve önü aydınlık, uzaklar karanlık
@@ -517,12 +517,17 @@
   function drawShells() {
     for (let i = 0; i < shells.length; i++) {
       const s = shells[i], p = 1 - s.t / s.T, ty = sy(s.wy);
-      const pulse = 0.5 + 0.5 * Math.sin(G.t * 16);
-      ctx.strokeStyle = 'rgba(255,90,70,' + (0.35 + 0.4 * p) + ')'; ctx.lineWidth = 2;      // hedef işareti
+      const pulse = 0.5 + 0.5 * Math.sin(G.t * 16), rc = cbRgb('255,90,70');
+      ctx.strokeStyle = 'rgba(' + rc + ',' + (0.35 + 0.4 * p) + ')'; ctx.lineWidth = 2;      // hedef işareti
       ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.stroke();
       ctx.beginPath(); ctx.arc(s.x, ty, 24 * (1 - p) + 3, 0, 6.3); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,90,70,' + (0.08 + 0.12 * p * pulse) + ')'; ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(' + rc + ',' + (0.08 + 0.12 * p * pulse) + ')'; ctx.beginPath(); ctx.arc(s.x, ty, 24, 0, 6.3); ctx.fill();
       ctx.beginPath(); ctx.moveTo(s.x - 8, ty); ctx.lineTo(s.x + 8, ty); ctx.moveTo(s.x, ty - 8); ctx.lineTo(s.x, ty + 8); ctx.stroke();
+      if (G.set.cb) {      // renk körü: kesik beyaz dış çember + çapraz çizgiler (şekil ipucu)
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * p) + ')'; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -G.t * 20;
+        ctx.beginPath(); ctx.arc(s.x, ty, 28, 0, 6.3); ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(s.x - 12, ty - 12); ctx.lineTo(s.x - 6, ty - 6); ctx.moveTo(s.x + 12, ty - 12); ctx.lineTo(s.x + 6, ty - 6); ctx.moveTo(s.x - 12, ty + 12); ctx.lineTo(s.x - 6, ty + 6); ctx.moveTo(s.x + 12, ty + 12); ctx.lineTo(s.x + 6, ty + 6); ctx.stroke();
+      }
       const bx = s.sx + (s.x - s.sx) * p, by = sy(s.swy + (s.wy - s.swy) * p) - Math.sin(p * Math.PI) * 90, r = 4 + Math.sin(p * Math.PI) * 3;
       ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(bx + 4, sy(s.swy + (s.wy - s.swy) * p), r * 0.8, 0, 6.3); ctx.fill();
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(bx, by, r * 3, '255,160,80', 0.6); ctx.restore();
@@ -545,8 +550,9 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       glow(o.x, y, 13, '255,90,170', 0.75);
       ctx.restore();
-      ctx.fillStyle = '#ff5fb8'; ctx.beginPath(); ctx.arc(o.x, y, 4.2, 0, 6.3); ctx.fill();
+      ctx.fillStyle = G.set.cb ? '#ffc428' : '#ff5fb8'; ctx.beginPath(); ctx.arc(o.x, y, 4.2, 0, 6.3); ctx.fill();
       ctx.fillStyle = '#fff0fa'; ctx.beginPath(); ctx.arc(o.x, y, 2, 0, 6.3); ctx.fill();
+      if (G.set.cb) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(o.x, y, 6.6, 0, 6.3); ctx.stroke(); }      // renk körü: beyaz halka
     }
   }
 
