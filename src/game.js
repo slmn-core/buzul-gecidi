@@ -336,6 +336,7 @@
       else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) shopPick(shopBest());
       e.preventDefault(); return;
     }
+    if (G.mode === 'store' && e.shiftKey && e.code === 'KeyU' && !e.repeat) { unlockAll(); e.preventDefault(); return; }
     if (G.mode === 'store') {
       const sk = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
         Enter: 'pick', Space: 'pick', KeyQ: 'tab0', KeyE: 'tab1', KeyR: 'tab2', Escape: 'back', Backspace: 'back', KeyT: 'back' }[e.code];
@@ -428,6 +429,7 @@
     if (G.mode === 'lb') { lbTap(p); return; }
     if (G.mode === 'codex') { if (G.cdSel != null || inBtn(p, BTN.storeBack)) { codexTap(p); return; } G.drag = { y: p.y, s: G.cdScroll || 0, moved: false, codex: true, p: p }; return; }
     if (G.mode === 'store') {
+      if (p.y < 48) { G.unlockTaps = (G.t - (G.unlockT || -9) < 1.5 ? (G.unlockTaps || 0) : 0) + 1; G.unlockT = G.t; if (G.unlockTaps >= 7) { G.unlockTaps = 0; unlockAll(); } return; }      // başlığa 7 kez hızlı dokun: test kilidi
       for (let q = 0; q < 2; q++) if (inBtn(p, STORE_TAB[q])) { storeTab(q); return; }
       let ci = -1;
       if (p.y > 110 && p.y < 516) for (let i = 0; i < storeList().length; i++) if (inBtn(p, storeCard(i))) ci = i;      // görünmeyen (kırpılmış) kartlar GERİ'yi yutmasın
@@ -950,6 +952,12 @@
   const stOwned = (it) => stOwnList().indexOf(it.id) >= 0;
   const stEquipped = () => { const L = storeList(), c = stCurId(); for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
   const stFocusBuy = () => { const it = storeList()[G.stCur]; return it && !stOwned(it) ? it : null; };      // odaktaki alınmamış ürün: satın al düğmesi görünür
+  function unlockAll() {      // test: tüm gemi ve pilotlar açılır
+    if (!window.COS) return;
+    G.ownS = COS.SLEDS.map((x) => x.id); G.ownA = COS.AVATARS.map((x) => x.id);
+    store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA));
+    G.toasts.push({ title: 'TEST · TÜM GEMİ VE PİLOTLAR AÇILDI', sub: '', reward: 0, t: 0 }); A.play('lapDone');
+  }
   function openStore() { if (G.stTab > 1) G.stTab = 0; G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
   function closeStore() { G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); A.play('hit'); } }
