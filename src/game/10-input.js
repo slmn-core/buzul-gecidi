@@ -154,7 +154,7 @@
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDayMode(); e.preventDefault(); return; }      // günün modu: etap ya da Buz Kalesi
-    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { startWeekly(); e.preventDefault(); return; }
+    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { openFort(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
     if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
@@ -255,7 +255,7 @@
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
       if (act === 'daily' && G.mode === 'title' && fortDay()) { openFort(); return; }      // bugünün modu Buz Kalesi
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
-      if (act === 'weekly') { if (isMouse) mouse.active = true; startWeekly(); if (!isMouse) tb.seen = true; return; }
+      if (act === 'weekly') { openFort(); return; }      // sağ şerit: Buz Kalesi
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
       let ok = true;
       if (act === 'new') startGame(0);

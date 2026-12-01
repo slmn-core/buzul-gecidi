@@ -100,11 +100,11 @@
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
     {      // günün modu ve haftalık bekçi: yan yana iki şerit
       drawDayStrip(BTN.titleDaily);      // günün modu: çift günler Buz Kalesi, tek günler günün etabı
-      const w = BTN.titleWeekly, wb = weekBest();
-      ctx.fillStyle = 'rgba(44,14,40,0.85)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,122,209,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      fitText('HAFTALIK BEKÇİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#ffd6f0', 700);
-      fitText(BOSS_NAMES[weekKind()] + (wb ? ' · ' + wkFmt(wb) : ''), w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#ff9fe0', 500);
+      const w = BTN.titleWeekly;      // sağ yarı: Buz Kalesi (her zaman açık)
+      ctx.fillStyle = 'rgba(8,30,48,0.9)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(127,214,240,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+      fitText('BUZ KALESİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#e6fbff', 700);
+      fitText(F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SAYILARI PATLAT', w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#9fe8ff', 500);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);

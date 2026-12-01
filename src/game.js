@@ -407,7 +407,7 @@
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDayMode(); e.preventDefault(); return; }      // günün modu: etap ya da Buz Kalesi
-    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { startWeekly(); e.preventDefault(); return; }
+    if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { openFort(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
     if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
@@ -508,7 +508,7 @@
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
       if (act === 'daily' && G.mode === 'title' && fortDay()) { openFort(); return; }      // bugünün modu Buz Kalesi
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
-      if (act === 'weekly') { if (isMouse) mouse.active = true; startWeekly(); if (!isMouse) tb.seen = true; return; }
+      if (act === 'weekly') { openFort(); return; }      // sağ şerit: Buz Kalesi
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
       let ok = true;
       if (act === 'new') startGame(0);
@@ -2257,7 +2257,7 @@
     const d = new Date(); d.setDate(d.getDate() + (off || 0));
     return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % 2 === 0;      // gün sayısı (1970'ten) çift/tek: yıl dönümünde de sırayla değişir
   }
-  const fortDay = () => fortDayAt(0);
+  const fortDay = () => false;      // Buz Kalesi artık her gün ayrı şeritte; günün modu her gün GÜNÜN ETABI
   function startDayMode() { if (fortDay()) openFort(); else startDaily(); }
 
   function ffmt(n) {
@@ -2779,17 +2779,17 @@
     ctx.fillStyle = fd ? 'rgba(8,30,48,0.9)' : 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
     ctx.strokeStyle = fd ? 'rgba(127,214,240,' + a + ')' : 'rgba(255,217,90,' + a + ')'; ctx.lineWidth = 1.4; ctx.stroke();
     {      // üst kenarda küçük etiket
-      ctx.font = '700 8.5px ' + FONT; const tw = ctx.measureText('GÜNÜN MODU').width + 12, tx = b.x + b.w / 2 - tw / 2;
+      ctx.font = '700 8.5px ' + FONT; const tw = ctx.measureText('GÜNLÜK').width + 12, tx = b.x + b.w / 2 - tw / 2;
       ctx.fillStyle = fd ? '#0d3550' : '#3a2c0a'; ctx.beginPath(); ctx.roundRect(tx, b.y - 6, tw, 12, 6); ctx.fill();
       ctx.strokeStyle = fd ? 'rgba(127,214,240,0.7)' : 'rgba(255,217,90,0.7)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.fillStyle = fd ? '#bfe9ff' : '#ffe9b8'; ctx.fillText('GÜNÜN MODU', b.x + b.w / 2, b.y + 3);
+      ctx.textAlign = 'center'; ctx.fillStyle = fd ? '#bfe9ff' : '#ffe9b8'; ctx.fillText('GÜNLÜK', b.x + b.w / 2, b.y + 3);
     }
     let x0 = b.x + b.w / 2, mw = b.w - 16;
     if (fd) { fortHexPath(b.x + 16, b.y + 21, 9); ctx.fillStyle = 'rgba(127,214,240,0.3)'; ctx.fill(); ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1.6; ctx.stroke(); x0 += 9; mw -= 20; }
     const name = fd ? 'BUZ KALESİ' : 'GÜNÜN ETABI', db = fd ? 0 : dailyBest();
     fitText(name + (IS_TOUCH ? '' : '  ·  D'), x0, b.y + 20, 13.5, mw, fd ? '#e6fbff' : '#ffe9b8', 700);
     const sub = fd ? (F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SINIRSIZ OYNA') + ' · YARIN: ' + (tf ? 'KALE' : 'ETAP')
-      : (db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP') + ' · YARIN: ' + (tf ? 'BUZ KALESİ' : 'ETAP');
+      : (db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HER GÜN YENİ');
     fitText(sub, x0, b.y + 34, 10, mw, fd ? '#9fe8ff' : '#ffd95a', 500);
   }
 
@@ -4590,11 +4590,11 @@
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
     {      // günün modu ve haftalık bekçi: yan yana iki şerit
       drawDayStrip(BTN.titleDaily);      // günün modu: çift günler Buz Kalesi, tek günler günün etabı
-      const w = BTN.titleWeekly, wb = weekBest();
-      ctx.fillStyle = 'rgba(44,14,40,0.85)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,122,209,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      fitText('HAFTALIK BEKÇİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#ffd6f0', 700);
-      fitText(BOSS_NAMES[weekKind()] + (wb ? ' · ' + wkFmt(wb) : ''), w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#ff9fe0', 500);
+      const w = BTN.titleWeekly;      // sağ yarı: Buz Kalesi (her zaman açık)
+      ctx.fillStyle = 'rgba(8,30,48,0.9)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(127,214,240,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+      fitText('BUZ KALESİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#e6fbff', 700);
+      fitText(F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SAYILARI PATLAT', w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#9fe8ff', 500);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
