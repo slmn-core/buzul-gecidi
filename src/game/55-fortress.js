@@ -10,12 +10,13 @@
     HP0: 5, HP_GROW: 1.18, BOSS_EVERY: 10, BOSS_HP: 8, MOD_P: 0.3, LIVES: 3,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
-  const FMOD_KEYS = ['dd', 'crit', 'pierce', 'multi', 'chain', 'freeze'];
-  const FMOD_DUR = { dd: 10, crit: 10, pierce: 10, multi: 10, chain: 10, freeze: 5 };
+  const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
+  const FMOD_DUR = { dd: 10, crit: 10, pierce: 10, multi: 10, chain: 10, freeze: 5, drone2: 12 };
   const FMOD_FALLBACK = { dd: ['ÇİFT HASAR', '10 sn ×2 hasar'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', '10 sn +2 namlu'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
-  const FMOD_COL = { dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
-  const fmodName = (k) => window.FORT && FORT.MOD && FORT.MOD[k] && FORT.MOD[k].name ? FORT.MOD[k].name : FMOD_FALLBACK[k][0];
+    multi: ['ÇOKLU NAMLU', '10 sn +2 namlu'], drone2: ['YARDIMCI DRONLAR', '12 sn +2 dron'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+  const FMOD_COL = { drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
+  const fmodName = (k) => FMOD_FALLBACK[k][0];
+  const fDrones = () => Math.min(5, F.sv.levels.drone + (F.mods.drone2 > 0 ? 2 : 0));      // kalıcı + geçici dron
   // Kalıcı geliştirmeler: c0 · cm^sv kristal
   const FUP = [
     { k: 'dmg', n: 'HASAR', d: 'her seviye ×1,25 hasar', c0: 20, cm: 1.5, max: 60 },
@@ -196,7 +197,7 @@
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
   }
-  const fDronePos = (i) => i === 0 ? [F.x - 36, FT.SHIP_Y + 6] : i === 1 ? [F.x + 36, FT.SHIP_Y + 6] : [F.x, FT.SHIP_Y + 30];
+  const fDronePos = (i) => [[F.x - 36, FT.SHIP_Y + 6], [F.x + 36, FT.SHIP_Y + 6], [F.x, FT.SHIP_Y + 30], [F.x - 62, FT.SHIP_Y + 18], [F.x + 62, FT.SHIP_Y + 18]][i] || [F.x, FT.SHIP_Y + 30];
   function fortPlay(dt) {
     const L = F.sv.levels;
     // hareket: klavye / kol hız verir, fare hedef verir, dokunmatik sürükleme doğrudan taşır
@@ -208,9 +209,9 @@
     const dmg = fDmgAt(L.dmg);
     F.fireCd -= dt;
     if (F.fireCd <= 0) { F.fireCd += 1 / fRateAt(L.rate); if (F.fireCd < 0) F.fireCd = 0; fortFire(F.x, FT.SHIP_Y - 18, dmg, false); }
-    if (L.drone > 0) {
+    if (fDrones() > 0) {
       F.droneCd -= dt;
-      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < L.drone; i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * 0.5, true); } }
+      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * 0.5, true); } }
     }
     // modüller
     for (const k in F.mods) { if ((F.mods[k] -= dt) <= 0) delete F.mods[k]; }
@@ -365,7 +366,7 @@
     if (b.boss) text('BEKÇİ', b.x, b.y - b.r * 0.42, 11, '#ffd95a', 'center', 700);
     text(ffmt(b.hp), b.x, b.y + 7, b.boss ? 24 : 18, '#ffffff', 'center', 700);
   }
-  const FMOD_PICK = { dd: 'pw', crit: 'x2', pierce: 'sk', multi: 'wing', chain: 'mag', freeze: 'tm' };      // ana oyundaki güçlendirme görselleri
+  const FMOD_PICK = { dd: 'x2', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc) {
     if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, G.t + x * 0.01, sc); return; }
     if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, G.t, sc); return; } catch (_) { /* yedek çizim */ } }
@@ -410,7 +411,7 @@
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
     if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
-    for (let i = 0; i < F.sv.levels.drone; i++) {      // dronlar
+    for (let i = 0; i < fDrones(); i++) {      // dronlar
       const p = fDronePos(i), bob = Math.sin(G.t * 4 + i * 2) * 2;
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p[0], p[1] + bob, 14, '125,255,176', 0.3); ctx.restore();
       ctx.fillStyle = '#1fae6a'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob, 6, 0, 6.3); ctx.fill();
