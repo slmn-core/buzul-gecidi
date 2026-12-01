@@ -5,18 +5,20 @@
   // Çizimler window.FORT'tan (src/fortress-art.js); yoksa sade altıgen + sayı çizilir.
   const FORT_MODES = { fortMenu: 1, fortShop: 1, fort: 1, fortPause: 1, fortOver: 1 };
   const FT = {
-    LANES: [60, 140, 220, 300], R: 38, BOSS_R: 52, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
-    ROWS: 4, MAX_BLOCKS: 16, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 140, MAX_COINS: 24,
-    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.3, BASE_HP: 115, HIT: 9, BOSS_HIT: 35,
+    LANES: [68, 124, 180, 236, 292], R: 26, BOSS_R: 36, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
+    ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
+    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.21, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FMOD_DUR = { dd: 10, crit: 10, pierce: 10, multi: 10, chain: 10, freeze: 5, drone2: 12 };
-  const FMOD_FALLBACK = { dd: ['ÇİFT HASAR', '10 sn ×2 hasar'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', '10 sn +2 namlu'], drone2: ['YARDIMCI DRONLAR', '12 sn +2 dron'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+  const FMOD_MAX = { dd: 3, multi: 2, drone2: 4 };      // kalıcı modül kademeleri (tur boyunca)
+  const FMOD_FALLBACK = { dd: ['ÇİFT HASAR', 'kalıcı ×2 hasar, her yeni ×2 +%50'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
+    multi: ['ÇOKLU NAMLU', 'kalıcı +2 namlu'], drone2: ['YARDIMCI DRONLAR', 'kalıcı +2 dron, sonra +1'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FMOD_FALLBACK[k][0];
-  const fDrones = () => Math.min(5, F.sv.levels.drone + (F.mods.drone2 > 0 ? 2 : 0));      // kalıcı + geçici dron
+  const fLv = (k) => F.mods[k] || 0;
+  const fDrones = () => Math.min(5, F.sv.levels.drone + (fLv('drone2') ? fLv('drone2') + 1 : 0));      // kalıcı + topladığın dron
+  const fModOpen = () => FMOD_KEYS.filter((k) => fLv(k) < FMOD_MAX[k] && !(k === 'drone2' && fDrones() >= 5));
   // Kalıcı geliştirmeler: c0 · cm^sv kristal
   const FUP = [
     { k: 'dmg', n: 'HASAR', d: 'her seviye ×1,25 hasar', c0: 20, cm: 1.5, max: 60 },
@@ -30,7 +32,7 @@
   const fCritAt = (l) => 0.05 + 0.02 * l;
   const fStartAt = (l) => 1 + 5 * l;
   const fCost = (u, l) => Math.ceil(u.c0 * Math.pow(u.cm, l));
-  const fBW = (b) => b.boss ? 320 : 80, fBH = (b) => b.boss ? 60 : 46;      // bloklar şerit genişliğinde: sıra boydan boya duvar
+  const fBW = (b) => b.boss ? 280 : 56, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
   const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1);
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
   const fSpeedAt = (w) => Math.min(110, 52 + 2 * w);      // hızlı akış
@@ -125,16 +127,16 @@
     const rid = F.rowId + 1;
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: FT.TOP_Y - 20, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: null, boss: true, wave: w, seed: F.id, row: ++F.rowId });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: FT.TOP_Y - 20, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: null, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = FT.TOP_Y - 20; F.gap = FT.ROW_GAP + 50;
     } else {
-      const lanes = [0, 1, 2, 3];
-      for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
-      const n = 4;      // tam duvar: dört şerit de dolu
+      const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
+      for (let i = NL - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
+      const n = NL;      // tam duvar: tüm şeritler dolu
       for (let q = 0; q < n; q++) {
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.7, 1.3)));
-        const mod = Math.random() < FT.MOD_P ? FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)] : null;
-        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: FT.TOP_Y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid });
+        const open = fModOpen(), mod = open.length && Math.random() < FT.MOD_P ? open[Math.floor(Math.random() * open.length)] : null;
+        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: FT.TOP_Y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(56, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = FT.TOP_Y; F.gap = FT.ROW_GAP; F.rowId = rid;
     }
@@ -153,12 +155,14 @@
   function fortDamage(b, d, crit, chain) {
     if (b.h <= 0) return;
     b.h -= d; b.hp = Math.max(0, Math.ceil(b.h)); b.flash = 1;
+    const st = Math.floor((1 - Math.max(0, b.h) / b.maxHp) * 4); if (st > b.cs && b.h > 0) { b.cs = st; fortCrackBurst(b); }
     fortNum(b.x + rand(-b.r * 0.4, b.r * 0.4), b.y - b.r * 0.2, d, crit, chain);
     if (b.h <= 0) fortBreak(b);
   }
-  function fortHit(b, base) {
+  function fortHit(b, base, sx) {
     const m = F.mods;
-    let d = base * (m.dd > 0 ? 2 : 1);
+    let d = base * (m.dd > 0 ? 1.5 + 0.5 * m.dd : 1);
+    if (sx != null) fortChips(b, sx);
     const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
     if (crit) d *= m.crit > 0 ? 5 : 3;
     fortDamage(b, d, crit, false);
@@ -168,11 +172,66 @@
     }
     if ((F.hitSnd -= 1) <= 0) { F.hitSnd = 5; A.play('hit'); }
   }
+  // ---- çatlak ağı: her blok için bir kez üretilir, hasar arttıkça açılır
+  function fortCracks(w, h, seed, boss) {
+    let sd = (seed * 9301 + 49297) % 233280; const rn = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+    const cx = (rn() - 0.5) * w * 0.35, cy = (rn() - 0.5) * h * 0.3, rays = [], n = boss ? 9 : 6, a0 = rn() * 6.28;
+    for (let i = 0; i < n; i++) {
+      const pts = [[cx, cy]]; let a = a0 + i * 6.283 / n + (rn() - 0.5) * 0.5, x = cx, y = cy;
+      const step = boss ? 11 : 6.5, len = 4 + Math.floor(rn() * 4) + (boss ? 6 : 0);
+      for (let k = 0; k < len; k++) { a += (rn() - 0.5) * 0.7; x += Math.cos(a) * step; y += Math.sin(a) * step * 0.75; pts.push([x, y]); if (Math.abs(x) > w / 2 + 4 || Math.abs(y) > h / 2 + 4) break; }
+      rays.push({ p: pts, t: 0.08 + (i / n) * 0.5 + rn() * 0.08, w: 1.5 });
+      if (pts.length > 3 && rn() < 0.8) {      // yan dal
+        const j = 1 + Math.floor(rn() * (pts.length - 2)), q = [pts[j].slice()]; let bx = pts[j][0], by = pts[j][1], ba = a + (rn() < 0.5 ? 1 : -1) * (0.7 + rn() * 0.6);
+        for (let k = 0; k < 3; k++) { ba += (rn() - 0.5) * 0.6; bx += Math.cos(ba) * step * 0.8; by += Math.sin(ba) * step * 0.6; q.push([bx, by]); }
+        rays.push({ p: q, t: 0.45 + rn() * 0.35, w: 1 });
+      }
+    }
+    const web = [];      // örümcek ağı halkaları: ışınları birleştirir
+    for (let ring = 1; ring <= 2; ring++) for (let i = 0; i < n; i++) {
+      const A = rays.filter((r) => r.w > 1.2)[i], B = rays.filter((r) => r.w > 1.2)[(i + 1) % n];
+      if (A && B && A.p[ring * 2] && B.p[ring * 2] && rn() < 0.85) web.push({ a: A.p[ring * 2], b: B.p[ring * 2], t: ring === 1 ? 0.55 : 0.78 });
+    }
+    return { cx: cx, cy: cy, rays: rays, web: web };
+  }
+  const ICE_TOP = '#d8f1ff', ICE_MID = '#9fd6f7', ICE_LOW = '#6fb6e6';
+  function fortChips(b, sx) {      // her vuruşta alt kenardan buz kırıntısı + kıvılcım
+    if (F.parts.length > FT.MAX_PARTS - 30) return;
+    const y = b.y + fBH(b) / 2 - 2;
+    for (let i = 0; i < 2; i++) F.parts.push({ k: 'chip', x: sx + rand(-4, 4), y: y, vx: rand(-90, 90), vy: rand(20, 120), tl: rand(0.25, 0.45), max: 0.45, life: 1, r: rand(1.4, 2.6), rot: rand(0, 6.3), vr: rand(-14, 14), c: Math.random() < 0.5 ? '#ffffff' : ICE_MID });
+    F.parts.push({ k: 'spark', x: sx, y: y, vx: 0, vy: 0, tl: 0.12, max: 0.12, life: 1, r: 7, g: 0 });
+  }
+  function fortCrackBurst(b) {      // çatlak büyüdükçe bloktan parça kopar
+    const w = fBW(b), h = fBH(b), n = b.boss ? 8 : 4;
+    for (let i = 0; i < n && F.parts.length < FT.MAX_PARTS; i++) {
+      const x = b.x + b.cr.cx + rand(-w * 0.25, w * 0.25), y = b.y + b.cr.cy + rand(-h * 0.2, h * 0.3), s = rand(2.5, 4.5);
+      F.parts.push({ k: 'shard', x: x, y: y, vx: rand(-70, 70), vy: rand(-40, 80), tl: rand(0.45, 0.7), max: 0.7, life: 1, rot: rand(0, 6.3), vr: rand(-10, 10), pts: [[-s, -s * 0.6], [s * 0.9, -s * 0.4], [s * 0.3, s * 0.8], [-s * 0.7, s * 0.5]], c: Math.random() < 0.5 ? ICE_TOP : ICE_MID });
+    }
+    F.parts.push({ k: 'mist', x: b.x + b.cr.cx, y: b.y + b.cr.cy, vx: 0, vy: 10, tl: 0.5, max: 0.5, life: 1, r: b.boss ? 30 : 16, g: 0 });
+    A.play('shatter');
+  }
+  function fortShatter(b) {      // blok gerçek parçalara bölünür: döner, düşer; halka + buz sisi
+    const w = fBW(b), h = fBH(b), cols = b.boss ? 7 : 3, rows = 2, gx = [], gy = [];
+    for (let i = 0; i <= cols; i++) { gx.push([]); for (let j = 0; j <= rows; j++) { const ex = i === 0 || i === cols, ey = j === 0 || j === rows; gx[i].push(-w / 2 + w * i / cols + (ex ? 0 : rand(-w / cols * 0.3, w / cols * 0.3))); if (i === 0) gy.push(-h / 2 + h * j / rows); } }
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const yj = (q) => gy[q] + (q === 0 || q === rows ? 0 : rand(-h * 0.12, h * 0.12));
+      const y0 = yj(j), y1 = yj(j + 1);
+      const quad = [[gx[i][j], y0], [gx[i + 1][j], y0], [gx[i + 1][j + 1], y1], [gx[i][j + 1], y1]];
+      const tri = Math.random() < 0.5 ? [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] : [[quad[0], quad[1], quad[3]], [quad[1], quad[2], quad[3]]];
+      for (let t = 0; t < 2; t++) {
+        const P = tri[t], mx = (P[0][0] + P[1][0] + P[2][0]) / 3, my = (P[0][1] + P[1][1] + P[2][1]) / 3, d = Math.hypot(mx, my) || 1, sp = rand(70, b.boss ? 230 : 160);
+        F.parts.push({ k: 'shard', x: b.x + mx, y: b.y + my, vx: mx / d * sp + rand(-20, 20), vy: my / d * sp * 0.6 - rand(40, 120), tl: rand(0.6, 1), max: 1, life: 1, rot: 0, vr: rand(-7, 7), pts: P.map((q) => [q[0] - mx, q[1] - my]), c: my < 0 ? ICE_TOP : ICE_MID, edge: true });
+      }
+    }
+    for (let i = 0; i < (b.boss ? 18 : 8); i++) F.parts.push({ k: 'chip', x: b.x + rand(-w / 2, w / 2), y: b.y + rand(-h / 2, h / 2), vx: rand(-150, 150), vy: rand(-160, 40), tl: rand(0.35, 0.7), max: 0.7, life: 1, r: rand(1.2, 2.6), rot: 0, vr: rand(-14, 14), c: '#ffffff' });
+    F.parts.push({ k: 'ring', x: b.x, y: b.y, vx: 0, vy: 0, tl: 0.35, max: 0.35, life: 1, r: b.boss ? 150 : 44, g: 0 });
+    for (let i = 0; i < (b.boss ? 5 : 2); i++) F.parts.push({ k: 'mist', x: b.x + rand(-w * 0.35, w * 0.35), y: b.y + rand(-4, 4), vx: rand(-20, 20), vy: rand(-10, 20), tl: rand(0.6, 0.9), max: 0.9, life: 1, r: b.boss ? 40 : 22, g: 0 });
+    if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
+  }
   function fortBreak(b) {
     const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
-    const n = b.boss ? 26 : 10, cols = ['#e6fbff', '#9fe0ff', '#bfe9ff', '#ffffff'];
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = rand(60, b.boss ? 260 : 170); fortPart(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 40, rand(0.45, 0.9), rand(3, b.boss ? 9 : 6), cols[i % 4], b.tier); }
+    fortShatter(b);
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
@@ -186,17 +245,20 @@
     if (F.hp <= 0) fortEnd();
   }
   function fortActivate(k) {
-    F.mods[k] = FMOD_DUR[k]; A.play('powerUp');
-    const o = { x: clamp(F.x, 70, W - 70), y: FT.SHIP_Y - 50, t: 0, s: fmodName(k), mod: k };
+    const full = fLv(k) >= FMOD_MAX[k];
+    if (!full) F.mods[k] = fLv(k) + 1;
+    A.play('powerUp');
+    const o = { x: clamp(F.x, 70, W - 70), y: FT.SHIP_Y - 50, t: 0, s: full ? fmodName(k) + ' · MAKS' : fmodName(k) + (F.mods[k] > 1 ? ' ' + F.mods[k] : ''), mod: k };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
   }
 
   // ---- güncelleme
   function fortFire(x, y, dmg, drone) {
-    const multi = F.mods.multi > 0 && !drone, pierce = F.mods.pierce > 0 ? 1 : 0;
+    const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
     const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? (x < F.x ? -90 : 90) : vx, vy: drone ? -260 : -FT.SHOT_V, dmg: dmg, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
+    if (multi > 1) { add(-16, -150); add(16, 150); }
   }
   const fDronePos = (i) => [[F.x - 36, FT.SHIP_Y + 6], [F.x + 36, FT.SHIP_Y + 6], [F.x, FT.SHIP_Y + 30], [F.x - 62, FT.SHIP_Y + 18], [F.x + 62, FT.SHIP_Y + 18]][i] || [F.x, FT.SHIP_Y + 30];
   function fortPlay(dt) {
@@ -215,7 +277,6 @@
       if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * 0.5, true); } }
     }
     // modüller
-    for (const k in F.mods) { if ((F.mods[k] -= dt) <= 0) delete F.mods[k]; }
     // bloklar iner (dondurma: durur)
     const v = F.mods.freeze > 0 ? 0 : fSpeedAt(F.curWave);
     for (let i = 0; i < F.blocks.length; i++) {
@@ -243,7 +304,7 @@
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            fortHit(b, s.dmg);
+            fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
             break;
@@ -255,7 +316,7 @@
     // kırılan blokları at
     for (let i = F.blocks.length - 1; i >= 0; i--) if (F.blocks[i].h <= 0) { F.blocks[i] = F.blocks[F.blocks.length - 1]; F.blocks.pop(); }
     // yeni sıra: önceki sıra yeterince indiyse (ya da ekran boşsa) ve ekranda en çok 16 blok kalacaksa
-    if ((F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - 4) fortRow();
+    if ((F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - FT.LANES.length) fortRow();
     // modül düşüşleri: önce süzülür, sonra gemiye uçar
     for (let i = F.drops.length - 1; i >= 0; i--) {
       const d = F.drops[i]; d.t += dt;
@@ -276,7 +337,7 @@
     for (let i = F.parts.length - 1; i >= 0; i--) {
       const p = F.parts[i]; p.tl -= dt;
       if (p.tl <= 0) { F.parts[i] = F.parts[F.parts.length - 1]; F.parts.pop(); continue; }
-      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; p.rot += p.vr * dt; p.life = p.tl / p.max;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.g == null ? 300 : p.g) * dt; if (p.vr) p.rot += p.vr * dt; p.life = p.tl / p.max;
     }
     for (let i = F.nums.length - 1; i >= 0; i--) { const n = F.nums[i]; if ((n.t += dt) > (n.mod ? 1.3 : 0.75)) { F.nums[i] = F.nums[F.nums.length - 1]; F.nums.pop(); } }
     for (let i = F.flyers.length - 1; i >= 0; i--) {
@@ -341,37 +402,59 @@
   // ---- çizim
   function fortHexPath(x, y, r) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
   const FTIER = ['#7fd6f0', '#5ab8e8', '#4a8fe0', '#6a6ae8', '#9a5ae0', '#d05ab8', '#e8607a', '#f08a4a', '#f0c040', '#ffffff'];
-  function fortDrawBlock(b) {      // oyundaki buz bariyerinin büyük hali: dikdörtgen buz kalıbı
-    const w = fBW(b) - 2, h = fBH(b), x = b.x - w / 2, y = b.y - h / 2, f = clamp(b.hp / b.maxHp, 0, 1);
-    const TC = [['#bfe6ff', '#8fcdf5'], ['#a8ecf5', '#6fd0e0'], ['#9fd0ff', '#5fa8f0'], ['#b8b0ff', '#8a80f0'], ['#d8a8ff', '#a870e8'], ['#ffb0e0', '#e070c0'], ['#ffb8b0', '#f07a70'], ['#ffd0a0', '#f0a050'], ['#ffe9a0', '#f0c840'], ['#ffffff', '#d8e8f8']][b.tier % 10];
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 4, y + 6, w, h);
-    const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, b.flash > 0 ? '#ffffff' : TC[0]); g.addColorStop(1, b.flash > 0 ? '#e8f6ff' : TC[1]);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill();
-    ctx.strokeStyle = 'rgba(40,90,140,0.9)'; ctx.lineWidth = b.boss ? 2.6 : 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';      // üst parlama
-    ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w * 0.55, y + 4); ctx.lineTo(x + w * 0.25, y + h * 0.45); ctx.lineTo(x + 4, y + h * 0.5); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(70,140,190,0.8)'; ctx.lineWidth = 1.4;      // kalıcı buz damarı
-    ctx.beginPath(); ctx.moveTo(x + w * 0.62, y); ctx.lineTo(x + w * 0.54, y + h * 0.4); ctx.lineTo(x + w * 0.7, y + h * 0.6); ctx.lineTo(x + w * 0.62, y + h); ctx.stroke();
-    if (f < 0.75) {      // hasar çatlakları
-      ctx.strokeStyle = 'rgba(30,60,100,0.85)'; ctx.lineWidth = 1.6; ctx.beginPath();
-      const sd = (b.seed || 1) % 7;
-      ctx.moveTo(x + w * 0.2, y + h * (0.2 + sd * 0.05)); ctx.lineTo(x + w * 0.35, y + h * 0.55); ctx.lineTo(x + w * 0.28, y + h * 0.9);
-      if (f < 0.5) { ctx.moveTo(x + w * 0.35, y + h * 0.55); ctx.lineTo(x + w * 0.55, y + h * 0.65); ctx.lineTo(x + w * 0.85, y + h * 0.35); }
-      if (f < 0.25) { ctx.moveTo(x + w * 0.85, y + h * 0.35); ctx.lineTo(x + w * 0.95, y + h * 0.85); ctx.moveTo(x + w * 0.55, y + h * 0.65); ctx.lineTo(x + w * 0.5, y + 2); }
-      ctx.stroke();
+  function fortDrawBlock(b) {      // klasik oyundaki buz kalıbı (18×14) birebir, büyütülmüş
+    const w = fBW(b), h = fBH(b), sx = w / 18, sy = h / 14, f = clamp(b.hp / b.maxHp, 0, 1), dmg = 1 - f, fl = b.flash > 0;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(sx, sy);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(-8, -4, 18, 13);
+    ctx.fillStyle = fl ? '#ffffff' : (f > 0.5 ? '#8fcdf5' : '#bfe6ff');
+    ctx.beginPath(); ctx.roundRect(-9, -7, 18, 14, 3); ctx.fill();
+    ctx.fillStyle = '#f2fbff'; poly([-8, -6, 3, -6, -3, 1, -8, 2]);
+    ctx.strokeStyle = 'rgba(70,140,190,0.8)'; ctx.lineWidth = 1 / Math.min(sx, sy) * 1.6;
+    ctx.beginPath(); ctx.moveTo(2, -7); ctx.lineTo(-1, -1); ctx.lineTo(4, 2); ctx.lineTo(2, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,90,140,0.55)'; ctx.lineWidth = 1 / Math.min(sx, sy) * 1.4; ctx.beginPath(); ctx.roundRect(-9, -7, 18, 14, 3); ctx.stroke();      // bitişik bloklar arası derz
+    ctx.restore();
+    if (dmg > 0.05 && b.cr) {      // çatlak ağı: ışınlar hasarla uzar, sonra örümcek ağı halkaları
+      const C = b.cr;
+      ctx.save(); ctx.beginPath(); ctx.roundRect(b.x - w / 2 + 1, b.y - h / 2 + 1, w - 2, h - 2, 4); ctx.clip(); ctx.translate(b.x, b.y);
+      const fg = ctx.createRadialGradient(C.cx, C.cy, 0, C.cx, C.cy, w * 0.45);      // darbe noktasında buz beyazlaşır
+      fg.addColorStop(0, 'rgba(255,255,255,' + (0.5 * dmg).toFixed(2) + ')'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = fg; ctx.fillRect(-w / 2, -h / 2, w, h);
+      const seg = (pts, k) => { const n = pts.length - 1, L = k * n; ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i <= n; i++) { if (i <= L) ctx.lineTo(pts[i][0], pts[i][1]); else { const u = L - (i - 1); if (u > 0) ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u); break; } } };
+      for (let pass = 0; pass < 2; pass++) {      // önce açık kenar (derinlik), sonra koyu çatlak
+        ctx.strokeStyle = pass ? 'rgba(18,52,92,0.9)' : 'rgba(255,255,255,0.75)'; ctx.lineJoin = 'round';
+        if (!pass) ctx.translate(0.9, 0.9);
+        for (let i = 0; i < C.rays.length; i++) { const r = C.rays[i], k = clamp((dmg - r.t) / 0.28, 0, 1); if (k <= 0) continue; ctx.lineWidth = r.w * (pass ? 1 : 0.8) * (b.boss ? 1.3 : 1); ctx.beginPath(); seg(r.p, k); ctx.stroke(); }
+        for (let i = 0; i < C.web.length; i++) { const wb = C.web[i]; if (dmg < wb.t) continue; ctx.lineWidth = pass ? 1 : 0.7; ctx.beginPath(); ctx.moveTo(wb.a[0], wb.a[1]); ctx.lineTo(wb.b[0], wb.b[1]); ctx.stroke(); }
+        if (!pass) ctx.translate(-0.9, -0.9);
+      }
+      if (dmg > 0.35) { ctx.fillStyle = 'rgba(18,52,92,0.85)'; ctx.beginPath(); ctx.arc(C.cx, C.cy, 1.5 + dmg * 2.2, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(C.cx - 0.6, C.cy - 0.6, 0.6 + dmg, 0, 6.3); ctx.fill(); }
+      ctx.restore();
     }
-    if (b.boss) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 9); ctx.stroke(); text('BEKÇİ', b.x, y - 6, 11, '#ffd95a', 'center', 700); }
-    if (b.mod) { ctx.save(); ctx.globalAlpha = 0.85; fortDrawModule(b.mod, x + w - 12, y + 12, 0.6); ctx.restore(); }      // içindeki donmuş modül
-    const num = ffmt(b.hp); let fs = b.boss ? 24 : 19; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 10) fs *= (w - 10) / tw;
-    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
-    return;
-    const c = FTIER[b.tier % FTIER.length];
-    fortHexPath(b.x, b.y, b.r); ctx.fillStyle = 'rgba(10,30,50,0.85)'; ctx.fill();
-    ctx.lineWidth = b.boss ? 4 : 3; ctx.strokeStyle = b.flash > 0 ? '#ffffff' : c; ctx.stroke();
-    fortHexPath(b.x, b.y, b.r * 0.78); ctx.fillStyle = c; ctx.globalAlpha = 0.22 + (b.flash > 0 ? 0.4 : 0); ctx.fill(); ctx.globalAlpha = 1;
-    if (b.mod) { ctx.fillStyle = FMOD_COL[b.mod]; ctx.beginPath(); ctx.arc(b.x, b.y - b.r * 0.55, 5, 0, 6.3); ctx.fill(); }
-    if (b.boss) text('BEKÇİ', b.x, b.y - b.r * 0.42, 11, '#ffd95a', 'center', 700);
-    text(ffmt(b.hp), b.x, b.y + 7, b.boss ? 24 : 18, '#ffffff', 'center', 700);
+    if (b.boss) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(b.x - w / 2 - 3, b.y - h / 2 - 3, w + 6, h + 6, 7); ctx.stroke(); text('BEKÇİ', b.x, b.y - h / 2 - 7, 11, '#ffd95a', 'center', 700); }
+    if (b.mod) { ctx.save(); ctx.globalAlpha = 0.9; fortDrawModule(b.mod, b.x + w / 2 - 9, b.y - h / 2 + 9, 0.45); ctx.restore(); }      // içindeki donmuş modül
+    const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
+  }
+  function fortDrawPart(p) {
+    const a = clamp(p.life, 0, 1);
+    if (p.k === 'shard') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, a * 1.6);
+      ctx.beginPath(); for (let i = 0; i < p.pts.length; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]); ctx.closePath();
+      ctx.fillStyle = p.c; ctx.fill(); ctx.strokeStyle = 'rgba(40,90,140,0.85)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.pts[0][0], p.pts[0][1]); ctx.lineTo(p.pts[1][0], p.pts[1][1]); ctx.stroke();      // kesik kenar parlaması
+      ctx.restore();
+    } else if (p.k === 'chip') {
+      ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2); ctx.restore(); ctx.globalAlpha = 1;
+    } else if (p.k === 'spark') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p.x, p.y, p.r * (1.4 - a * 0.4), '220,245,255', a); ctx.restore();
+    } else if (p.k === 'ring') {
+      const k = 1 - a; ctx.strokeStyle = 'rgba(230,248,255,' + (a * 0.8).toFixed(2) + ')'; ctx.lineWidth = 3 * a + 0.5;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * (0.3 + k * 0.9), p.r * (0.3 + k * 0.9) * 0.45, 0, 0, 6.3); ctx.stroke();
+    } else if (p.k === 'mist') {
+      const k = 1 - a, rr = p.r * (0.6 + k * 0.9), g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+      g.addColorStop(0, 'rgba(225,245,255,' + (a * 0.45).toFixed(2) + ')'); g.addColorStop(1, 'rgba(225,245,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.3); ctx.fill();
+    }
   }
   const FMOD_PICK = { dd: 'x2', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc) {
@@ -395,7 +478,7 @@
     ctx.fillStyle = 'rgba(155,214,238,0.10)';      // akan su çizgileri
     for (let i = 0; i < 18; i++) { const x = 30 + hash(i * 3.7) * 300, y = ((hash(i * 1.9) * 700 + F.bg * (40 + hash(i) * 40)) % 700) - 30; ctx.fillRect(x, y, 1.5, 18 + hash(i * 5.1) * 26); }
     ctx.strokeStyle = 'rgba(190,230,255,0.06)'; ctx.lineWidth = 1;      // şerit çizgileri
-    for (let i = 1; i < 4; i++) { const x = (FT.LANES[i - 1] + FT.LANES[i]) / 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FT.LINE_Y); ctx.stroke(); }
+    for (let i = 0; i <= FT.LANES.length; i++) { const x = FT.LANES[0] - 28 + i * 56; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FT.LINE_Y); ctx.stroke(); }
     for (let s = 0; s < 2; s++) {      // düz buz kıyıları
       const x0 = s ? W - 22 : 0, edge = s ? W - 22 : 22;
       const bg = ctx.createLinearGradient(s ? W : 0, 0, edge, 0); bg.addColorStop(0, '#eef4fa'); bg.addColorStop(1, '#bfe9f7');
@@ -404,7 +487,7 @@
       for (let y = -40; y < H + 40; y += 40) { const yy = y + ((F.bg * 20) % 40); ctx.beginPath(); ctx.moveTo(edge, yy); ctx.lineTo(edge + (s ? -7 : 7), yy + 14); ctx.lineTo(edge, yy + 28); ctx.closePath(); ctx.fill(); }
     }
     // tehlike çizgisi: blok yaklaştıkça kızarır
-    let near = 0; for (let i = 0; i < F.blocks.length; i++) near = Math.max(near, clamp(1 - (FT.LINE_Y - (F.blocks[i].y + F.blocks[i].r)) / 120, 0, 1));
+    let near = 0; for (let i = 0; i < F.blocks.length; i++) near = Math.max(near, clamp(1 - (FT.LINE_Y - (F.blocks[i].y + fBH(F.blocks[i]) / 2)) / 120, 0, 1));
     ctx.save(); ctx.setLineDash([8, 7]); ctx.lineDashOffset = -F.bg * 20;
     ctx.strokeStyle = 'rgba(' + cbRgb('255,90,90') + ',' + (0.25 + 0.6 * near * (0.6 + 0.4 * Math.sin(G.t * 10))) + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(22, FT.LINE_Y); ctx.lineTo(W - 22, FT.LINE_Y); ctx.stroke(); ctx.restore();
@@ -432,28 +515,28 @@
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    {      // üs canı çubuğu
-      const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
-      const bw = 128, bh = 12, bx = W / 2 - bw / 2 + 14, by = 22, fr = F.hp / FT.BASE_HP, sf = F.hpShow / FT.BASE_HP;
-      F.hpShow += (F.hp - F.hpShow) * Math.min(1, 0.06);
-      text('ÜS', bx - 8, by + 10.5, 11, '#ffe9b8', 'right', 800);
-      ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(bx, by, bw, bh, 6); ctx.fill();
-      ctx.fillStyle = 'rgba(255,240,220,0.55)'; rr(bx, by, bw * sf, bh, 6); ctx.fill();      // geride kalan hasar izi
-      const col = fr > 0.5 ? '#5ee08a' : fr > 0.25 ? '#ffc04d' : '#ff5a4d';
-      if (fr > 0) { ctx.fillStyle = col; rr(bx, by, Math.max(bh, bw * fr), bh, 6); ctx.fill(); }
-      if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 8); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(255,233,184,0.7)'; ctx.lineWidth = 1.3; rr(bx, by, bw, bh, 6); ctx.stroke();
-      text(Math.ceil(F.hp) + ' / ' + FT.BASE_HP, bx + bw / 2, by + 10, 10, '#0a1a24', 'center', 800);
-    }
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
-    let mx = 14;      // etkin modüller: simge + kalan süre halkası
+    let mx = 14;      // kalıcı modüller: simge + kademe
     for (let q = 0; q < FMOD_KEYS.length; q++) {
-      const k = FMOD_KEYS[q], tl = F.mods[k]; if (!(tl > 0)) continue;
+      const k = FMOD_KEYS[q], lv = fLv(k); if (!lv) continue;
       const cx = mx + 13, cy = 82;
       fortDrawModule(k, cx, cy, 0.75);
-      ctx.strokeStyle = FMOD_COL[k]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, 15, -Math.PI / 2, -Math.PI / 2 + 6.283 * tl / FMOD_DUR[k]); ctx.stroke();
-      text(String(Math.ceil(tl)), cx, cy + 27, 10, '#ffffff', 'center', 700);
+      text(lv >= FMOD_MAX[k] ? 'MAKS' : '×' + lv, cx, cy + 25, 10, lv >= FMOD_MAX[k] ? '#ffd95a' : '#ffffff', 'center', 700);
       mx += 34;
+    }
+    {      // üs canı çubuğu: geminin altındaki boşlukta
+      const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+      const bw = 220, bh = 10, bx = W / 2 - bw / 2 + 10, by = 617, fr = F.hp / FT.BASE_HP, sf = F.hpShow / FT.BASE_HP;
+      F.hpShow += (F.hp - F.hpShow) * 0.06;
+      ctx.fillStyle = 'rgba(3,9,16,0.55)'; rr(bx - 34, by - 5, bw + 72, bh + 10, 10); ctx.fill();
+      text('ÜS', bx - 8, by + 9, 11, '#ffe9b8', 'right', 800);
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(bx, by, bw, bh, 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,220,0.55)'; rr(bx, by, bw * sf, bh, 5); ctx.fill();      // geride kalan hasar izi
+      const col = fr > 0.5 ? '#5ee08a' : fr > 0.25 ? '#ffc04d' : '#ff5a4d';
+      if (fr > 0) { ctx.fillStyle = col; rr(bx, by, Math.max(bh, bw * fr), bh, 5); ctx.fill(); }
+      if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 7); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,233,184,0.7)'; ctx.lineWidth = 1.2; rr(bx, by, bw, bh, 5); ctx.stroke();
+      text(String(Math.ceil(F.hp)), bx + bw + 6, by + 9, 11, '#ffe9b8', 'left', 800);
     }
     if (F.bannerT < 1.8) {
       const a = F.bannerT < 0.25 ? F.bannerT / 0.25 : F.bannerT > 1.3 ? (1.8 - F.bannerT) / 0.5 : 1;
@@ -472,7 +555,7 @@
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
-      const dd = F.mods.dd > 0;
+      const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i]; if (s.homing) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
@@ -497,6 +580,7 @@
     if (G.mode !== 'fortOver' || F.overT < 0.6) fortDrawShip();
     for (let i = 0; i < F.parts.length; i++) {
       const p = F.parts[i];
+      if (p.k) { fortDrawPart(p); continue; }
       if (window.FORT && typeof FORT.drawShatter === 'function') { try { FORT.drawShatter(ctx, p, G.t); continue; } catch (_) { /* yedek çizim */ } }
       ctx.save(); ctx.globalAlpha = p.life; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(p.r * 0.7, p.r * 0.6); ctx.lineTo(-p.r * 0.7, p.r * 0.6); ctx.closePath(); ctx.fill(); ctx.restore();
     }
@@ -541,7 +625,7 @@
     ctx.font = '700 ' + (26 * txtScale()) + 'px ' + FONT; const cw = ctx.measureText(ffmt(F.sv.crystals)).width;
     fortCoin(264 - cw / 2 - 12, 261, 7); text(ffmt(F.sv.crystals), 264 + 6, 270, 26, '#9fe8ff', 'center', 700);
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
-    const lines = ['Sayılı buz blokları iniyor: sayı, bloğun canı.', 'Gemi kendisi ateş eder, sen sağa-sola kaydır.', 'Üsse değen blok üs canını azaltır (boss çok daha fazla).', 'Kırılan bloklardan modül düşer, gemiyle yakala.'];
+    const lines = ['Sayılı buz blokları iniyor: sayı, bloğun canı.', 'Gemi kendisi ateş eder, sen sağa-sola kaydır.', 'Üsse değen blok üs canını azaltır (boss çok daha fazla).', 'Kırılan bloklardan modül düşer, gemiyle yakala: tur boyunca kalıcı.'];
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const sw = fStartAt(F.sv.levels.start);
