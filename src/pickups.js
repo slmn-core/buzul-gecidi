@@ -2,7 +2,7 @@
    window.PICK.has(k) · PICK.draw(ctx, k, x, y, t, scale=1)
    k: sh kalkan · wing dronlar · mag mıknatıs · wd rüzgâr · sk süzülme · tm zaman · gh hayalet · fu yakıt · pw silah · x2 çift puan · dd çift hasar (Buz Kalesi)
    Tarz (v124): ilk sürümdeki düz kare. Renkli yuvarlak köşeli kare, açık kenar, hafif parıltı, içinde beyaz işlev simgesi.
-   Dönmez; yalnız çok hafif nefes alır. Ölçek 1'de ~25 px; x,y merkez. Simgeler 34 px'lik karede tasarlandı (±13 alan). */
+   Dikey eksende yavaşça döner (flip) ve hafifçe batıp çıkar. Ölçek 1'de ~25 px; x,y merkez. Simgeler 34 px'lik karede tasarlandı (±13 alan). */
 (function () {
   'use strict';
 
@@ -95,16 +95,22 @@
     has: function (k) { return Object.prototype.hasOwnProperty.call(G, k); },
     draw: function (ctx, k, x, y, t, scale) {
       if (!G[k] || !ctx) return;
-      const c = ctx, s = (scale > 0 ? scale : 1) * 0.72 * (1 + 0.03 * Math.sin((t || 0) * 4));
+      const c = ctx, tt = t || 0, s = (scale > 0 ? scale : 1) * 0.72;
+      const fx = Math.cos(tt * 1.7), bob = Math.sin(tt * 2.3) * 2.2;      // dikey eksende yavaş dönüş + hafif batıp çıkma
       c.save();
       c.translate(x, y); c.scale(s, s);
-      const g = c.createRadialGradient(0, 0, 0, 0, 0, 34);      // hafif parıltı: kare uzaktan seçilsin
-      g.addColorStop(0, 'rgba(' + RGB[k] + ',0.38)'); g.addColorStop(1, 'rgba(' + RGB[k] + ',0)');
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 34);      // hafif parıltı: kare uzaktan seçilsin (dönmez)
+      g.addColorStop(0, 'rgba(' + RGB[k] + ',' + (0.3 + 0.08 * Math.sin(tt * 2.3)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + RGB[k] + ',0)');
       c.fillStyle = g; c.fillRect(-34, -34, 68, 68);
+      c.translate(0, bob);
+      c.scale(Math.max(0.08, Math.abs(fx)) * (fx < 0 ? -1 : 1), 1);
       c.beginPath(); c.roundRect(-17, -17, 34, 34, 7);
       c.fillStyle = TILE[k]; c.fill();
       c.lineWidth = 3; c.strokeStyle = '#fff1dc'; c.stroke();
+      if (fx < 0) c.scale(-1, 1);      // arka yüzde simge ters görünmesin
       glyph(c, k);
+      const sh = 1 - Math.abs(fx);      // yan dönerken kenar gölgesi
+      if (sh > 0.05) { c.globalAlpha = sh * 0.45; c.fillStyle = '#0a1a2a'; c.beginPath(); c.roundRect(-17, -17, 34, 34, 7); c.fill(); c.globalAlpha = 1; }
       c.restore();
     }
   };
