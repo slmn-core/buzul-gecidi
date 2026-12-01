@@ -2205,7 +2205,7 @@
   const FT = {
     LANES: [60, 140, 220, 300], R: 38, BOSS_R: 52, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
     ROWS: 4, MAX_BLOCKS: 16, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 140, MAX_COINS: 24,
-    HP0: 5, HP_GROW: 1.18, BOSS_EVERY: 10, BOSS_HP: 8, MOD_P: 0.3, LIVES: 3,
+    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.3, LIVES: 3,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
@@ -2228,6 +2228,7 @@
   const fCritAt = (l) => 0.05 + 0.02 * l;
   const fStartAt = (l) => 1 + 5 * l;
   const fCost = (u, l) => Math.ceil(u.c0 * Math.pow(u.cm, l));
+  const fBW = (b) => b.boss ? 320 : 80, fBH = (b) => b.boss ? 60 : 46;      // bloklar şerit genişliğinde: sıra boydan boya duvar
   const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1);
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
   const fSpeedAt = (w) => Math.min(110, 52 + 2 * w);      // hızlı akış
@@ -2327,7 +2328,7 @@
     } else {
       const lanes = [0, 1, 2, 3];
       for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
-      const n = 2 + Math.floor(Math.random() * 3);
+      const n = 4;      // tam duvar: dört şerit de dolu
       for (let q = 0; q < n; q++) {
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.7, 1.3)));
         const mod = Math.random() < FT.MOD_P ? FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)] : null;
@@ -2391,7 +2392,7 @@
   // ---- güncelleme
   function fortFire(x, y, dmg, drone) {
     const multi = F.mods.multi > 0 && !drone, pierce = F.mods.pierce > 0 ? 1 : 0;
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: vx, vy: -FT.SHOT_V, dmg: dmg, pierce: pierce, last: 0, drone: drone }); };
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? (x < F.x ? -90 : 90) : vx, vy: drone ? -260 : -FT.SHOT_V, dmg: dmg, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
   }
@@ -2419,21 +2420,27 @@
       const b = F.blocks[i];
       if (b.flash > 0) b.flash -= dt * 8;
       b.y += v * dt;
-      if (b.h > 0 && b.y + b.r * 0.85 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
+      if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
+      if (s.homing) {      // ana oyundaki gibi güdümlü füze: en yakın bloğa yönelir, duman bırakır
+        let tg = null, bd = 1e9;
+        for (let j = 0; j < F.blocks.length; j++) { const b = F.blocks[j]; if (b.h <= 0 || b.y > s.y) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; tg = b; } }
+        const tx = tg ? tg.x - s.x : 0, ty = tg ? tg.y - s.y : -1, dl = Math.hypot(tx, ty) || 1;
+        s.vx = approach(s.vx, tx / dl * 460, 1300 * dt); s.vy = approach(s.vy, ty / dl * 460, 1300 * dt);
+        if (Math.random() < 0.7) fortPart(s.x + rand(-1, 1), s.y + 6, rand(-14, 14), rand(30, 70), 0.35, rand(1.2, 2.2), Math.random() < 0.5 ? '#b8ffd8' : '#d9e6f2', 0);
+      }
       s.x += s.vx * dt; s.y += s.vy * dt;
       let gone = s.y < -90 || s.x < 0 || s.x > W;
       if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
-          const dx = s.x - b.x, dy = s.y - b.y, rr = b.r * 0.9 + 3;
-          if (dx * dx + dy * dy < rr * rr) {
+          if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
             fortHit(b, s.dmg);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
@@ -2533,11 +2540,11 @@
   function fortHexPath(x, y, r) { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
   const FTIER = ['#7fd6f0', '#5ab8e8', '#4a8fe0', '#6a6ae8', '#9a5ae0', '#d05ab8', '#e8607a', '#f08a4a', '#f0c040', '#ffffff'];
   function fortDrawBlock(b) {      // oyundaki buz bariyerinin büyük hali: dikdörtgen buz kalıbı
-    const w = b.boss ? 96 : 70, h = b.boss ? 62 : 46, x = b.x - w / 2, y = b.y - h / 2, f = clamp(b.hp / b.maxHp, 0, 1);
+    const w = fBW(b) - 2, h = fBH(b), x = b.x - w / 2, y = b.y - h / 2, f = clamp(b.hp / b.maxHp, 0, 1);
     const TC = [['#bfe6ff', '#8fcdf5'], ['#a8ecf5', '#6fd0e0'], ['#9fd0ff', '#5fa8f0'], ['#b8b0ff', '#8a80f0'], ['#d8a8ff', '#a870e8'], ['#ffb0e0', '#e070c0'], ['#ffb8b0', '#f07a70'], ['#ffd0a0', '#f0a050'], ['#ffe9a0', '#f0c840'], ['#ffffff', '#d8e8f8']][b.tier % 10];
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 4, y + 6, w, h);
     const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, b.flash > 0 ? '#ffffff' : TC[0]); g.addColorStop(1, b.flash > 0 ? '#e8f6ff' : TC[1]);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 7); ctx.fill();
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill();
     ctx.strokeStyle = 'rgba(40,90,140,0.9)'; ctx.lineWidth = b.boss ? 2.6 : 2; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.75)';      // üst parlama
     ctx.beginPath(); ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w * 0.55, y + 4); ctx.lineTo(x + w * 0.25, y + h * 0.45); ctx.lineTo(x + 4, y + h * 0.5); ctx.closePath(); ctx.fill();
@@ -2652,13 +2659,30 @@
     const playing = G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver';
     if (playing) {
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
-      if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = bb.boss ? 96 : 70, hh = bb.boss ? 62 : 46; ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
+      if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2); }      // ana oyundaki güçlendirme görselleriyle iner
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';      // atışlar
-      const sc = F.mods.dd > 0 ? '255,154,77' : F.mods.pierce > 0 ? '127,230,255' : '255,230,170';
-      ctx.strokeStyle = 'rgba(' + sc + ',0.95)'; ctx.lineCap = 'round';
-      for (let i = 0; i < F.shots.length; i++) { const s = F.shots[i]; ctx.lineWidth = s.drone ? 2 : 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.016, s.y + (s.pierce ? 22 : 12)); ctx.stroke(); }
-      ctx.lineCap = 'butt'; ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
+      const dd = F.mods.dd > 0;
+      for (let i = 0; i < F.shots.length; i++) {
+        const s = F.shots[i]; if (s.homing) continue;
+        const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
+        glow(s.x, s.y, 9, dd ? '255,170,110' : '255,220,140', 0.7);
+        const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + tx, s.y + ty); ctx.stroke();
+      }
+      ctx.restore(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#fffbe8';
+      for (let i = 0; i < F.shots.length; i++) {
+        const s = F.shots[i];
+        if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
+        const a = Math.atan2(s.vy, s.vx) + Math.PI / 2;      // güdümlü füze: gövde, burun, kanatçık, alev
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 6, 8, '120,255,190', 0.7); ctx.fillStyle = '#fff6da'; poly([-1.6, 4, 1.6, 4, 0, 9 + Math.random() * 4]); ctx.restore();
+        ctx.fillStyle = '#e8f3ff'; ctx.fillRect(-1.6, -4, 3.2, 8);
+        ctx.fillStyle = '#3cc98d'; poly([-1.6, -4, 1.6, -4, 0, -7.5]);
+        ctx.fillStyle = '#1f6b52'; poly([-1.6, 1.5, -4, 4.5, -1.6, 4]); poly([1.6, 1.5, 4, 4.5, 1.6, 4]);
+        ctx.restore(); ctx.fillStyle = '#fffbe8';
+      }
     }
     if (G.mode !== 'fortOver' || F.overT < 0.6) fortDrawShip();
     for (let i = 0; i < F.parts.length; i++) {
