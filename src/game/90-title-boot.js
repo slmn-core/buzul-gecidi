@@ -318,7 +318,7 @@
     state: function () { return { mode: G.mode, sec: G.sec, daily: !!G.daily, dailyDone: !!G.dailyDone, score: G.score, card: G.card ? G.card.stars : 0, ev: G.ev ? G.ev.k : null, lives: G.lives, toasts: G.toasts.length, meteors: meteors.length }; },
     startDaily: startDaily, startWeekly: startWeekly, dailyLen: DAILY_LEN, fortDay: fortDay, openFort: openFort, fort: F,
     startFort: function () { openFort(); fortStart(); },
-    fortState: function () { return { mode: G.mode, wave: F.curWave, reached: F.reached, lives: F.lives, blocks: F.blocks.length, shots: F.shots.length, parts: F.parts.length, crystals: F.sv.crystals, runCrystals: F.runCry, mods: Object.assign({}, F.mods), drops: F.drops.length, gold: F.gold, coins: G.coins, best: F.sv.best, levels: Object.assign({}, F.sv.levels), boss: F.blocks.some((b) => b.boss) }; }, weekKey: weekKey, weekKind: weekKind,
+    fortState: function () { return { mode: G.mode, wave: F.curWave, reached: F.reached, hp: F.hp, blocks: F.blocks.length, shots: F.shots.length, parts: F.parts.length, crystals: F.sv.crystals, runCrystals: F.runCry, mods: Object.assign({}, F.mods), drops: F.drops.length, gold: F.gold, coins: G.coins, best: F.sv.best, levels: Object.assign({}, F.sv.levels), boss: F.blocks.some((b) => b.boss) }; }, weekKey: weekKey, weekKind: weekKind,
     pilotRank: pilotRank, pfly: PFLY, setPilotSec: function (id, s) { PFLY[id] = s; store('bg_pfly', JSON.stringify(PFLY)); }
   };
 })();

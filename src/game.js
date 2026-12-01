@@ -2205,7 +2205,7 @@
   const FT = {
     LANES: [60, 140, 220, 300], R: 38, BOSS_R: 52, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
     ROWS: 4, MAX_BLOCKS: 16, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 140, MAX_COINS: 24,
-    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.3, LIVES: 3,
+    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.3, BASE_HP: 115, HIT: 9, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
@@ -2246,7 +2246,7 @@
   }
   const F = {
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
-    wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, lives: FT.LIVES, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
+    wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     runCry: 0, reached: 0, startWave: 1, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
   };
@@ -2281,7 +2281,7 @@
     const L = F.sv.levels;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0; F.mods = {};
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
-    F.lives = FT.LIVES; F.lostRow = -1; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = 0.5; F.runCry = 0; F.reached = 0; F.kills = 0;
+    F.hp = FT.BASE_HP; F.hpShow = FT.BASE_HP; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = 0.5; F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
     G.mode = 'fort'; G.help = false; G.slowT = G.ghostT = G.flash = G.edge = G.fxFlash = 0;
     A.resume(); A.play('start'); A.startMusic(); A.setIntensity(0.5); A.setBossMode(false);
@@ -2376,12 +2376,12 @@
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
     if (b.boss) { F.shake = 9; F.flash = 0.25; A.play('explode'); A.setBossMode(false); vib(60); } else A.play('shatter');
   }
-  function fortLoseLife(b) {      // aynı sıradan çizgiye değen bloklar tek can götürür
-    b.h = 0; if (b.row === F.lostRow) { A.play('shatter'); return; }
-    F.lostRow = b.row; F.lives--; F.shake = 10; F.flash = 0.45; A.play('explode'); vib(120);
+  function fortLoseLife(b) {      // üsse değen her blok üs canından düşer (boss daha çok)
+    b.h = 0; F.hp = Math.max(0, F.hp - (b.boss ? FT.BOSS_HIT : FT.HIT)); F.hpHit = 0.6;
+    F.shake = 10; F.flash = 0.3; A.play('explode'); vib(90);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, sp = rand(80, 220); fortPart(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp, rand(0.4, 0.8), rand(3, 7), '#ff8f80'); }
     if (b.boss) A.setBossMode(false);
-    if (F.lives <= 0) fortEnd();
+    if (F.hp <= 0) fortEnd();
   }
   function fortActivate(k) {
     F.mods[k] = FMOD_DUR[k]; A.play('powerUp');
@@ -2466,7 +2466,7 @@
   function fortUpdate(dt) {
     if (G.mode === 'fortPause') return;
     F.bg += dt;
-    F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt);
+    F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
     if (G.mode === 'fort') fortPlay(dt);
     else if (G.mode === 'fortOver') F.overT += dt;
@@ -2630,10 +2630,18 @@
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    for (let i = 0; i < FT.LIVES; i++) {      // canlar: üç altıgen
-      const x = W / 2 - 26 + i * 26, on = i < F.lives;
-      fortHexPath(x, 28, 9); ctx.fillStyle = on ? '#ff9a4d' : 'rgba(255,255,255,0.12)'; ctx.fill();
-      ctx.strokeStyle = on ? '#ffe9b8' : 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
+    {      // üs canı çubuğu
+      const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+      const bw = 128, bh = 12, bx = W / 2 - bw / 2 + 14, by = 22, fr = F.hp / FT.BASE_HP, sf = F.hpShow / FT.BASE_HP;
+      F.hpShow += (F.hp - F.hpShow) * Math.min(1, 0.06);
+      text('ÜS', bx - 8, by + 10.5, 11, '#ffe9b8', 'right', 800);
+      ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(bx, by, bw, bh, 6); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,220,0.55)'; rr(bx, by, bw * sf, bh, 6); ctx.fill();      // geride kalan hasar izi
+      const col = fr > 0.5 ? '#5ee08a' : fr > 0.25 ? '#ffc04d' : '#ff5a4d';
+      if (fr > 0) { ctx.fillStyle = col; rr(bx, by, Math.max(bh, bw * fr), bh, 6); ctx.fill(); }
+      if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 8); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(255,233,184,0.7)'; ctx.lineWidth = 1.3; rr(bx, by, bw, bh, 6); ctx.stroke();
+      text(Math.ceil(F.hp) + ' / ' + FT.BASE_HP, bx + bw / 2, by + 10, 10, '#0a1a24', 'center', 800);
     }
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // etkin modüller: simge + kalan süre halkası
@@ -2731,7 +2739,7 @@
     ctx.font = '700 ' + (26 * txtScale()) + 'px ' + FONT; const cw = ctx.measureText(ffmt(F.sv.crystals)).width;
     fortCoin(264 - cw / 2 - 12, 261, 7); text(ffmt(F.sv.crystals), 264 + 6, 270, 26, '#9fe8ff', 'center', 700);
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
-    const lines = ['Sayılı buz blokları iniyor: sayı, bloğun canı.', 'Gemi kendisi ateş eder, sen sağa-sola kaydır.', 'Blok alt çizgiye değerse can gider (3 can).', 'Kırılan bloklardan modül düşer, kendiliğinden toplanır.'];
+    const lines = ['Sayılı buz blokları iniyor: sayı, bloğun canı.', 'Gemi kendisi ateş eder, sen sağa-sola kaydır.', 'Üsse değen blok üs canını azaltır (boss çok daha fazla).', 'Kırılan bloklardan modül düşer, gemiyle yakala.'];
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const sw = fStartAt(F.sv.levels.start);
@@ -4826,7 +4834,7 @@
     state: function () { return { mode: G.mode, sec: G.sec, daily: !!G.daily, dailyDone: !!G.dailyDone, score: G.score, card: G.card ? G.card.stars : 0, ev: G.ev ? G.ev.k : null, lives: G.lives, toasts: G.toasts.length, meteors: meteors.length }; },
     startDaily: startDaily, startWeekly: startWeekly, dailyLen: DAILY_LEN, fortDay: fortDay, openFort: openFort, fort: F,
     startFort: function () { openFort(); fortStart(); },
-    fortState: function () { return { mode: G.mode, wave: F.curWave, reached: F.reached, lives: F.lives, blocks: F.blocks.length, shots: F.shots.length, parts: F.parts.length, crystals: F.sv.crystals, runCrystals: F.runCry, mods: Object.assign({}, F.mods), drops: F.drops.length, gold: F.gold, coins: G.coins, best: F.sv.best, levels: Object.assign({}, F.sv.levels), boss: F.blocks.some((b) => b.boss) }; }, weekKey: weekKey, weekKind: weekKind,
+    fortState: function () { return { mode: G.mode, wave: F.curWave, reached: F.reached, hp: F.hp, blocks: F.blocks.length, shots: F.shots.length, parts: F.parts.length, crystals: F.sv.crystals, runCrystals: F.runCry, mods: Object.assign({}, F.mods), drops: F.drops.length, gold: F.gold, coins: G.coins, best: F.sv.best, levels: Object.assign({}, F.sv.levels), boss: F.blocks.some((b) => b.boss) }; }, weekKey: weekKey, weekKind: weekKind,
     pilotRank: pilotRank, pfly: PFLY, setPilotSec: function (id, s) { PFLY[id] = s; store('bg_pfly', JSON.stringify(PFLY)); }
   };
 })();
