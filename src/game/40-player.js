@@ -258,7 +258,7 @@
       }
       G.sec++; G.stats.gates++; G.flash = 0.35;
       if (G.av === 2 && pilotRank(2) >= 3 && G.shield < 1) { G.shield = 1; pop(W / 2, gy + 140, 'AYAZ KALKANI YENİLENDİ', '#8fd0ff'); A.play('powerUp'); }      // Ayaz rütbe 3: etap başına bir kez
-      if (G.daily && ++G.dailyGates >= DAILY_LEN) { endDaily(true); return; }      // günün etabı: 10 fener geçilince biter
+      if (G.daily && ++G.dailyGates >= DAILY_LEN) { endDaily(true); return; }      // günün etabı: DAILY_LEN fener geçilince biter
       if (G.daily) { pop(W / 2, gy + 110, 'GÜNÜN ETABI ' + G.dailyGates + '/' + DAILY_LEN, '#ffd95a'); }
       if (G.sec > G.best && !G.cheated) { G.best = G.sec; store('bg_stage', String(G.best)); }
       if (!G.cheated) { G.last = G.sec; store('bg_last', String(G.last)); }      // menüdeki devam: son oyunda varılan etap

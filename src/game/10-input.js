@@ -80,6 +80,7 @@
     pad.up = y < -0.5 || b(12) || b(7);
     pad.down = y > 0.5 || b(13) || b(6);
     pad.fire = b(0);
+    if (FORT_MODES[G.mode]) { fortPad(hit); return; }      // Buz Kalesi kendi kol tuşlarını okur
     if (G.mode === 'playing' && mouse.active && (x || pad.up || pad.down || pad.fire)) mouse.active = false;   // kolu tutan kolla oynar
     if (G.mode === 'shop') {      // kol: A silahsız, Y alınabilen en iyisi
       if (hit[0]) shopPick(shopBest());
@@ -116,6 +117,7 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (FORT_MODES[G.mode]) { firstGesture(); fortKey(e); return; }      // Buz Kalesi
     if (G.mode === 'intro') { firstGesture(); if (!e.repeat) { if (e.code === 'Escape') introEnd(); else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowRight') introTap({ x: 0, y: 0 }); } e.preventDefault(); return; }
     if (G.mode === 'dshop') { if (!e.repeat) { const dg2 = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (dg2) dsToggle(+dg2[1] - 1); else if (e.code === 'Enter' || e.code === 'Space') beginDaily(); else if (e.code === 'Escape' || e.code === 'Backspace') { G.mode = 'title'; A.play('hit'); } } e.preventDefault(); return; }
     if (G.mode === 'tip') { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) tipClose(); e.preventDefault(); return; }
@@ -151,7 +153,7 @@
     if (G.mode === 'codex') { if (G.cdSel != null && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace')) G.cdSel = null; else if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyK') closePage(); else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.cdScroll = clamp((G.cdScroll || 0) + 40, 0, cdxMax()); else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.cdScroll = clamp((G.cdScroll || 0) - 40, 0, cdxMax()); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDaily(); e.preventDefault(); return; }
+    if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDayMode(); e.preventDefault(); return; }      // günün modu: etap ya da Buz Kalesi
     if (G.mode === 'title' && !G.help && !G.gift && !e.repeat && e.code === 'KeyW') { startWeekly(); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
     if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
@@ -209,6 +211,7 @@
     const p = toLogical(e), isMouse = e.pointerType === 'mouse';
     e.preventDefault();
     if (G.mode === 'intro') { introTap(p); return; }
+    if (FORT_MODES[G.mode]) { fortPointer(p, e, isMouse); return; }
     if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('hit'); } return; }
     if (G.mode === 'tip') { if (inBtn(p, TIP_BTN) || IS_TOUCH === false) tipClose(); else if (inBtn(p, { x: 36, y: 206, w: 288, h: 266 })) tipClose(); return; }
     if (G.mode === 'shop') {
@@ -250,6 +253,7 @@
       if (act === 'codex') { openPage('codex'); return; }
       if (act === 'share') { shareScore(); return; }
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
+      if (act === 'daily' && G.mode === 'title' && fortDay()) { openFort(); return; }      // bugünün modu Buz Kalesi
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
       if (act === 'weekly') { if (isMouse) mouse.active = true; startWeekly(); if (!isMouse) tb.seen = true; return; }
       if (isMouse) mouse.active = true;         // fareyle başlatan fareyle oynar
@@ -284,6 +288,7 @@
     touch.on = true; touch.id = e.pointerId; touch.lx = p.x; touch.y0 = p.y; touch.y = p.y; touch.dx = 0;
   });
   canvas.addEventListener('pointermove', function (e) {
+    if (FORT_MODES[G.mode]) { fortMove(toLogical(e), e); return; }
     if (G.drag) {
       const p = toLogical(e), d = G.drag;
       if (d.map) { MAP.pointerMove(p); return; }
@@ -297,6 +302,7 @@
     touch.dx += p.x - touch.lx; touch.lx = p.x; touch.y = p.y;
   });
   function touchEnd(e) {
+    if (FORT_MODES[G.mode]) { fortUp(e); return; }
     if (G.drag) {
       const d = G.drag, p = toLogical(e); G.drag = null;
       if (d.map) { mapResult(MAP.pointerUp(p, mapSt())); return; }
@@ -341,6 +347,7 @@
 
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && G.mode === 'playing' && !cfg.auto) togglePause();
+    if (document.hidden && G.mode === 'fort') fortPauseToggle();
   });
 
   function togglePause() {

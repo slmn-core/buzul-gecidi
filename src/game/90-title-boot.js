@@ -98,12 +98,8 @@
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    {      // günün etabı ve haftalık bekçi: yan yana iki şerit
-      const b = BTN.titleDaily, db = dailyBest();
-      ctx.fillStyle = 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,217,90,' + (0.6 + 0.3 * Math.sin(G.t * 3)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      fitText('GÜNÜN ETABI' + (IS_TOUCH ? '' : '  ·  D'), b.x + b.w / 2, b.y + 18, 13.5, b.w - 16, '#ffe9b8', 700);
-      fitText(db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HERKESE AYNI', b.x + b.w / 2, b.y + 33, 10.5, b.w - 16, '#ffd95a', 500);
+    {      // günün modu ve haftalık bekçi: yan yana iki şerit
+      drawDayStrip(BTN.titleDaily);      // günün modu: çift günler Buz Kalesi, tek günler günün etabı
       const w = BTN.titleWeekly, wb = weekBest();
       ctx.fillStyle = 'rgba(44,14,40,0.85)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
       ctx.strokeStyle = 'rgba(255,122,209,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -208,6 +204,12 @@
   function render() {
     ctx.setTransform(px, 0, 0, px, 0, 0);
     ctx.textBaseline = 'alphabetic';
+    if (FORT_MODES[G.mode]) {      // Buz Kalesi kendi sahnesini çizer
+      fortRender(); ctx.globalAlpha = 1;
+      if (G.set.fps) text(Math.round(G.fps || 0) + ' FPS', 6, H - 5, 11, (G.fps || 60) < 40 ? '#ff8f80' : '#7dffb0', 'left', 700);
+      text(VERSION, W - 6, H - 5, 12, '#ffffff', 'right', 700);
+      return;
+    }
     ctx.save();
     if (G.shake > 0.2 && G.set.shake) ctx.translate((Math.random() - 0.5) * G.shake * 1.6, (Math.random() - 0.5) * G.shake * 1.6);
     drawWater();
@@ -314,7 +316,9 @@
     version: VERSION, setSens: setSens, setSensLevel: setSensLevel, startAt: startGame, keys: keys, tryContinue: tryContinue, btn: BTN,
     counts: function () { return { ents: ents.length, shots: shots.length, orbs: orbs.length, parts: parts.length, coins: coinsL.length }; },
     state: function () { return { mode: G.mode, sec: G.sec, daily: !!G.daily, dailyDone: !!G.dailyDone, score: G.score, card: G.card ? G.card.stars : 0, ev: G.ev ? G.ev.k : null, lives: G.lives, toasts: G.toasts.length, meteors: meteors.length }; },
-    startDaily: startDaily, startWeekly: startWeekly, weekKey: weekKey, weekKind: weekKind,
+    startDaily: startDaily, startWeekly: startWeekly, dailyLen: DAILY_LEN, fortDay: fortDay, openFort: openFort, fort: F,
+    startFort: function () { openFort(); fortStart(); },
+    fortState: function () { return { mode: G.mode, wave: F.curWave, reached: F.reached, lives: F.lives, blocks: F.blocks.length, shots: F.shots.length, parts: F.parts.length, crystals: F.sv.crystals, runCrystals: F.runCry, mods: Object.assign({}, F.mods), drops: F.drops.length, gold: F.gold, coins: G.coins, best: F.sv.best, levels: Object.assign({}, F.sv.levels), boss: F.blocks.some((b) => b.boss) }; }, weekKey: weekKey, weekKind: weekKind,
     pilotRank: pilotRank, pfly: PFLY, setPilotSec: function (id, s) { PFLY[id] = s; store('bg_pfly', JSON.stringify(PFLY)); }
   };
 })();

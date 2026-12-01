@@ -261,7 +261,7 @@
     pollPad();
     if ((digits[1] && digits[3] && digits[5]) || digits.b) { comboT += dt; if (comboT >= 3) { comboT = 0; digits[1] = digits[3] = digits[5] = digits.b = false; jumpToBoss(); } }
     else comboT = 0;
-    const inPlay = G.mode === 'playing' || G.mode === 'dying';
+    const inPlay = G.mode === 'playing' || G.mode === 'dying' || G.mode === 'fort';
     if (inPlay !== sideHidden) { sideHidden = inPlay; document.body.classList.toggle('playing', inPlay); }
     const hide = mouse.active && G.mode === 'playing';
     if (hide !== cursorHidden) { cursorHidden = hide; canvas.style.cursor = hide ? 'none' : ''; }
@@ -277,6 +277,7 @@
     for (let i = G.toasts.length - 1; i >= 0; i--) if ((G.toasts[i].t += dt) > 1.8) G.toasts.splice(i, 1);
     if (G.card && (G.card.t += dt) > 1.6) G.card = null;
     if (G.tutT > 0) G.tutT -= dt;
+    if (FORT_MODES[G.mode]) { fortUpdate(dt); return; }      // Buz Kalesi: kendi dünyası
     let scroll = 0;
     if (G.mode === 'tip') G.tipT += dt;
     if (G.mode === 'intro') { G.introT += dt; introSfx(); }

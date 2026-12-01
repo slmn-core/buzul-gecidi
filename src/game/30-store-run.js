@@ -184,7 +184,7 @@
   const dailySeed = () => { const k = dailyKey(); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return h % 100000 + 1; };
   const dailyStage = () => { let k = 4 + dailySeed() % 36; if (k % BOSS_EVERY === BOSS_EVERY - 1) k++; return k; };
   const dailyBest = () => parseInt(store('bg_daily_' + dailyKey()) || '0', 10) || 0;
-  const DAILY_LEN = 10;      // günün etabı: art arda 10 etap
+  const DAILY_LEN = 5;      // günün etabı: art arda 5 etap (tek günler; çift günler Buz Kalesi)
   function startEndless() { startGame(MAXLV); G.endless = true; G.last = 0; store('bg_last', '0'); pop(P.x, P.wy + 60, 'SONSUZ MOD', '#ff9fe0'); G.banner.a = 'SONSUZ MOD · ETAP ' + (MAXLV + 1); }
   // Günün etabı öncesi destek: makul altınla başlangıç takviyesi
   const BOOSTS = [{ k: 'sh', n: 'KALKAN', d: 'Bir darbeyi emer', c: 40 }, { k: 'wing', n: 'YARDIMCI DRONLAR', d: '1. kademe dronla başla', c: 60 },
