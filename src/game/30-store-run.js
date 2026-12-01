@@ -188,7 +188,7 @@
   function startEndless() { startGame(MAXLV); G.endless = true; G.last = 0; store('bg_last', '0'); pop(P.x, P.wy + 60, 'SONSUZ MOD', '#ff9fe0'); G.banner.a = 'SONSUZ MOD · ETAP ' + (MAXLV + 1); }
   // Günün etabı öncesi destek: makul altınla başlangıç takviyesi
   const BOOSTS = [{ k: 'sh', n: 'KALKAN', d: 'Bir darbeyi emer', c: 40 }, { k: 'wing', n: 'YARDIMCI DRONLAR', d: '1. kademe dronla başla', c: 60 },
-    { k: 'nk', n: 'EKSTRA NÜKLEER', d: 'Beklemeden ikinci bir nükleer', c: 50 }, { k: 'pw', n: 'SİLAH +4', d: '4. kademe silahla başla', c: 70 }];
+    { k: 'nk', n: 'EKSTRA FIRTINA', d: 'Beklemeden ikinci bir buz fırtınası', c: 50 }, { k: 'pw', n: 'SİLAH +4', d: '4. kademe silahla başla', c: 70 }];
   const boostBtn = (i) => ({ x: 24, y: 150 + i * 62, w: 312, h: 54 });
   const DS_GO = { x: 24, y: 420, w: 312, h: 48 }, DS_BACK = { x: 110, y: 482, w: 140, h: 36 };
   const dsTotal = () => BOOSTS.reduce((a, b) => a + (G.dsel[b.k] ? b.c : 0), 0);

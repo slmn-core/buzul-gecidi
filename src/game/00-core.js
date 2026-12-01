@@ -130,18 +130,18 @@
   // Gemi ve pilot kartları: açılma seviyesi, rol etiketleri, özel yaylım ve artı
   const SHIP_INFO = [
     { req: 1, tags: ['DENGELİ'], sp: 'Klasik saçma: güçlendikçe 2-3-4 dalga', pa: 'Her işe yarar' },
-    { req: 2, tags: ['HIZLI', 'DELİCİ'], sp: 'Buz mızrağı: düz hatta her şeyi deler', pa: 'Yaylım %25 daha çabuk dolar' },
+    { req: 2, tags: ['HIZLI', 'DELİCİ'], sp: 'Buz mızrağı: düz hatta her şeyi deler', pa: 'Patlama %25 daha çabuk dolar' },
     { req: 4, tags: ['SALDIRI', 'ZİNCİR'], sp: 'Zincir şimşek: düşmandan düşmana seker', pa: 'Atış hızı +%15' },
     { req: 6, tags: ['SAVUNMA', 'KONTROL'], sp: 'Yıldız halkası: 360° patlama, mermileri siler', pa: 'Kalkan daha sık düşer' },
     { req: 8, tags: ['ALAN', 'BEKÇİ AVCISI'], sp: 'Ejder nefesi: önüne alev püskürtür', pa: 'Bekçilere +%25 hasar' },
     { req: 10, tags: ['ÖZEL', 'ZENGİN'], sp: 'Altın füze yağmuru: güdümlü füzeler', pa: 'Toplanan altın +%20' },
     { req: 11, tags: ['AĞIR', 'SONAR'], sp: 'Sonar dalgası: önüne geniş yay, mermileri siler', pa: 'Düşman mermileri %20 yavaş' },
     { req: 13, tags: ['GİZLİ', 'MAYIN'], sp: 'Avcı mayınlar: ileri saçılır, düşmana süzülür', pa: 'Kalkan kırılınca uzun dokunulmazlık' },
-    { req: 15, tags: ['IŞIK', 'DELİCİ'], sp: 'Prizma ışını: 1,2 sn kesintisiz delici ışın', pa: 'Yaylım 2 kat hızlı şarj olur' }
+    { req: 15, tags: ['IŞIK', 'DELİCİ'], sp: 'Prizma ışını: 1,2 sn kesintisiz delici ışın', pa: 'Patlama 2 kat hızlı şarj olur' }
   ];
   const PILOT_INFO = [
     { req: 1, tags: ['YAKIT'], pa: 'İstasyonlardan %40 fazla yakıt alır', pa2: 'Yakıtı %15 daha yavaş biter' },
-    { req: 2, tags: ['NÜKLEER'], pa: 'Nükleer bekleme süresi %40 kısa', pa2: 'Nükleer bekçilere 2 kat hasar verir' },
+    { req: 2, tags: ['BUZ FIRTINASI'], pa: 'Buz fırtınası beklemesi %40 kısa', pa2: 'Buz fırtınası bekçilere 2 kat hasar verir' },
     { req: 3, tags: ['TANK', 'KALKAN'], pa: 'Her cana kalkanla başlar', pa2: 'Oyuna 4 gemiyle başlar' },
     { req: 5, tags: ['GÖZCÜ', 'HAVA'], pa: 'Rüzgârdan hiç etkilenmez', pa2: 'Sis ve gece karanlığı çok azalır' },
     { req: 7, tags: ['MIKNATIS'], pa: '2. kademe mıknatısla başlar', pa2: 'Her cana mıknatısla döner' },
@@ -165,7 +165,7 @@
   // Mağaza ayrıntısı: rütbeye göre değişen satırlar (pa / pa2 üzerine yazılır) ve sonraki rütbenin getirisi
   const PILOT_RANK = [
     [{}, { pa: 'İstasyonlardan %55 fazla yakıt alır' }, { pa: 'İstasyonlardan %70 fazla yakıt alır' }],
-    [{}, { pa: 'Nükleer bekleme süresi %50 kısa' }, { pa: 'Nükleer bekleme süresi %60 kısa' }],
+    [{}, { pa: 'Buz fırtınası beklemesi %50 kısa' }, { pa: 'Buz fırtınası beklemesi %60 kısa' }],
     [{}, { pa: 'Her cana kalkanla başlar · kalkan kırılınca 2 sn koruma' }, { pa: 'Kalkan her etapta bir kez yenilenir' }],
     [{}, { pa2: 'Sis ve gece karanlığı %75 azalır' }, { pa2: 'Sis ve gece karanlığı %85 azalır' }],
     [{}, {}, { pa: '3. kademe mıknatısla başlar' }],
@@ -174,7 +174,7 @@
     [{}, { pa2: 'Yeniden doğunca 4 sn görünmez' }, { pa2: 'Yeniden doğunca 5 sn görünmez' }],
     [{}, { pa: 'Her 6000 puanda ek gemi' }, { pa: 'Her 5000 puanda ek gemi' }]
   ];
-  const RANK_GAIN = [['', 'yakıt +%55', 'yakıt +%70'], ['', 'nükleer −%50', 'nükleer −%60'], ['', 'kalkan koruması 2 sn', 'etapta kalkan yenilenir'],
+  const RANK_GAIN = [['', 'yakıt +%55', 'yakıt +%70'], ['', 'fırtına −%50', 'fırtına −%60'], ['', 'kalkan koruması 2 sn', 'etapta kalkan yenilenir'],
     ['', 'sis/gece −%75', 'sis/gece −%85'], ['', '', 'mıknatıs 3. kademe'], ['', '', 'dron 3. kademe'], ['', 'atış hızı +%15', 'hasar +2'], ['', 'görünmezlik 4 sn', 'görünmezlik 5 sn'], ['', 'gemi her 6000', 'gemi her 5000']];
   const pilotInfoAt = (i, r) => Object.assign({}, PILOT_INFO[i] || { req: 1, tags: [], pa: '' }, PILOT_RANK[i] ? PILOT_RANK[i][r - 1] : {});
   function rankPips(x, y, r, prog, sz) {      // üç rütbe noktası (+ isteğe bağlı ilerleme çubuğu); dolu = kazanılan rütbe

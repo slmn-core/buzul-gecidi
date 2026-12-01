@@ -88,10 +88,10 @@
     { id: 'boss', cat: 'boss', title: 'BEKÇİ AVI', desc: () => 'Bir bekçi yen', tiers: [[1, 80]], ev: 'boss' },
     { id: 'stage', cat: 'stage', title: 'YOL AL', desc: (g) => g + ' etap geç', tiers: [[5, 40], [10, 70], [20, 110]], ev: 'stage' },
     { id: 'perfect', cat: 'perfect', title: 'HASARSIZ', desc: () => 'Hasar almadan bir etap bitir', tiers: [[1, 70]], ev: 'perfectStage' },
-    { id: 'blast', cat: 'blast', title: 'YAYLIM ATEŞİ', desc: (g) => g + ' yaylım kullan', tiers: [[8, 40], [20, 75]], ev: 'blast' },
+    { id: 'blast', cat: 'blast', title: 'PATLAMA ATEŞİ', desc: (g) => g + ' patlama kullan', tiers: [[8, 40], [20, 75]], ev: 'blast' },
     { id: 'orb', cat: 'orb', title: 'MERMİ KALKANI', desc: (g) => g + ' düşman mermisi vur', tiers: [[20, 45], [60, 90]], ev: 'orbShot' },
     { id: 'ship', cat: 'ship', title: null, desc: (g, p) => shipName(p) + ' gemisiyle ' + g + ' etap geç', tiers: [[3, 80]], ev: 'stage', param: 'ship' },
-    { id: 'nuke', cat: 'nuke', title: 'NÜKLEER KIŞ', desc: (g) => g + ' nükleer kullan', tiers: [[2, 60]], ev: 'nuke' },
+    { id: 'nuke', cat: 'nuke', title: 'FIRTINA BEKÇİSİ', desc: (g) => g + ' buz fırtınası kullan', tiers: [[2, 60]], ev: 'nuke' },
     { id: 'crystal', cat: 'crystal', title: 'KRİSTAL KIRICI', desc: (g) => g + ' kristal parçala', tiers: [[5, 60], [12, 100]], ev: 'kill', f: (d) => d.type === 'crystal' },
     { id: 'long', cat: 'time', title: 'UZUN UÇUŞ', desc: () => '5 dakikadan uzun bir oyun oyna', tiers: [[1, 70]], ev: 'run', f: (d) => (d.time || 0) >= 300 },
     { id: 'combo', cat: 'combo', title: 'ZİNCİR', desc: () => '10 kombo yap', tiers: [[1, 60]], ev: 'combo', f: (d) => (d.n || 0) >= 10 },
@@ -162,9 +162,9 @@
     { id: 'a_kill1k', cat: 'fight', icon: 'fight', title: 'AVCI II', desc: '1.000 düşman vur', goal: 1000, reward: 150, p: (s) => s.kills },
     { id: 'a_kill10k', cat: 'fight', icon: 'fight', title: 'AVCI III', desc: '10.000 düşman vur', goal: 10000, reward: 400, p: (s) => s.kills },
     { id: 'a_orb50', cat: 'fight', icon: 'orb', title: 'MERMİ AVCISI', desc: '50 düşman mermisi vur', goal: 50, reward: 50, p: (s) => s.orbs },
-    { id: 'a_blast25', cat: 'fight', icon: 'blast', title: 'YAYLIMCI', desc: '25 yaylım kullan', goal: 25, reward: 50, p: (s) => s.blasts },
-    { id: 'a_blast250', cat: 'fight', icon: 'blast', title: 'YAYLIM USTASI', desc: '250 yaylım kullan', goal: 250, reward: 150, p: (s) => s.blasts },
-    { id: 'a_nuke10', cat: 'fight', icon: 'nuke', title: 'NÜKLEER ÇAĞ', desc: '10 nükleer kullan', goal: 10, reward: 50, p: (s) => s.nukes },
+    { id: 'a_blast25', cat: 'fight', icon: 'blast', title: 'PATLATICI', desc: '25 patlama kullan', goal: 25, reward: 50, p: (s) => s.blasts },
+    { id: 'a_blast250', cat: 'fight', icon: 'blast', title: 'PATLAMA USTASI', desc: '250 patlama kullan', goal: 250, reward: 150, p: (s) => s.blasts },
+    { id: 'a_nuke10', cat: 'fight', icon: 'nuke', title: 'BUZ ÇAĞI', desc: '10 buz fırtınası kullan', goal: 10, reward: 50, p: (s) => s.nukes },
     { id: 'a_combo20', cat: 'fight', icon: 'combo', title: 'ZİNCİR USTASI', desc: '20 kombo yap', goal: 20, reward: 75, p: (s) => s.maxCombo },
     { id: 'a_types', cat: 'fight', icon: 'crystal', title: 'TÜR BİLİMCİ', desc: 'Her düşman türünden en az birini vur', goal: ENEMY_TYPES.length, reward: 100, p: (s) => { let n = 0; for (let i = 0; i < ENEMY_TYPES.length; i++) if (s.killT[ENEMY_TYPES[i]]) n++; return n; } },
     // bekçiler
@@ -197,7 +197,7 @@
     { id: 'a_early', cat: 'secret', icon: 'secret', secret: true, title: 'ERKEN VEDA', desc: '1. etapta düş', goal: 1, reward: 25, p: (s) => s.deathS1 },
     { id: 'a_flee', cat: 'secret', icon: 'secret', secret: true, title: 'KAÇIRDIN', desc: '3 bekçinin kaçmasına izin ver', goal: 3, reward: 50, p: (s) => s.flee },
     { id: 'a_night', cat: 'secret', icon: 'secret', secret: true, title: 'GECE KUŞU', desc: 'Gece 00:00–05:00 arasında bir oyun bitir', goal: 1, reward: 75, p: (s) => s.night },
-    { id: 'a_frugal', cat: 'secret', icon: 'secret', secret: true, title: 'TUTUMLU', desc: 'Yaylım ve nükleer kullanmadan 5. etaba ulaş', goal: 1, reward: 100, p: (s) => s.frugal },
+    { id: 'a_frugal', cat: 'secret', icon: 'secret', secret: true, title: 'TUTUMLU', desc: 'Patlama ve buz fırtınası kullanmadan 5. etaba ulaş', goal: 1, reward: 100, p: (s) => s.frugal },
     { id: 'a_die100', cat: 'secret', icon: 'secret', secret: true, title: 'YILMAYAN', desc: '100 kez düş ve yine de uç', goal: 100, reward: 100, p: (s) => s.deaths }
   ];
   function achView(a) {

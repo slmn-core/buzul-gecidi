@@ -261,8 +261,8 @@
         ctx.beginPath(); ctx.arc(c.x, c.y, c.r - 1.5, -Math.PI / 2, -Math.PI / 2 + 6.2832 * clamp(fr, 0, 1)); ctx.stroke();
         text(label, c.x, c.y + 3.5, 9, ready ? 'rgb(' + rgb + ')' : 'rgba(190,215,240,0.6)', 'center', 700);
       };
-      drawTB(tbPos(TBTN.blast), P.charge > 0 ? Math.round(P.charge * 100) + '%' : 'YAYLIM', P.charge > 0 ? '255,154,77' : '255,226,122', G.blastCd <= 0 ? 1 : 1 - G.blastCd / blastCdMax(), tb.blastId !== null);
-      drawTB(tbPos(TBTN.nuke), 'NÜKLEER', '125,255,176', G.nukeCd <= 0 ? 1 : 1 - G.nukeCd / nukeCdMax(), false);
+      drawTB(tbPos(TBTN.blast), P.charge > 0 ? Math.round(P.charge * 100) + '%' : 'PATLAMA', P.charge > 0 ? '255,154,77' : '255,226,122', G.blastCd <= 0 ? 1 : 1 - G.blastCd / blastCdMax(), tb.blastId !== null);
+      drawTB(tbPos(TBTN.nuke), 'FIRTINA', '125,255,176', G.nukeCd <= 0 ? 1 : 1 - G.nukeCd / nukeCdMax(), false);
     }
 
     // alt: ısı göstergesi
@@ -276,7 +276,7 @@
     {
       const ready = G.blastCd <= 0, yb = by - 11, fr = ready ? 1 : 1 - G.blastCd / blastCdMax();
       const flashOn = G.readyT > 0 && Math.floor(G.t * 10) % 2 === 0;
-      text('YAYLIM', bx - 10, yb + 6, 9, ready ? '#ffe9b8' : 'rgba(190,215,240,0.7)', 'right', 700);
+      text('PATLAMA', bx - 10, yb + 6, 9, ready ? '#ffe9b8' : 'rgba(190,215,240,0.7)', 'right', 700);
       ctx.fillStyle = 'rgba(8,18,30,0.85)'; ctx.fillRect(bx - 1, yb - 1, bw + 2, 6);
       ctx.fillStyle = ready ? (flashOn ? '#ffffff' : '#ffe27a') : 'rgba(127,184,221,0.75)';
       ctx.fillRect(bx, yb, bw * fr, 4);
@@ -286,7 +286,7 @@
     // nükleer patlama göstergesi
     {
       const ready = G.nukeCd <= 0, yn = by - 20, fr = ready ? 1 : 1 - G.nukeCd / nukeCdMax();
-      text('NÜKLEER', bx - 10, yn + 6, 9, ready ? '#7dffb0' : 'rgba(190,215,240,0.7)', 'right', 700);
+      text('FIRTINA', bx - 10, yn + 6, 9, ready ? '#7dffb0' : 'rgba(190,215,240,0.7)', 'right', 700);
       ctx.fillStyle = 'rgba(8,18,30,0.85)'; ctx.fillRect(bx - 1, yn - 1, bw + 2, 6);
       ctx.fillStyle = ready ? (Math.floor(G.t * 3) % 2 ? '#7dffb0' : '#c8ffe0') : 'rgba(125,255,176,0.45)';
       ctx.fillRect(bx, yn, bw * fr, 4);

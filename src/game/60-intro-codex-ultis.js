@@ -297,7 +297,7 @@
   function nuke(free) {
     if (G.mode !== 'playing') return;
     let useBank = false;
-    if (G.nukeCd > 0 && !free) { if (G.nukeBank > 0) { G.nukeBank--; useBank = true; pop(P.x, P.wy + 40, 'EKSTRA NÜKLEER', '#7dffb0'); } else { A.play('deny'); return; } }
+    if (G.nukeCd > 0 && !free) { if (G.nukeBank > 0) { G.nukeBank--; useBank = true; pop(P.x, P.wy + 40, 'EKSTRA FIRTINA', '#7dffb0'); } else { A.play('deny'); return; } }
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i], y = sy(e.wy);
       if (e.dead || y < -30 || y > H + 30 || e.type === 'whirl') continue;

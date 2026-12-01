@@ -286,7 +286,7 @@
   }
   // ---- Etap olayları: meteor yağmuru, aurora (çift altın), buz fırtınası
   const meteors = [];
-  const EV_NAMES = { meteor: 'METEOR YAĞMURU', aurora: 'AURORA · ÇİFT ALTIN', storm: 'BUZ FIRTINASI' };
+  const EV_NAMES = { meteor: 'METEOR YAĞMURU', aurora: 'AURORA · ÇİFT ALTIN', storm: 'KAR FIRTINASI' };
   function rollEvent(k) {
     G.ev = null;
     if (k < 3 || LV.info(k).boss || Math.random() > 0.32) return;
@@ -425,8 +425,8 @@
     enemy: { t: 'DÜŞMANLAR', ic: 'enemy', d: ['Ateş et ya da kaç. Çarpmak bir gemiye mal olur.', 'Art arda vuruşlar KOMBO çarpanı verir.'] },
     pw: { t: 'GÜÇLENDİRME', ic: 'pw', d: ['Dönen kutular güç verir: silah, kalkan,', 'mıknatıs, dron ve dahası. Hepsi KARTLAR\'da.'] },
     coin: { t: 'ALTIN', ic: 'coin', d: ['Altınla mağazadan gemi ve pilot alırsın,', 'kaldığın etaptan devam edebilirsin.'] },
-    blast: { t: 'YAYLIM ATEŞİ', ic: 'blast', d: IS_TOUCH ? ['YAYLIM düğmesine dokun ya da basılı tut,', 'bırakınca şarjlı yaylım ateşler.'] : ['Ateşi basılı tut, şarj olsun;', 'bırakınca yaylım ateşler. Her geminin yaylımı farklı.'] },
-    nuke: { t: 'NÜKLEER', ic: 'nuke', d: [IS_TOUCH ? 'NÜKLEER düğmesi' : 'X ya da sağ tık:', 'ekrandaki bütün düşmanları ve mermileri siler. 60 sn dolum.'] },
+    blast: { t: 'PATLAMA', ic: 'blast', d: IS_TOUCH ? ['PATLAMA düğmesine dokun ya da basılı tut,', 'bırakınca şarjlı patlama ateşler.'] : ['Ateşi basılı tut, şarj olsun;', 'bırakınca patlama ateşler. Her geminin patlaması farklı.'] },
+    nuke: { t: 'BUZ FIRTINASI', ic: 'nuke', d: [IS_TOUCH ? 'FIRTINA düğmesi' : 'X ya da sağ tık:', 'ekrandaki bütün düşmanları ve mermileri siler. 60 sn dolum.'] },
     gate: { t: 'FENER', ic: 'gate', d: ['Her fener yoldaki bir karakol ve kayıt noktası.', '100. etap Ana Üs: oraya varınca görev biter.'] },
     boss: { t: 'BEKÇİ!', ic: 'boss', d: ['Her 10 etapta bir bekçi gelir.', 'Kırmızı uyarılar özel saldırıdır: yeşil alana kaç.'] }
   };
