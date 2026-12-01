@@ -2654,7 +2654,7 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.3); ctx.fill();
     }
   }
-  const FMOD_PICK = { dd: 'x2', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
+  const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc) {
     if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, G.t + x * 0.01, sc); return; }
     if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, G.t, sc); return; } catch (_) { /* yedek çizim */ } }
