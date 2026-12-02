@@ -1554,14 +1554,15 @@
   }
 
   // DEVRİYE BOTU: zırhlı sürat teknesi, dümen suyu köpüğü, köprü, flama; armed → güverte topu + uyarı lambası
-  function cBoat(e, x, y, t, fl) {
+  function cBoat(e, x, y, t, fl, night) {
     const d = (e.vx || 0) >= 0 ? 1 : -1, ph = e.ph || 0, rk = Math.sin(t * 3 + ph) * 0.5;
     const scan = e.scan == null ? d : e.scan;
-    const beam = c.createLinearGradient(x, y, x + scan * 56, y + 24);
-    beam.addColorStop(0, 'rgba(255,224,148,0.42)');
+    const reach = 52 + 20 * night;
+    const beam = c.createLinearGradient(x, y, x + scan * reach, y + 24);
+    beam.addColorStop(0, rgba(255, 224, 148, 0.16 + 0.19 * Number(!!e.turning) + 0.46 * night));
     beam.addColorStop(1, 'rgba(255,224,148,0)');
     c.fillStyle = beam;
-    path([x, y, x + scan * 56 - 10, y + 19, x + scan * 56 + 10, y + 30]); c.fill();
+    path([x, y, x + scan * reach - 10, y + 19, x + scan * reach + 10, y + 30]); c.fill();
     // dümen suyu: V şeklinde köpük + kıç çalkantısı
     c.lineCap = 'round';
     for (let s = -1; s <= 1; s += 2) {
@@ -1577,16 +1578,16 @@
     // pruva köpüğü
     c.fillStyle = 'rgba(235,248,255,0.5)'; ell(x + d * 13, y + 1, 3, 4.5); c.fill();
     // gölge
-    c.fillStyle = 'rgba(0,10,25,0.3)'; ell(x + 2, y + 4.5, 13, 5); c.fill();
+    c.fillStyle = 'rgba(0,10,25,0.3)'; ell(x + 3, y + 6, 16, 6); c.fill();
     const by = y + rk;
     // gövde (alt, koyu)
     const hull = [x + d * 15, by, x + d * 7, by - 6.5, x - d * 11, by - 6.5, x - d * 13.5, by - 3, x - d * 13.5, by + 3, x - d * 11, by + 6.5, x + d * 7, by + 6.5];
-    shape(hull, x, by - 6, x, by + 6, '#a873f0', '#4a2690', fl, OUT, 1.7);
+    shape(hull, x, by - 6, x, by + 6, '#779eab', '#233b53', fl, OUT, 1.7);
     // güverte (üst yarı, açık)
     shape([x + d * 13, by - 0.5, x + d * 6.5, by - 5, x - d * 10, by - 5, x - d * 11.5, by - 1, x + d * 5, by - 1],
-      x, by - 5, x, by, '#e6d4ff', '#b48af2', fl, 0);
+      x, by - 5, x, by, '#d5edf2', '#81acbc', fl, 0);
     // zırh şeridi
-    c.strokeStyle = fl ? '#ffffff' : '#ff7ad1'; c.lineWidth = 1.2;
+    c.strokeStyle = fl ? '#ffffff' : '#eaa75e'; c.lineWidth = 1.2;
     line([x + d * 11, by + 2.4, x - d * 12, by + 2.4]); c.stroke();
     // kenar ışığı
     c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1;
@@ -1597,6 +1598,10 @@
       kx, by - 4, kx, by + 3, '#3a2a63', '#1d1436', fl, OUT, 1.3);
     c.fillStyle = fl ? '#ffffff' : lin(kx - 3, 0, kx + 3, 0, '#7ef3ff', '#3aa5d8');
     c.fillRect(kx + (d > 0 ? 0.5 : -3.5), by - 2, 3, 2.6);
+    c.fillStyle = '#d8f4f7';
+    path([kx - 4, by - 4, kx + 4, by - 4, kx + 3, by - 2.6, kx - 2, by - 2]); c.fill();
+    c.fillStyle = '#fff0b4';
+    ell(x + scan * 4, by + 0.5, 2.3, 1.8); c.fill();
     // direk + dalgalanan flama
     c.strokeStyle = OUT; c.lineWidth = 1.4; line([kx, by - 3.5, kx, by - 15]); c.stroke();
     const fw = Math.sin(t * 9 + ph) * 2;
@@ -1730,18 +1735,22 @@
   }
 
   // GÖZCÜ KULESİ: kaya ada üstünde zırhlı kule, altıgen zırh plakaları, dönen nişan halkası, yönlü namlular
-  function cTurret(e, x, y, t, fl) {
+  function cTurret(e, x, y, t, fl, night) {
     const ang = e.ang || 0, ax = Math.cos(ang), ay = -Math.sin(ang), px = -ay, py = ax;
     const vol = clamp(e.vol | 0 || 1, 1, 4), hard = e.hp > 1;
-    const warn = (e.cd || 0) < 0.5;
-    // gölge + su halkası
-    c.fillStyle = 'rgba(0,10,25,0.32)'; ell(x + 3, y + 5, 13, 10); c.fill();
-    c.strokeStyle = rgba(220, 242, 255, 0.22 + 0.1 * Math.sin(t * 2.5)); c.lineWidth = 1;
-    ell(x, y + 1.5, 14 + Math.sin(t * 2) * 0.6, 12.5); c.stroke();
-    // kaya ada (sekizgen)
-    const isl = [];
-    for (let q = 0; q < 8; q++) { const a = q * TAU / 8 + 0.39, r = 11.6 + (q % 2) * 0.8; isl.push(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.95); }
-    path(isl); c.fillStyle = fl ? '#ffffff' : rad(x, y, 12, '#5f6f86', '#39465a', '#1f2836'); c.fill();
+    const warn = !!e.aimLocked, flash = (e.muzzleT || 0) / 0.13;
+    if (e.aiming && !flash) {
+      const length = warn ? 116 : 57;
+      c.setLineDash(warn ? [7, 4] : []);
+      c.strokeStyle = warn ? rgba(255, 148, 101, 0.69 + 0.27 * night) : rgba(216, 234, 246, 0.32 + 0.32 * night);
+      c.lineWidth = warn ? 1.65 : 1;
+      line([x + ax * 16, y + ay * 16, x + ax * length, y + ay * length]); c.stroke();
+      c.setLineDash([]);
+    }
+    c.fillStyle = 'rgba(0,10,25,0.32)'; ell(x + 4, y + 7, 17, 12); c.fill();
+    const isl = [x - 15, y - 8, x - 8, y - 14, x + 10, y - 14, x + 15, y - 7,
+      x + 15, y + 8, x + 8, y + 13, x - 10, y + 13, x - 15, y + 7];
+    path(isl); c.fillStyle = fl ? '#ffffff' : lin(x - 10, y - 14, x + 10, y + 13, '#a7c5d4', '#35495d'); c.fill();
     c.strokeStyle = OUT; c.lineWidth = 1.7; c.lineJoin = 'round'; c.stroke();
     // zırh plakaları
     const pc = hard ? ['#ffc6ee', '#b0508f'] : ['#ffd08a', '#a8661c'];
@@ -1790,15 +1799,26 @@
     c.fillStyle = warn ? '#ff5a5a' : (hard ? '#ff9fe0' : '#ffb347'); c.fill();
     add();
     if (warn) { glow(x, y, 14, '255,80,80', 0.6); for (let q = 0; q < vol; q++) { const o = (q - (vol - 1) / 2) * 3.4; glow(x + px * o + ax * L, y + py * o + ay * L, 5, '255,120,90', 0.5); } }
-    else glow(x, y, 6, hard ? '255,159,224' : '255,180,80', 0.4);
+    else glow(x, y, 6, hard ? '255,159,224' : '255,180,80', 0.22 + night * 0.3);
+    if (flash > 0) glow(x + ax * 15, y + ay * 15, 12 + 9 * night, '255,235,160', flash * (0.62 + 0.34 * night));
     end();
   }
 
   // GİRDAP: perspektifli derin huni, farklı hızda dönen spiral su bantları (merkeze yakın daha hızlı),
   // kollarda köpük sırtları, spiral yolla içe çekilen buz kırıntıları, çalkantılı beyaz kenar, uğursuz parıltılı karanlık göz
   function cWhirl(e, x, y, t) {
-    const R = (e.r > 4 ? e.r : 44) * 0.95, ph = e.ph || 0, K = 0.92;
-        c.translate(x, y); c.scale(1, K);
+    const radius = e.r > 4 ? e.r : 44, R = radius * 0.95, ph = e.ph || 0;
+    c.translate(x, y);
+    c.strokeStyle = 'rgba(220,247,255,0.67)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.55 + ph + i * TAU / 4;
+      c.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      c.arc(0, 0, radius, a, a + 0.9);
+    }
+    c.stroke();
+    c.scale(1, 0.92);
     // huni gövdesi: kenarda nehir rengine karışan, merkeze doğru koyulaşan derinlik
     let g = c.createRadialGradient(0, 2, 1, 0, 0, R);
     g.addColorStop(0, 'rgba(1,4,12,1)'); g.addColorStop(0.18, 'rgba(3,14,30,0.97)'); g.addColorStop(0.45, 'rgba(10,42,72,0.82)');
@@ -1845,7 +1865,7 @@
     c.setLineDash([]);
     // çekilen buz kırıntıları: spiral yolla içe akar, merkeze yaklaştıkça küçülür ve kararır
     for (let q = 0; q < 9; q++) {
-      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * 0.86;
+      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * u * 0.86;
       const rr = R * (0.95 - f * 0.86), a = q * 2.4 - t * 1.2 - f * 6.5, s = (1 - u) * 1.9 + 0.5;
       const px = Math.cos(a) * rr, py = Math.sin(a) * rr, al = Math.min(1, u * 6) * (1 - u * 0.8);
       c.fillStyle = q % 3 ? rgba(205, 238, 255, al) : rgba(120, 90, 70, al * 0.9);      // buz parçası / odun kırıntısı
@@ -1871,11 +1891,11 @@
 
   window.FOES = {
     // 1-50. aşama düşmanları; çizdiyse true
-    drawClassic(ctx, e, x, y, t) {
+    drawClassic(ctx, e, x, y, t, night = 0) {
       const f = CLASSIC[e && e.type];
       if (!f) return false;
       c = ctx; ctx.save();
-      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0); }
+      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0, night); }
       finally { ctx.restore(); }
       return true;
     },
@@ -1907,7 +1927,7 @@
       const f = ENEMY[e.type];
       if (!f) return;
       c = ctx; ctx.save();
-      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0); }
+      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0, night); }
       finally { ctx.restore(); }
     },
     drawBoss(ctx, e, x, y, t) {
