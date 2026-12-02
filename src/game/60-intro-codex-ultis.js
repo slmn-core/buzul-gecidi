@@ -46,19 +46,19 @@
     { k: 'shard', n: 'KIRIK KRİSTAL', c: 'HAVA', d: 'Çekirdekten kopan parça; kısa süre sonra sana yönelir.', hp: 1, atk: 2, spd: 4, dng: 2, pts: 25, from: 61 },
     { k: 'mortar', n: 'HAVAN BOTU', c: 'SU', d: 'Gideceğin yere mermi yağdırır; kırmızı hedef işaretini izle.', hp: 4, atk: 5, spd: 1, dng: 4, pts: 200, from: 66 },
     { k: 'meteor', n: 'METEOR', c: 'DOĞA', d: 'Meteor yağmurunda düşer; gölgesi büyüdükçe yaklaşır. Vurulabilir.', hp: 2, atk: 4, spd: 3, dng: 3, pts: 150, from: 4 },
-    { k: 'mini0', n: MINI_NAMES[0], c: 'ARA BEKÇİ · KARA', d: 'Kıyıda yürür, dili boyunca bir ışın kilitler ve karşı kıyıya sıçrar.', hp: 70, atk: 4, spd: 1, dng: 4, pts: 800, from: 6 },
-    { k: 'mini1', n: MINI_NAMES[1], c: 'ARA BEKÇİ · SU', d: 'Nişanlı üçlü atar. Mürekkep halkasıyla birlikte kristal parçaları salar.', hp: 88, atk: 4, spd: 2, dng: 4, pts: 800, from: 16 },
-    { k: 'mini2', n: MINI_NAMES[2], c: 'ARA BEKÇİ · HAVA', d: 'Tüylerini yelpaze gibi saçar ve oyuncuya doğru dalış yapar.', hp: 106, atk: 4, spd: 5, dng: 4, pts: 800, from: 26 },
-    { k: 'boss0', n: BOSS_NAMES[0], c: 'BEKÇİ', d: 'Geniş yüzgeçli vatoz. Yankıları yelpaze halinde yayar ve tarama ışınıyla kanalı süpürür.', hp: 200, atk: 3, spd: 2, dng: 3, pts: 2500, from: 10 },
-    { k: 'boss1', n: BOSS_NAMES[1], c: 'BEKÇİ', d: 'İri kıskaçlı yengeç. Çift sarmal atar, sonra oyuncunun üzerine atılır.', hp: 310, atk: 4, spd: 3, dng: 4, pts: 2500, from: 20 },
-    { k: 'boss2', n: BOSS_NAMES[2], c: 'BEKÇİ', d: 'Fırtına akıntılarında yaşayan kanatlı yaratık. Geniş yaylımlar ve şimşekler salar.', hp: 420, atk: 4, spd: 4, dng: 4, pts: 2500, from: 30 },
-    { k: 'boss3', n: BOSS_NAMES[3], c: 'BEKÇİ', d: 'Sırtı kalın kabuklu bir avcı. Yarım halka dalgaları ve buz bombardımanı yapar.', hp: 530, atk: 5, spd: 1, dng: 4, pts: 2500, from: 40 },
-    { k: 'boss4', n: BOSS_NAMES[4], c: 'BEKÇİ', d: 'Kıvrık dokunaçlı anemon. Birkaç atış desenini dönüşümlü kullanır ve don dalgası salar.', hp: 640, atk: 5, spd: 3, dng: 5, pts: 2500, from: 50 },
-    { k: 'boss5', n: BOSS_NAMES[5], c: 'BEKÇİ', d: 'Çift kuyruklu yüzücü. Dolanan iki akış atar, ardından kuyruğuyla kanalı süpürür.', hp: 750, atk: 4, spd: 3, dng: 4, pts: 2500, from: 60 },
-    { k: 'boss6', n: BOSS_NAMES[6], c: 'BEKÇİ', d: 'Dallanan mercan yaratığı. Altı kollu sarmal yayar ve yoğun bir ışın çıkarır.', hp: 860, atk: 5, spd: 2, dng: 5, pts: 2500, from: 70 },
-    { k: 'boss7', n: BOSS_NAMES[7], c: 'BEKÇİ', d: 'Buz dişli mamut. Havada parçalanan buz kütleleri fırlatır ve zemini sarsar.', hp: 970, atk: 5, spd: 2, dng: 5, pts: 2500, from: 80 },
-    { k: 'boss8', n: BOSS_NAMES[8], c: 'BEKÇİ', d: 'Sis içinde kaybolup başka bir noktada belirir. Nişanlı yaylımlar ve karanlık halkalar salar.', hp: 1080, atk: 5, spd: 5, dng: 5, pts: 2500, from: 90 },
-    { k: 'boss9', n: BOSS_NAMES[9], c: 'BEKÇİ', d: 'Kutup ışıklarıyla parlayan ejder. Farklı bekçi desenlerini art arda kullanır.', hp: 1190, atk: 5, spd: 4, dng: 5, pts: 2500, from: 100 }
+    { k: 'mini0', n: 'BUZ GÖZCÜSÜ', c: 'ARA BEKÇİ · KARA', d: 'Kıyıdaki kristal kule. Dönen namlular ve uzun kilitlenmeli lazer; sonra karşı kıyıya sıçrar.', hp: 70, atk: 4, spd: 1, dng: 4, pts: 800, from: 6 },
+    { k: 'mini1', n: 'KUTUP KALAMARI', c: 'ARA BEKÇİ · SU', d: 'Nişanlı üçlü ve mürekkep halkası; halkayla birlikte kristal parçaları salar.', hp: 88, atk: 4, spd: 2, dng: 4, pts: 800, from: 16 },
+    { k: 'mini2', n: 'KIRAĞI ŞAHİNİ', c: 'ARA BEKÇİ · HAVA', d: 'Hızlı salınır, tüy yaylımı atar ve üstüne dalış yapar.', hp: 106, atk: 4, spd: 5, dng: 4, pts: 800, from: 26 },
+    { k: 'boss0', n: 'GÖZCÜ', c: 'BEKÇİ', d: 'Zırhlı gözetleme gemisi. Yelpaze ateşi; özel: Radar Süpürmesi.', hp: 200, atk: 3, spd: 2, dng: 3, pts: 2500, from: 10 },
+    { k: 'boss1', n: 'BUZ ÖRÜMCEĞİ', c: 'BEKÇİ', d: 'Kristal karınlı dev örümcek. Çift spiral; özel: Örümcek Atılımı.', hp: 310, atk: 4, spd: 3, dng: 4, pts: 2500, from: 20 },
+    { k: 'boss2', n: 'FIRTINA KARTALI', c: 'BEKÇİ', d: 'Şimşek taşıyan kartal. Geniş yaylım; özel: Fırtına.', hp: 420, atk: 4, spd: 4, dng: 4, pts: 2500, from: 30 },
+    { k: 'boss3', n: 'BUZ KALESİ', c: 'BEKÇİ', d: 'Yüzen taş kale. Yarım halka dalgası; özel: Bombardıman.', hp: 530, atk: 5, spd: 1, dng: 4, pts: 2500, from: 40 },
+    { k: 'boss4', n: 'KUZEY KRALI', c: 'BEKÇİ', d: 'Rün halkalı hükümdar. Önceki desenleri sırayla; özel: Don Dalgası.', hp: 640, atk: 5, spd: 3, dng: 5, pts: 2500, from: 50 },
+    { k: 'boss5', n: 'BUZ YILANI', c: 'BEKÇİ', d: 'Sudan yükselen deniz yılanı. Dolanan akışlar; özel: Kuyruk Süpürmesi.', hp: 750, atk: 4, spd: 3, dng: 4, pts: 2500, from: 60 },
+    { k: 'boss6', n: 'KRİSTAL GÖZ', c: 'BEKÇİ', d: 'Kristal halkalı dev göz. Altı kollu sarmal; özel: Ölüm Bakışı.', hp: 860, atk: 5, spd: 2, dng: 5, pts: 2500, from: 70 },
+    { k: 'boss7', n: 'KAR DEVİ', c: 'BEKÇİ', d: 'Kaya fırlatan buz devi. Parçalanan kaya; özel: Yer Sarsıntısı.', hp: 970, atk: 5, spd: 2, dng: 5, pts: 2500, from: 80 },
+    { k: 'boss8', n: 'GÖLGE KUZGUN', c: 'BEKÇİ', d: 'Işınlanan gölge kuş. Nişanlı beşli ve halka; özel: Karanlık.', hp: 1080, atk: 5, spd: 5, dng: 5, pts: 2500, from: 90 },
+    { k: 'boss9', n: 'BUZULUN TANRISI', c: 'BEKÇİ', d: 'Buzulun efendisi. Bütün desenler sırayla; özel: Yargı.', hp: 1190, atk: 5, spd: 4, dng: 5, pts: 2500, from: 100 }
   ];
   const PW_CARDS = [
     ['pw', 'GÜÇLENDİRME', 'Silahı bir kademe güçlendirir (16 kademe). Tam güçte misil yağmuru.'],
@@ -74,7 +74,7 @@
   function codexSee(k) { if (CDX.seen[k]) return; CDX.seen[k] = G.sec + 1; cdxSave(); G.toasts.push({ title: 'YENİ KART · ' + ((CODEX.find((c) => c.k === k) || {}).n || k), sub: 'Koleksiyona eklendi', reward: 0, t: 0 }); A.play('blastReady'); }
   function codexKill(k) { CDX.kills[k] = (CDX.kills[k] || 0) + 1; if (++cdxDirty >= 10) cdxSave(); }
   const cdxKey = (e) => e.type === 'boss' ? 'boss' + (e.kind || 0) : e.type === 'mini' ? 'mini' + (e.mk || 0) : e.type;
-  const ULTI_NAMES = ['YANKI TARAMASI', 'KISKAÇ ATILIMI', 'FIRTINA', 'BOMBARDIMAN', 'DON DALGASI', 'KUYRUK SÜPÜRMESİ', 'ÖLÜM BAKIŞI', 'YER SARSINTISI', 'KARANLIK', 'YARGI'];
+  const ULTI_NAMES = ['RADAR SÜPÜRMESİ', 'ÖRÜMCEK ATILIMI', 'FIRTINA', 'BOMBARDIMAN', 'DON DALGASI', 'KUYRUK SÜPÜRMESİ', 'ÖLÜM BAKIŞI', 'YER SARSINTISI', 'KARANLIK', 'YARGI'];
   function clearUltis() { lasers.length = 0; novas.length = 0; walls.length = 0; G.gust = null; G.dark = 0; }
   function startLunge(e, ring) { e.lg = { t: 0, lx: P.x, ring: !!ring, shot: false }; A.play('bigExplode'); }
   function novaCast(e, th, gaps) {      // don dalgası: halkada iki-üç açıklık var, oradan geçilir

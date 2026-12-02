@@ -395,13 +395,7 @@
     ctx.globalAlpha *= rise;
     FOES.drawBoss(ctx, e, x, y, G.t);
     ctx.restore();
-    if (e.armorOpen > 0 && !e.flee) {
-      const open = Math.min(1, e.armorOpen * 4);
-      glow(x, y, 27, '255,172,82', open * 0.72);
-      ctx.fillStyle = '#ffe4a9';
-      poly([x, y - 8, x + 6, y, x, y + 8, x - 6, y]);
-      text('ZIRH AÇIK', x, y + 48, 12, '#ffe4a9', 'center', 700);
-    }
+    if (e.armorOpen > 0 && !e.flee) text('ZIRH AÇIK', x, y + 48, 11, '#ffe4a9', 'center', 700);
   }
   function coinIcon(x, y, r, squash) {
     ctx.fillStyle = '#b97a12';
