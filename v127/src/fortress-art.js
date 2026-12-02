@@ -1,5 +1,5 @@
 /* Buzul Geçidi: BUZ KALESİ bonus modu çizimleri (dev altıgen buz blokları, silah modülleri, kristal parçası).
-   window.FORT.fmt(n) · drawBlock(ctx, b, x, y, t) · drawShatter(ctx, p, t) · drawModule(ctx, k, x, y, t, scale=1) · drawCrystalCoin(ctx, x, y, r, t) · MOD
+   window.FORT.fmt(n) · drawBlock(ctx, b, x, y, t) · drawShatter(ctx, p, t) · drawModule(ctx, k, x, y, scale=1, width=1) · drawCrystalCoin(ctx, x, y, r, t) · MOD
    b = { r, hp, maxHp, tier 0..9, flash 0..1, mod: null|'dd'|'crit'|'pierce'|'multi'|'chain'|'freeze', boss, seed? }
    Boss bloğu b.r ile çizilir; taç/dikenler r'nin ~%25 dışına taşar (oyun boss'a daha büyük r vermeli).
    Tarz foes.js / pickups.js ile aynı: degrade dolgu, koyu kontur, 'lighter' radyal parıltı, shadowBlur yok. */
@@ -379,15 +379,16 @@
     ICON[k](t);
   }
 
-  function drawModule(ctx, k, x, y, t, scale) {
+  function drawModule(ctx, k, x, y, scale, width = 1) {
     c = ctx;
     if (!ICON[k]) return;
     const s = scale || 1;
     c.save(); c.translate(x, y); c.scale(s, s);
     c.save(); c.globalCompositeOperation = 'lighter';
-    glow(0, 0, 17, MODC[k], 0.32 + 0.12 * Math.sin(t * 3.4));
+    glow(0, 0, 17, MODC[k], 0.32);
     c.restore();
-    badge(k, t, false);
+    c.scale(width, 1);
+    badge(k, 0, false);
     c.restore();
   }
 
