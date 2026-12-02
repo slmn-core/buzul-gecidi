@@ -167,6 +167,7 @@
 
   function updateShots(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].life -= dt) <= 0) bolts.splice(i, 1);
+    for (let i = discharges.length - 1; i >= 0; i--) if ((discharges[i].age += dt) >= 0.62) discharges.splice(i, 1);
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].life -= dt) <= 0) rings.splice(i, 1);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];

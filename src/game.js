@@ -223,6 +223,19 @@
     { col: ['#ff4a4a', '#8a1a1a', '#ff9a9a'], big: 1.1 },     // KARA DUL: kızıl
     { col: null, big: 1.3 }                                    // PRİZMA: gökkuşağı
   ];
+  // Yardımcı dronun gövdesi, gölgesi ve ışığı seçili gemiye uyar.
+  const DRONE_COLORS = [
+    ['#f48737', '#61351d', '255,178,91'],   // Keşif
+    ['#bce7f3', '#365b72', '154,231,255'],  // Kutup Tilkisi
+    ['#e84a44', '#641a28', '255,120,85'],   // Kızıl Şimşek
+    ['#aa69e5', '#432968', '218,159,255'],  // Mor Kuyruklu Yıldız
+    ['#48c98e', '#154c36', '126,255,177'],  // Zümrüt Ejder
+    ['#e8b94f', '#72531e', '255,223,117'],  // Altın İmparator
+    ['#4c9acb', '#243e65', '131,213,255'],  // Kutup Balinası
+    ['#4b5062', '#1b1c26', '255,93,104'],   // Kara Dul
+    ['#bbadee', '#554381', '170,238,255']   // Prizma
+  ];
+  const droneColors = (id) => DRONE_COLORS[id] || DRONE_COLORS[0];
   const trailCol = (id) => { const tr = SHIP_TRAIL[id] || SHIP_TRAIL[0]; return tr.col ? tr.col[Math.floor(Math.random() * tr.col.length)] : 'hsl(' + Math.floor((G.t * 120 + Math.random() * 60) % 360) + ',100%,70%)'; };
   const loadJ = (k, d) => { try { const v = JSON.parse(store(k) || 'null'); return Array.isArray(v) ? v : d; } catch (_) { return d; } };
   const G = {
@@ -246,7 +259,7 @@
     stats: { deaths: [], gates: 0 }
   };
   const P = { x: W / 2, wy: 40, vx: 0, speed: SPEED_CRUISE, inv: 0, fireCd: 0, tilt: 0, holdT: 0, charge: 0 };
-  let shots = [], ents = [], orbs = [], parts = [], pops = [], coinsL = [], shells = [], bolts = [], rings = [], lasers = [], novas = [], walls = [];
+  let shots = [], ents = [], orbs = [], parts = [], pops = [], coinsL = [], shells = [], bolts = [], rings = [], discharges = [], lasers = [], novas = [], walls = [];
   let armed = {};
   let muted = store('bg_muted') === '1';
 
@@ -1303,7 +1316,7 @@
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
     G.runCoins = 0; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;
-    G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; clearUltis();
+    G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; discharges.length = 0; clearUltis();
     G.slowT = 0; G.ghostT = 0; G.x2T = 0; G.combo = 0; G.comboT = 0; G.comboBest = 0; G.ev = null; meteors.length = 0; G.runFly0 = G.fly; G.runT0 = G.fly;
     G.st = { t0: G.fly, shots: 0, hits: 0, coins: 0, deaths: 0 };
     pilotStart();
@@ -1764,12 +1777,18 @@
     }
     G.wingCd = G.wing >= 2 ? 0.9 : 1.4; A.play('orb');
   }
+  const BLAST_COLORS = [
+    '255,162,81', '140,224,255', '255,207,83', '241,153,255', '110,255,166',
+    '255,217,105', '123,220,255', '255,105,119', '211,184,255'
+  ];
   // Gemiye göre özel yaylım
   function blastFx(c) {
     const k = G.sled;
+    discharges.push({ k, x: P.x, wy: P.wy + 13, charge: c, age: 0 });
+    if (discharges.length > 8) discharges.shift();
     if (k === 1) {      // buz mızrağı: delici düz hatlar
       const lanes = c >= 1 ? 7 : c > 0.4 ? 5 : 3, dm = 2 + Math.floor(G.power / 4) + (c >= 1 ? 1 : 0);
-      G.fxFlash = 0.24; G.fxCol = '160,230,255'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.24; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
       for (let i = 0; i < lanes; i++) for (let q = 0; q < 4; q++) shots.push({ x: P.x + (i - (lanes - 1) / 2) * 13, wy: P.wy + 14 + q * 14, v: 720 + P.speed, vx: (i - (lanes - 1) / 2) * 9, dmg: dm, pierce: 99, pellet: true, lance: true });
     } else if (k === 2) {      // zincir şimşek
       const n = 6 + Math.round(c * 3) + Math.floor(G.power / 5), dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0), hit = [];
@@ -1790,19 +1809,19 @@
         fx = best.x; fw = best.wy;
       }
       if (!hit.length) bolts.push({ x1: P.x, w1: P.wy + 14, x2: P.x + rand(-40, 40), w2: P.wy + 220, life: 0.4 });
-      G.fxFlash = 0.3; G.fxCol = '255,240,150'; G.shake = Math.max(G.shake, 6);
+      G.fxFlash = 0.3; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 6);
     } else if (k === 3) {      // yıldız halkası: her yöne fişek, yakındaki mermileri siler
       const n = 28 + Math.round(c * 14), v = 460, dm = 1 + Math.floor(G.power / 5) + (c >= 1 ? 1 : 0), R = 170 + 90 * c;
       for (let i = 0; i < n; i++) { const a = i / n * 6.2832; shots.push({ x: P.x, wy: P.wy, v: Math.cos(a) * v + P.speed, vx: Math.sin(a) * v, dmg: dm, pellet: true, star: true }); }
       for (let i = orbs.length - 1; i >= 0; i--) if (Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#ffb8f0'], 70); orbs.splice(i, 1); }
-      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.6 }); rings.push({ x: P.x, wy: P.wy, R: R * 1.5, life: 0.75 }); rings.push({ x: P.x, wy: P.wy, R: R * 2.1, life: 0.9 });
-      G.fxFlash = 0.3; G.fxCol = '255,170,240'; G.shake = Math.max(G.shake, 5);
+      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.6, duration: 0.6 }); rings.push({ x: P.x, wy: P.wy, R: R * 1.5, life: 0.75, duration: 0.75 }); rings.push({ x: P.x, wy: P.wy, R: R * 2.1, life: 0.9, duration: 0.9 });
+      G.fxFlash = 0.3; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
     } else if (k === 4) {      // ejder nefesi
-      G.breath = Math.max(G.breath, 1.3 + 0.7 * c); G.fxFlash = 0.22; G.fxCol = '255,150,60'; G.shake = Math.max(G.shake, 3);
+      G.breath = Math.max(G.breath, 1.3 + 0.7 * c); G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
     } else if (k === 5) {      // altın füze yağmuru
       const n = 9 + Math.round(c * 7) + Math.floor(G.power / 4), dm = 2 + Math.floor(G.power / 5), tg = [];
       for (let i = 0; i < ents.length; i++) { const e = ents[i], y = sy(e.wy); if (!e.dead && e.type !== 'beam' && e.type !== 'whirl' && y > 0 && y < PSY - 20) tg.push(e); }
-      G.fxFlash = 0.26; G.fxCol = '255,215,100'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.26; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
       for (let i = 0; i < n; i++) { const a = -1.25 + 2.5 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 14, wy: P.wy + 10, v: P.speed + 220, vx: Math.sin(a) * 320, dmg: dm, homing: true, gold: true, tgt: tg.length ? tg[i % tg.length] : null }); }
     } else if (k === 6) {      // Kutup Balinası: sonar dalgası — önündeki yayda hasar, mermiler silinir
       const R = 380 + 140 * c, dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0);      // ekranın üstüne kadar uzanır
@@ -1812,15 +1831,15 @@
         e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
       }
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
-      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, arc: true });
-      G.fxFlash = 0.22; G.fxCol = '120,220,255'; G.shake = Math.max(G.shake, 5);
+      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
+      G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
     } else if (k === 7) {      // Kara Dul: mayın tarlası
       const n = 8 + Math.round(c * 4), dm = 6 + Math.floor(G.power / 3);
       for (let i = 0; i < n; i++) { const a = -0.7 + 1.4 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 8, wy: P.wy + 12, v: P.speed + 260 + rand(-30, 30), vx: Math.sin(a) * 160, dmg: dm, mine: true, life: 6, pellet: true, pierce: 0 }); }      // ileri saçılır, sonra hedefe süzülür
-      G.fxFlash = 0.16; G.fxCol = '255,80,80';
+      G.fxFlash = 0.16; G.fxCol = BLAST_COLORS[k];
     } else if (k === 8) {      // Prizma: kesintisiz ışın
       G.beamT = Math.max(G.beamT || 0, 1.2 + 0.6 * c); G.beamAcc = 0;
-      G.fxFlash = 0.22; G.fxCol = '220,200,255'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
     } else pellets(c);
   }
   function fireBlast() {
@@ -2749,11 +2768,13 @@
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
     if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
+    const [hull, shade, light] = droneColors(G.sled);
     for (let i = 0; i < fDrones(); i++) {      // dronlar
       const p = fDronePos(i), bob = Math.sin(G.t * 4 + i * 2) * 2;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p[0], p[1] + bob, 14, '125,255,176', 0.3); ctx.restore();
-      ctx.fillStyle = '#1fae6a'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob, 6, 0, 6.3); ctx.fill();
-      ctx.fillStyle = '#d8ffe6'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob - 1.5, 2.4, 0, 6.3); ctx.fill();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p[0], p[1] + bob, 14, light, 0.3); ctx.restore();
+      ctx.fillStyle = hull; ctx.beginPath(); ctx.arc(p[0], p[1] + bob, 6, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = shade; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob - 1.5, 2.4, 0, 6.3); ctx.fill();
     }
   }
   function fortHud() {
@@ -3498,6 +3519,7 @@
 
   function updateShots(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].life -= dt) <= 0) bolts.splice(i, 1);
+    for (let i = discharges.length - 1; i >= 0; i--) if ((discharges[i].age += dt) >= 0.62) discharges.splice(i, 1);
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].life -= dt) <= 0) rings.splice(i, 1);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
@@ -4213,11 +4235,12 @@
     ctx.lineCap = 'round';
     for (let i = 0; i < shots.length; i++) {
       const s = shots[i], y = sy(s.wy);
-      if (s.flame) { const k = s.life / 0.5; glow(s.x, y, 12 + (1 - k) * 34, k > 0.6 ? '255,235,160' : k > 0.3 ? '255,140,40' : '230,70,30', 0.9 * k); continue; }
+      if (s.flame) { const k = s.life / 0.5; glow(s.x, y, 12 + (1 - k) * 34, k > 0.6 ? '224,255,196' : k > 0.3 ? BLAST_COLORS[4] : '39,160,113', 0.72 * k); continue; }
       const ux = s.vx || 0, uy = -(s.v - P.speed), ul = Math.hypot(ux, uy) || 1, tx = -ux / ul * 18, ty = -uy / ul * 18;
       glow(s.x, y, s.lance ? 24 : s.star ? 18 : s.gold ? 18 : s.pellet ? 8 : 9, s.lance ? '150,230,255' : s.star ? '255,160,240' : s.gold ? '255,210,90' : s.dmg > 1 ? '255,170,110' : '255,220,140', 0.7);
       const g = ctx.createLinearGradient(s.x, y, s.x + tx, y + ty);
-      g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+      const trail = s.lance ? BLAST_COLORS[1] : s.star ? BLAST_COLORS[3] : s.gold ? BLAST_COLORS[5] : s.mine ? BLAST_COLORS[7] : s.homing ? droneColors(G.sled)[2] : '255,198,138';
+      g.addColorStop(0, 'rgba(' + trail + ',0.9)'); g.addColorStop(1, 'rgba(' + trail + ',0)');
       ctx.strokeStyle = g; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(s.x, y); ctx.lineTo(s.x + tx, y + ty); ctx.stroke();
     }
@@ -4234,16 +4257,29 @@
         ctx.fillStyle = bl > 0.5 ? '#ff6a6a' : '#7a2a2a'; ctx.beginPath(); ctx.arc(s.x, y, 1.8, 0, 6.3); ctx.fill();
         ctx.fillStyle = '#fffbe8'; continue;
       }
-      if (s.lance) { ctx.fillStyle = 'rgba(127,227,255,0.45)'; ctx.fillRect(s.x - 5, sy(s.wy) - 18, 10, 34); ctx.fillStyle = '#7fe3ff'; ctx.fillRect(s.x - 3, sy(s.wy) - 17, 6, 32); ctx.fillStyle = '#ffffff'; ctx.fillRect(s.x - 1.4, sy(s.wy) - 16, 2.8, 30); ctx.fillStyle = '#fffbe8'; continue; }
-      if (s.star) { ctx.fillStyle = '#ffd6f6'; ctx.beginPath(); ctx.arc(s.x, sy(s.wy), 4.6, 0, 6.3); ctx.fill(); ctx.fillStyle = '#fffbe8'; continue; }
+      if (s.lance || s.star) {
+        const y = sy(s.wy);
+        ctx.save(); ctx.translate(s.x, y);
+        if (s.lance) {
+          ctx.rotate(Math.atan2(s.vx, s.v - P.speed));
+          ctx.fillStyle = '#86d8ff'; poly([0, -20, 4, -8, 2, 16, -2, 16, -4, -8]);
+          ctx.fillStyle = '#f2fdff'; poly([0, -17, 1.2, -7, 0, 10, -1.2, -7]);
+        } else {
+          ctx.rotate(G.t * 3 + s.vx * 0.012);
+          ctx.fillStyle = '#ffd5fb'; poly([0, -6, 1.8, -1.8, 5, 0, 1.8, 1.8, 0, 6, -1.8, 1.8, -5, 0, -1.8, -1.8]);
+          ctx.fillStyle = '#fff6ff'; ctx.fillRect(-1, -1, 2, 2);
+        }
+        ctx.restore();
+        continue;
+      }
       if (s.homing) {      // güdümlü füze: gövde, burun, kanatçık, itici alevi
         const y = sy(s.wy), ux = s.vx || 0, uy = -(s.v - P.speed), a = Math.atan2(uy, ux) + Math.PI / 2;
         ctx.save(); ctx.translate(s.x, y); ctx.rotate(a); if (s.gold) ctx.scale(1.8, 1.8);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 6, 8, '120,255,190', 0.7);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 6, 8, s.gold ? BLAST_COLORS[5] : droneColors(G.sled)[2], 0.7);
         ctx.fillStyle = '#fff6da'; poly([-1.6, 4, 1.6, 4, 0, 9 + Math.random() * 4]); ctx.restore();
         ctx.fillStyle = s.gold ? '#fff1b0' : '#e8f3ff'; ctx.fillRect(-1.6, -4, 3.2, 8);
-        ctx.fillStyle = s.gold ? '#e0a21b' : '#3cc98d'; poly([-1.6, -4, 1.6, -4, 0, -7.5]);
-        ctx.fillStyle = s.gold ? '#9a6a0c' : '#1f6b52'; poly([-1.6, 1.5, -4, 4.5, -1.6, 4]); poly([1.6, 1.5, 4, 4.5, 1.6, 4]);
+        ctx.fillStyle = s.gold ? '#e0a21b' : droneColors(G.sled)[0]; poly([-1.6, -4, 1.6, -4, 0, -7.5]);
+        ctx.fillStyle = s.gold ? '#9a6a0c' : droneColors(G.sled)[1]; poly([-1.6, 1.5, -4, 4.5, -1.6, 4]); poly([1.6, 1.5, 4, 4.5, 1.6, 4]);
         ctx.restore(); ctx.fillStyle = '#fffbe8';
       }
       else if (s.pellet) { ctx.beginPath(); ctx.arc(s.x, sy(s.wy), 2.2, 0, 6.3); ctx.fill(); }
@@ -4251,40 +4287,91 @@
     }
   }
 
-  function drawBlastFx() {      // zincir şimşek, yıldız halkası, sonar, prizma ışını
+  function drawDischarges() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    for (const fx of discharges) {
+      const progress = fx.age / 0.62, fade = (1 - progress) ** 2;
+      const spread = 0.8 + fx.charge * 0.33;
+      const y = sy(fx.wy), rgb = BLAST_COLORS[fx.k] || BLAST_COLORS[0];
+      glow(fx.x, y, (24 + progress * 36) * spread, rgb, fade * 0.65);
+      if (progress < 0.22) glow(fx.x, y, 15 * spread, '255,250,235', 0.8 * (1 - progress / 0.22));
+      ctx.save();
+      ctx.translate(fx.x, y);
+      const full = fx.k === 3, fan = fx.k === 6 ? 1.05 : fx.k === 1 || fx.k === 8 ? 0.25 : 0.9;
+      const count = full ? 12 : 8;
+      for (let i = 0; i < count; i++) {
+        const a = -Math.PI / 2 + (full ? i * Math.PI * 2 / count : (2 * i / (count - 1) - 1) * fan);
+        const r = (9 + progress * (48 + (i % 3) * 17)) * spread;
+        const tip = r + (7 + (fx.k === 1 ? 13 : 0)) * fade;
+        ctx.strokeStyle = 'rgba(' + rgb + ',' + fade * 0.86 + ')';
+        ctx.lineWidth = fx.k === 7 ? 2.4 : 1.35;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        ctx.lineTo(Math.cos(a) * tip, Math.sin(a) * tip);
+        ctx.stroke();
+      }
+      if (fx.k !== 3 && fx.k !== 6) {
+        ctx.strokeStyle = 'rgba(' + rgb + ',' + fade * 0.48 + ')';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        const radius = (11 + progress * 35) * spread;
+        ctx.ellipse(0, 0, radius, radius * 0.56, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawBlastFx() {
+    if (discharges.length) drawDischarges();
     if (G.beamT > 0) {
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      const k = Math.min(1, G.beamT * 4), hue = (G.t * 240) % 360;
-      ctx.fillStyle = 'hsla(' + hue + ',100%,80%,' + (0.25 * k) + ')'; ctx.fillRect(P.x - 16, -10, 32, PSY);
-      ctx.fillStyle = 'hsla(' + ((hue + 120) % 360) + ',100%,85%,' + (0.5 * k) + ')'; ctx.fillRect(P.x - 7, -10, 14, PSY);
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * k) + ')'; ctx.fillRect(P.x - 2.5, -10, 5, PSY);
-      glow(P.x, PSY - 14, 30, '230,210,255', 0.8 * k);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const alpha = Math.min(1, G.beamT * 6);
+      const width = 13 + 2 * Math.sin(G.t * 26);
+      const spectrum = ctx.createLinearGradient(P.x - width, 0, P.x + width, 0);
+      spectrum.addColorStop(0, 'rgba(140,202,255,0)');
+      spectrum.addColorStop(0.24, 'rgba(135,216,255,' + alpha * 0.46 + ')');
+      spectrum.addColorStop(0.5, 'rgba(255,255,248,' + alpha * 0.96 + ')');
+      spectrum.addColorStop(0.76, 'rgba(230,152,255,' + alpha * 0.48 + ')');
+      spectrum.addColorStop(1, 'rgba(230,152,255,0)');
+      ctx.fillStyle = spectrum;
+      ctx.fillRect(P.x - width, -10, width * 2, PSY - 4);
+      for (let i = 0; i < 9; i++) {
+        const y = PSY - 18 - ((G.t * 650 + i * 57) % PSY);
+        ctx.fillStyle = 'rgba(240,235,255,' + alpha * 0.66 + ')';
+        ctx.fillRect(P.x + Math.sin(i * 2.6 + G.t * 6) * width * 0.65, y, 1, 10);
+      }
+      glow(P.x, PSY - 14, 30, BLAST_COLORS[8], alpha * 0.65);
       ctx.restore();
     }
     if (!bolts.length && !rings.length) return;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (let i = 0; i < bolts.length; i++) {
       const b = bolts[i], a = Math.min(1, b.life / 0.3), y1 = sy(b.w1), y2 = sy(b.w2), pts = [b.x1, y1];
-      for (let q = 1; q < 8; q++) { const f = q / 8; pts.push(b.x1 + (b.x2 - b.x1) * f + rand(-11, 11), y1 + (y2 - y1) * f + rand(-7, 7)); }
+      for (let q = 1; q < 8; q++) { const f = q / 8; pts.push(b.x1 + (b.x2 - b.x1) * f + (hash(b.x1 + b.x2 + q * 17) - 0.5) * 23, y1 + (y2 - y1) * f + (hash(b.w1 + b.w2 + q * 13) - 0.5) * 15); }
       pts.push(b.x2, y2);
       for (let w = 0; w < 3; w++) {      // dış hale, sarı gövde, beyaz çekirdek
         ctx.strokeStyle = w === 2 ? 'rgba(255,255,255,' + a + ')' : w ? 'rgba(255,230,90,' + (0.9 * a) + ')' : 'rgba(255,200,60,' + (0.3 * a) + ')';
-        ctx.lineWidth = w === 2 ? 3 : w ? 8 : 22;
+        ctx.lineWidth = w === 2 ? 1.7 : w ? 4.5 : 14;
         ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let q = 2; q < pts.length; q += 2) ctx.lineTo(pts[q], pts[q + 1]); ctx.stroke();
       }
       ctx.strokeStyle = 'rgba(255,245,170,' + (0.7 * a) + ')'; ctx.lineWidth = 1.5;      // yan dallar
-      for (let q = 4; q < pts.length - 2; q += 4) { ctx.beginPath(); ctx.moveTo(pts[q], pts[q + 1]); ctx.lineTo(pts[q] + rand(-34, 34), pts[q + 1] + rand(-26, 26)); ctx.stroke(); }
+      for (let q = 4; q < pts.length - 2; q += 4) { ctx.beginPath(); ctx.moveTo(pts[q], pts[q + 1]); ctx.lineTo(pts[q] + (hash(b.x2 + q) - 0.5) * 55, pts[q + 1] + (hash(b.w2 + q) - 0.5) * 42); ctx.stroke(); }
       glow(b.x2, y2, 40, '255,240,150', 0.95 * a); glow(b.x1, y1, 24, '255,240,150', 0.7 * a);
     }
     for (let i = 0; i < rings.length; i++) {
-      const r = rings[i], k = 1 - Math.min(1, r.life / 0.6), rr = r.R * (0.2 + 0.8 * k), ry = sy(r.wy);
+      const r = rings[i], k = 1 - clamp(r.life / r.duration, 0, 1), rr = r.R * (0.08 + 0.92 * (1 - (1 - k) ** 2)), ry = sy(r.wy);
       if (r.arc) {      // sonar: öne bakan yay
-        ctx.strokeStyle = 'rgba(120,220,255,' + (0.9 * (1 - k)) + ')'; ctx.lineWidth = 16 * (1 - k) + 2;
+        ctx.strokeStyle = 'rgba(120,220,255,' + (0.9 * (1 - k)) + ')'; ctx.lineWidth = 9 * (1 - k) + 1;
         ctx.beginPath(); ctx.arc(r.x, ry, rr, -Math.PI / 2 - 1.05, -Math.PI / 2 + 1.05); ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, ry, rr, -Math.PI / 2 - 1.05, -Math.PI / 2 + 1.05); ctx.stroke();
         continue;
       }
-      ctx.strokeStyle = 'rgba(255,170,240,' + (0.95 * (1 - k)) + ')'; ctx.lineWidth = 22 * (1 - k) + 3;
+      ctx.strokeStyle = 'rgba(255,170,240,' + (0.95 * (1 - k)) + ')'; ctx.lineWidth = 11 * (1 - k) + 1;
       ctx.beginPath(); ctx.arc(r.x, ry, rr, 0, 6.3); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(r.x, ry, rr, 0, 6.3); ctx.stroke();
@@ -4357,7 +4444,8 @@
     }
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
-    if (G.wing) {      // yardımcı dronlar: dönen halka, çift itici, füze kapsülleri; kademe arttıkça zırh ve altın şerit
+    if (G.wing) {
+      const [hull, shade, light] = droneColors(G.sled);
       for (let q = -1; q <= 1; q += 2) {
         const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
@@ -4366,18 +4454,18 @@
         ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15 + aim);
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(5, 9, 6, 4, 0, 0, 6.3); ctx.fill();      // gölge
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        glow(0, 0, 13, lv >= 3 ? '255,220,120' : '80,240,170', 0.35);
-        for (let s2 = -1; s2 <= 1; s2 += 2) { const fl = 4 + Math.random() * 3; ctx.fillStyle = 'rgba(120,255,200,0.85)'; poly([s2 * 3 - 1.3, 5, s2 * 3 + 1.3, 5, s2 * 3, 5 + fl]); }
+        glow(0, 0, 13, light, 0.35);
+        for (let s2 = -1; s2 <= 1; s2 += 2) { const fl = 4 + Math.random() * 3; ctx.fillStyle = 'rgba(' + light + ',0.85)'; poly([s2 * 3 - 1.3, 5, s2 * 3 + 1.3, 5, s2 * 3, 5 + fl]); }
         if (fire) glow(0, -9, 9, '255,255,220', 0.9);
         ctx.restore();
         const g = ctx.createLinearGradient(-6, -6, 6, 6);
-        g.addColorStop(0, lv >= 3 ? '#4fe0a0' : '#3cc98d'); g.addColorStop(1, lv >= 3 ? '#0d5a3c' : '#0f4a35');
+        g.addColorStop(0, hull); g.addColorStop(1, shade);
         ctx.fillStyle = g; poly([0, -9, 5, -4, 6.5, 3, 3.5, 6, -3.5, 6, -6.5, 3, -5, -4]);      // gövde
-        ctx.strokeStyle = '#06140f'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 1.2; ctx.stroke();
         for (let s2 = -1; s2 <= 1; s2 += 2) {      // yan füze kapsülleri
           ctx.fillStyle = '#1b2a33'; ctx.fillRect(s2 * 6.5 - 1.6, -4, 3.2, 8);
           ctx.fillStyle = lv >= 2 ? '#ff6a5a' : '#cfe9ff'; ctx.fillRect(s2 * 6.5 - 1.6, -5.5, 3.2, 2);
-          if (lv >= 2) { ctx.fillStyle = '#2c6b52'; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
+          if (lv >= 2) { ctx.fillStyle = shade; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
         }
         if (lv >= 3) {
           ctx.fillStyle = '#243848';
@@ -4386,9 +4474,9 @@
           ctx.fillRect(-11, -4, 3, 2); ctx.fillRect(8, -4, 3, 2);
         }
         ctx.fillStyle = '#dff7ff'; ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 3, 0, 0, 6.3); ctx.fill();      // göz
-        ctx.fillStyle = '#18b8ff'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();
+        ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();
         if (lv >= 3) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(0, -7); ctx.lineTo(4, 4); ctx.stroke(); }
-        ctx.strokeStyle = 'rgba(160,255,210,' + (0.5 + 0.3 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1;      // dönen tarama halkası
+        ctx.strokeStyle = 'rgba(' + light + ',' + (0.5 + 0.3 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1;      // dönen tarama halkası
         ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q, G.t * 3 * q + 1.6); ctx.stroke();
         ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q + 3.14, G.t * 3 * q + 4.7); ctx.stroke();
         ctx.restore();
@@ -4501,7 +4589,7 @@
     g.addColorStop(0, 'rgba(2,6,12,0)'); g.addColorStop(1, 'rgba(2,6,12,' + (0.2 + 0.35 * G.night) + ')');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (G.flash > 0) { ctx.fillStyle = 'rgba(255,236,190,' + (G.flash * 0.5) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (G.fxFlash > 0) { ctx.fillStyle = 'rgba(' + (G.fxCol || '255,255,255') + ',' + (G.fxFlash * 1.4) + ')'; ctx.fillRect(0, 0, W, H); }      // özel yaylım parlaması
+    if (G.fxFlash > 0) { ctx.fillStyle = 'rgba(' + (G.fxCol || '255,255,255') + ',' + (G.fxFlash * 0.32) + ')'; ctx.fillRect(0, 0, W, H); }      // özel yaylım parlaması
     if (G.edge > 0) {      // bekçiye isabet: ekran kenarı kısa parlar
       const eg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
       eg.addColorStop(0, 'rgba(255,120,80,0)'); eg.addColorStop(1, 'rgba(255,120,80,' + (G.edge * 4.5) + ')');
