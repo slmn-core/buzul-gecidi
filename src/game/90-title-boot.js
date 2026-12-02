@@ -107,8 +107,8 @@
       const w = BTN.titleWeekly;      // sağ yarı: Buz Kalesi (her zaman açık)
       ctx.fillStyle = 'rgba(8,30,48,0.9)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
       ctx.strokeStyle = 'rgba(127,214,240,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      fitText('BUZ KALESİ' + (IS_TOUCH ? '' : '  ·  W'), w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#e6fbff', 700);
-      fitText(F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SAYILARI PATLAT', w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#9fe8ff', 500);
+      fitText(FORT_TITLE, w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#e6fbff', 700);
+      fitText(F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'İKMAL ÜSSÜNÜ KORU', w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#9fe8ff', 500);
     }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
