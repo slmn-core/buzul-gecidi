@@ -127,7 +127,7 @@
       while (G.beamAcc >= 0.05) {
         G.beamAcc -= 0.05;
         const dm = 2 + Math.floor(G.power / 6);
-        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= dm * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
+        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
         for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy && Math.abs(orbs[i].x - P.x) < 12) { boom(orbs[i].x, orbs[i].wy, 5, ['#ffffff', '#e0c8ff'], 60); orbs.splice(i, 1); }
       }
     }
@@ -174,8 +174,11 @@
     }
     A.setWeaponCharge(P.charge);
 
-    // ısı
-    G.heat -= HEAT_DRAIN * s.def.drain * (1 + 0.1 * s.loop) * dt * (G.av === 0 ? 0.85 : 1);      // Nova: yakıt yavaş biter
+    // Seyir hızında normal tüketim, düşük hızda tasarruf, yüksek hızda ek tüketim.
+    const heatSpeed = P.speed < vCr
+      ? 1 - 0.15 * clamp((vCr - P.speed) / (vCr - vMin), 0, 1)
+      : 1 + 0.10 * clamp((P.speed - vCr) / (vMax - vCr), 0, 1);
+    G.heat -= HEAT_DRAIN * heatSpeed * s.def.drain * (1 + 0.1 * s.loop) * dt * (G.av === 0 ? 0.85 : 1);      // Nova: yakıt yavaş biter
     let charging = false;
     for (let k = G.sec; k <= G.sec + 1 && !charging; k++) {
       const vs = sec(k).vents;

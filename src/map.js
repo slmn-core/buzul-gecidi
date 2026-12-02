@@ -288,7 +288,6 @@
     const ok = canStart(st, k);
     UI.button(BTN.start, 'BAŞLA', locked ? 'KİLİTLİ' : costTxt, true, ok, 0);
     UI.button(BTN.back, 'GERİ', null, false, true, 0);
-    if (!UI.IS_TOUCH) { UI.text('↑↓ seç · PgUp/PgDn ±10', 40, 614, 10, 'rgba(190,215,240,0.6)', 'left', 500); UI.text('Enter başla · Esc geri', 40, 628, 10, 'rgba(190,215,240,0.6)', 'left', 500); }
   }
 
   // ---- fizik ------------------------------------------------------------

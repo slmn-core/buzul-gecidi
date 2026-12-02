@@ -61,34 +61,41 @@
     c.fillStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x - r * 0.3, y - r * 0.3, r * (0.4 + U * 0.3), 0, TAU); c.fill();
   }
-  // özel saldırı şarjı: çekirdeğe akan kıvılcımlar, daralan halkalar, ışık direği (U = e.ulti)
-  function charge(x, y, cx, cy, t, hue) {
-    if (U <= 0.01) return;
-    const pul = 0.5 + 0.5 * Math.sin(t * 11);
+  // Şarj ilerledikçe iki yay çekirdeğe yaklaşır, son anda beyazlaşır.
+  function charge(cx, cy, hue, scale, progress) {
+    if (progress <= 0.01) return;
+    const r = (51 - progress * 34) * scale;
+    const sweep = 0.48 + progress * 0.52;
     add();
-    glow(cx, cy, 34 + 56 * U, hue, U * (0.16 + 0.1 * pul));
-    const N = 16;
+    glow(cx, cy, (19 + progress * 13) * scale, hue, progress * 0.38);
     c.lineCap = 'round';
-    for (let i = 0; i < N; i++) {
-      const p = (t * 1.5 + i * 0.3137) % 1, r = (1 - p) * 82 * (0.6 + 0.4 * U), a = i * 2.399 + t * 2.2 + p * 3.5;
-      const px = cx + Math.cos(a) * r * 1.15, py = cy + Math.sin(a) * r * 0.62, al = U * (0.25 + 0.75 * p);
-      const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy) || 1, L = 5 + p * 6;
-      c.strokeStyle = 'rgba(' + hue + ',' + A(al) + ')'; c.lineWidth = 1 + p * 1.4;
-      c.beginPath(); c.moveTo(px, py); c.lineTo(px + dx / d * L, py + dy / d * L); c.stroke();
-      c.fillStyle = rgba(255, 255, 255, al); c.beginPath(); c.arc(px, py, 0.8 + p * 1.3, 0, TAU); c.fill();
-    }
-    for (let k = 0; k < 3; k++) {
-      const p = (t * 1.1 + k / 3) % 1, r = 8 + (1 - p) * 68 * U;
-      c.strokeStyle = 'rgba(' + hue + ',' + A(U * (1 - p) * 0.5) + ')'; c.lineWidth = 1.5;
-      ell(cx, cy, r * 1.15, r * 0.62); c.stroke();
-    }
-    if (U > 0.6) {      // tam şarj: dikey ışık direği + beyaz parlama
-      const k = (U - 0.6) / 0.4, g = c.createLinearGradient(0, cy - 70, 0, cy + 30);
-      g.addColorStop(0, 'rgba(' + hue + ',0)'); g.addColorStop(0.55, 'rgba(255,255,255,' + A(k * 0.28) + ')'); g.addColorStop(1, 'rgba(' + hue + ',0)');
-      c.fillStyle = g; c.fillRect(cx - 2 - k * 2.5, cy - 70, 4 + k * 5, 100);
-      glow(cx, cy, 16, '255,255,255', k * (0.15 + 0.2 * pul));
+    for (const offset of [0, Math.PI]) {
+      c.beginPath();
+      c.ellipse(cx, cy, r, r * 0.72, 0, offset - sweep, offset + sweep);
+      c.strokeStyle = 'rgba(' + hue + ',' + A(0.34 + progress * 0.42) + ')';
+      c.lineWidth = (1.2 + progress * 0.8) * scale;
+      c.stroke();
+      if (progress >= 0.8) {
+        c.strokeStyle = rgba(255, 246, 222, (progress - 0.8) * 4);
+        c.lineWidth = 0.8 * scale;
+        c.stroke();
+      }
     }
     end();
+  }
+
+  // Açık zırhı kaplamadan, o bekçinin gerçek çekirdeğini işaretle.
+  function exposedCore(x, y, timeLeft) {
+    const a = Math.min(1, timeLeft * 4);
+    add();
+    glow(x, y, 16, '255,171,85', a * 0.5);
+    end();
+    c.strokeStyle = rgba(255, 228, 170, a * 0.95);
+    c.lineWidth = 1.25;
+    for (const sign of [-1, 1]) {
+      line([x + sign * 12, y - 6, x + sign * 16, y, x + sign * 12, y + 6]);
+      c.stroke();
+    }
   }
   // kalın gövde: koyu dış kontur + degrade boru + üstte ince parlama
   function tube(p, r, fill, fl, hiA) {
@@ -1013,78 +1020,100 @@
 
   // ---------- 2 · FIRTINA KARTALI: tüy katmanlı çırpan kanatlar, fırtına bulutları, şimşek, beyaz baş aşağı bakar ----------
   function eagle(e, x, y, t, fl, hpf) {
-    const ph = e.ph || 0, fp = Math.sin(t * (4 + LG * 3) + ph) * 8, pul = 0.5 + 0.5 * Math.sin(t * 3), flash = Math.sin(t * 3 + ph) > 0.82 || U > 0.55, low = hpf < 0.5;
-    base(x, y, t, 50, 14, 0.3);
-    // fırtına bulutları (kanatların arkasında), şimşekte aydınlanır
-    for (let s = -1; s <= 1; s += 2) for (let i = 0; i < 4; i++) {
-      const cx = x + s * (28 + i * 8 + Math.sin(t * 0.8 + i + s) * 2), cy = y - 27 - fp * 0.4 + (i % 2) * 9 + Math.sin(t * 1.1 + i * 2) * 1.5, r = 9.5 - i;
-      ell(cx, cy, r * 1.5, r); c.fillStyle = rad(cx, cy, r * 1.5, flash ? 'rgba(200,215,245,0.7)' : 'rgba(150,160,190,0.6)', 'rgba(50,56,85,0.55)', 'rgba(30,34,55,0)'); c.fill();
+    const ph = e.ph || 0;
+    const beat = Math.sin(t * (4 + LG * 3) + ph);
+    const bank = Math.sin(t * 1.4 + ph) * 0.09;
+    base(x, y, t, 51, 15, 0.3);
+    c.save();
+    c.translate(x, y);
+    c.rotate(bank);
+    c.lineJoin = 'round';
+
+    // Kuyruk ve telekler, kuşun ileri yönünün tersine taranır.
+    for (let k = -2; k <= 2; k++) {
+      feather(k * 2.6, -12, k * 0.21, -1, 24 - Math.abs(k) * 2, 3.7, fl, 0.4,
+        '#e1ebef', '#72879e', 'rgba(224,238,249,0.6)');
     }
-    if (flash) { add(); glow(x, y - 22, 70, '160,210,255', 0.2 + U * 0.15); end(); }
-    // kanatlar: ikincil tüyler → birincil yelpaze → örtü tüyleri
-    for (let s = -1; s <= 1; s += 2) {
-      const wx = x + s * 24, wy = y - 9 - fp * 0.6;      // bilek
-      for (let k = 0; k < 4; k++) feather(x + s * (9 + k * 4), y - 9 - fp * 0.15 * k, s * 0.3, -0.95, 15 + (k % 2) * 2, 3, fl, 1, '#5a2e10', '#3a1a06', 'rgba(255,200,140,0.3)');
-      for (let k = 6; k >= 0; k--) {
-        const th = -1.2 + k * 0.23, L = 31 - Math.abs(k - 2.5) * 2.4;
-        feather(wx + s * k * 1.2, wy + k * 1.6, s * Math.cos(th), Math.sin(th), L, 3.4, fl, k % 2 ? 1.5 : 0.7, '#4a2408', k % 2 ? '#e9a94a' : '#c47a2a', 'rgba(255,215,150,0.35)');
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side, 1);
+      c.translate(7, -2);
+      c.rotate(beat * 0.11 - LG * 0.12);
+      for (let k = 0; k < 9; k++) {
+        const outer = k / 8;
+        const root = 11 + 27 * outer;
+        const angle = -1.6 + 1.24 * outer;
+        feather(root, -3 - 7 * outer, Math.cos(angle), Math.sin(angle), 15 + 13 * outer, 4.1,
+          fl, 0.45, '#f0f4f3', k % 2 ? '#60778f' : '#8398a9', 'rgba(228,243,253,0.48)');
       }
-      path([x + s * 6, y - 10, x + s * 16, y - 14 - fp * 0.4, wx + s * 2, wy - 3.5, wx + s * 12, wy, wx + s * 10, wy + 7, wx + s * 3, wy + 10, x + s * 16, y + 4, x + s * 8, y + 5]);
-      c.fillStyle = fl ? '#ffffff' : lin(x, y - 12, wx + s * 8, wy + 10, '#c8863a', '#4a2408'); c.fill();
-      c.strokeStyle = OUT; c.lineWidth = 1.6; c.lineJoin = 'round'; c.stroke();
-      c.strokeStyle = 'rgba(40,20,8,0.45)'; c.lineWidth = 0.9; c.beginPath();      // örtü tüyü pulları (iki sıra)
-      for (let r = 0; r < 2; r++) for (let q = 0; q < 4; q++) { const px = x + s * (10 + q * 5.5 + r * 2.5), py = y - 9 + r * 6 - fp * 0.2 * (q / 4); c.moveTo(px - s * 2.5, py); c.quadraticCurveTo(px, py + 3, px + s * 2.5, py); }
-      c.stroke();
-      c.strokeStyle = 'rgba(255,240,210,0.55)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x + s * 7, y - 10); c.quadraticCurveTo(x + s * 16, y - 15 - fp * 0.4, wx, wy - 3); c.stroke();      // kenar ışığı
+      c.beginPath();
+      c.moveTo(-4, 5);
+      c.bezierCurveTo(7, 5, 12, 1, 24, -1);
+      c.bezierCurveTo(36, -3, 48, -8, 56, -14);
+      c.bezierCurveTo(40, -19, 22, -14, 9, -8);
+      c.quadraticCurveTo(1, -7, -4, -4);
+      c.closePath();
+      c.fillStyle = fl ? '#fff' : lin(3, -12, 23, 8, '#fcfdf5', '#b4c6d2', '#617b92');
+      c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
+      for (let k = 0; k < 6; k++) {
+        const px = 7 + k * 6.3, py = -4 - k * 1.6;
+        c.beginPath();
+        c.moveTo(px, py + 3);
+        c.quadraticCurveTo(px + 6, py - 1, px + 6, py - 5);
+        c.strokeStyle = 'rgba(43,69,91,0.42)'; c.lineWidth = 0.85; c.stroke();
+      }
+      if (U > 0.35) {
+        const a = (U - 0.35) / 0.65;
+        const tick = Math.sin(t * 28 + side);
+        add();
+        glow(53, -14, 15, '157,218,255', a * 0.54);
+        line([45, -13, 50, -16 + tick, 53, -13, 58, -17 - tick]);
+        c.strokeStyle = rgba(204, 237, 255, a * 0.9); c.lineWidth = 1.25; c.stroke();
+        end();
+      }
+      c.restore();
     }
-    // kuyruk yelpazesi (üstte, beyaz uçlu)
-    for (let k = -2; k <= 2; k++) { const a = -PI / 2 + k * 0.26; feather(x + k * 2, y - 12, Math.cos(a), Math.sin(a), 21 - Math.abs(k) * 1.5, 3.2, fl, 1, '#3a1c08', '#f4f7fb', 'rgba(60,40,20,0.6)'); }
-    // gövde (omuzda geniş, başa doğru daralır) + göğüs pulları
-    shape([x, y - 16, x + 10, y - 8, x + 11, y + 2, x + 8, y + 12, x, y + 16, x - 8, y + 12, x - 11, y + 2, x - 10, y - 8], x - 11, y - 16, x + 11, y + 16, '#e0ad62', '#4a2408', fl, OUT, 1.7);
-    c.strokeStyle = 'rgba(40,20,8,0.5)'; c.lineWidth = 0.9; c.beginPath();
-    for (let r = 0; r < 4; r++) for (let q = -1; q <= 1; q++) { const px = x + q * 5 + (r % 2) * 2.5, py = y - 7 + r * 5; c.moveTo(px - 2.5, py); c.quadraticCurveTo(px, py + 2.5, px + 2.5, py); }
-    c.stroke();
-    core(x, y + 1, 5, hpf, '255,180,80', t);
-    // pençeler arasında tutulan şimşek (boynun arkasından geçer, iki yandan taşar)
-    const ly = y + 18, jt = Math.floor(t * 30) % 3;
-    add(); c.lineCap = 'round'; c.lineJoin = 'round';
-    const bolt = [x - 15, ly + 1, x - 9 + jt, ly - 2, x - 2 - jt, ly + 2, x + 5, ly - 2 + jt, x + 15, ly + 1];
-    line(bolt); c.strokeStyle = rgba(140, 200, 255, 0.5 + U * 0.3); c.lineWidth = 4 + U * 3; c.stroke();
-    line(bolt); c.strokeStyle = 'rgba(255,255,255,0.95)'; c.lineWidth = 1.2; c.stroke();
-    glow(x - 15, ly + 1, 7 + U * 4, '160,210,255', 0.7); glow(x + 15, ly + 1, 7 + U * 4, '160,210,255', 0.7);
-    if (flash) {      // kanat uçlarından aşağı inen şimşekler
-      for (let s = -1; s <= 1; s += 2) {
-        const p = [x + s * 50, y - 14 - fp, x + s * (55 + jt), y - 4, x + s * 49, y + 2 + jt, x + s * (57 - jt), y + 12, x + s * 52, y + 20];
-        line(p); c.strokeStyle = 'rgba(140,200,255,0.5)'; c.lineWidth = 4; c.stroke();
-        line(p); c.strokeStyle = 'rgba(255,255,255,0.95)'; c.lineWidth = 1.3; c.stroke();
-        glow(x + s * 50, y - 14 - fp, 10, '160,210,255', 0.6);
+
+    // Sırt, ense ve baş tek kontur; renk geçişi beyaz bağır tüylerine uzanır.
+    c.beginPath();
+    c.moveTo(0, -23);
+    c.bezierCurveTo(11, -21, 15, -10, 12, -1);
+    c.bezierCurveTo(10, 5, 8, 8, 8, 14);
+    c.bezierCurveTo(8, 24, -8, 24, -8, 14);
+    c.bezierCurveTo(-8, 8, -10, 5, -12, -1);
+    c.bezierCurveTo(-15, -10, -11, -21, 0, -23);
+    c.closePath();
+    c.fillStyle = fl ? '#fff' : lin(-5, -21, 7, 19, '#72869a', '#c4d2da', '#fffdf3');
+    c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.7; c.stroke();
+    c.strokeStyle = 'rgba(48,69,84,0.47)'; c.lineWidth = 0.9;
+    for (let row = 0; row < 3; row++) {
+      const py = -16 + row * 5;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(side * 3.5, py + 3);
+        c.quadraticCurveTo(side * 7.8, py + 1, side * (6 + row), py - 2);
+        c.stroke();
       }
     }
-    end();
-    // bacaklar (gövdenin yanında): tüylü but + sarı tarsus + şimşeği kavrayan üç pençe
-    for (let s = -1; s <= 1; s += 2) {
-      tube([x + s * 8, y + 8, x + s * 12, y + 13], 3, lin(0, y + 7, 0, y + 14, '#d9a35a', '#7a4214'), fl, 0.3);
-      tube([x + s * 12, y + 13, x + s * 14, ly - 1], 1.8, '#e0b040', fl, 0.3);
-      for (let q = -1; q <= 1; q++) {
-        line([x + s * 14, ly - 1, x + s * 14 + q * 2.6, ly + 4.5]); c.strokeStyle = '#1a1006'; c.lineWidth = 2.8; c.stroke();
-        c.strokeStyle = fl ? '#ffffff' : '#f0c04a'; c.lineWidth = 1.3; c.stroke();
-      }
+    c.fillStyle = '#334657';
+    ell(-5, 15, 1.7, 1.15, 0.25); c.fill();
+    ell(5, 15, 1.7, 1.15, -0.25); c.fill();
+    c.fillStyle = '#f8db86';
+    ell(-5, 15, 0.65, 0.7); c.fill();
+    ell(5, 15, 0.65, 0.7); c.fill();
+    c.beginPath();
+    c.moveTo(-3.4, 19);
+    c.quadraticCurveTo(0, 17.5, 3.4, 19);
+    c.quadraticCurveTo(3, 24, 0, 27);
+    c.quadraticCurveTo(-3, 24, -3.4, 19);
+    c.closePath();
+    c.fillStyle = fl ? '#fff' : lin(-3, 18, 2, 27, '#e9be67', '#876747');
+    c.fill(); c.strokeStyle = OUT; c.lineWidth = 1; c.stroke();
+    if (hpf < 0.4) {
+      line([-7, -6, -4, -4, -6, -1]); c.strokeStyle = '#596777'; c.stroke();
     }
-    // beyaz baş (aşağı bakar): ense tüyleri, kafa, sert kaş, gözler, kancalı gaga
-    shape([x - 8, y + 13, x - 5.5, y + 15.5, x - 3, y + 13.5, x, y + 16, x + 3, y + 13.5, x + 5.5, y + 15.5, x + 8, y + 13, x + 8, y + 19, x - 8, y + 19], x, y + 13, x, y + 19, '#ffffff', '#c9d3dd', fl, OUT, 1.1);
-    ell(x, y + 21.5, 7.6, 8); c.fillStyle = fl ? '#ffffff' : rad(x, y + 21.5, 8, '#ffffff', '#e2e9f0', '#8d9aa8'); c.fill();
-    c.strokeStyle = OUT; c.lineWidth = 1.5; c.stroke();
-    c.strokeStyle = 'rgba(25,20,15,0.85)'; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath();      // çatık kaşlar
-    c.moveTo(x - 7.5, y + 17.5); c.lineTo(x - 1.5, y + 20.5); c.moveTo(x + 7.5, y + 17.5); c.lineTo(x + 1.5, y + 20.5); c.stroke();
-    eye(x - 4, y + 22, 1.9, '255,220,60', 3); eye(x + 4, y + 22, 1.9, '255,220,60', 3);
-    c.fillStyle = '#1a1206'; c.beginPath(); c.arc(x - 4, y + 22.3, 0.8, 0, TAU); c.arc(x + 4, y + 22.3, 0.8, 0, TAU); c.fill();
-    c.beginPath(); c.moveTo(x - 3.8, y + 26); c.quadraticCurveTo(x - 4.6, y + 32, x + 0.6, y + 36); c.quadraticCurveTo(x + 4.2, y + 31, x + 3.8, y + 26); c.closePath();
-    c.fillStyle = fl ? '#ffffff' : lin(x - 4, y + 26, x + 2, y + 36, '#ffd24a', '#c97a10'); c.fill(); c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
-    c.strokeStyle = 'rgba(80,40,0,0.6)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x - 3, y + 28.5); c.quadraticCurveTo(x, y + 30, x + 3, y + 28.5); c.stroke();
-    c.fillStyle = 'rgba(80,40,0,0.7)'; ell(x - 1.6, y + 27.3, 0.6, 0.9); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.7)'; ell(x - 2.2, y + 27.5, 0.7, 1.4, 0.3); c.fill();
-    if (low) { add(); glow(x - 24, y - 6, 7, '255,120,60', 0.3 + 0.3 * Math.sin(t * 15)); end(); }
-    return [[-9, -4, -5, 1, -8, 6], [8, -6, 11, 0], [-30, -10, -25, -5], [27, -11, 32, -6], [-2, 9, 2, 13]];
+    c.restore();
+    return [[-14, -5, -18, -3, -21, -5], [14, -5, 18, -3, 21, -5], [-6, -9, -3, -6]];
   }
 
   // ---------- 3 · BUZ KALESİ: taş sur, iki kule + buz sivri, flamalar, zincirli kapı arkasında çekirdek, dönen top halkası ----------
@@ -1273,7 +1302,7 @@
   const BOSS = { 0: scout, 1: spider, 2: eagle, 3: fortress, 4: king, 5: serpent, 6: crystalEye, 7: giant, 8: raven, 9: deity };
   const SMOKE = { 0: [60, 70, 90], 1: [120, 170, 190], 2: [70, 50, 40], 3: [100, 105, 120], 4: [70, 30, 100], 5: [70, 90, 105], 6: [60, 40, 90], 7: [90, 100, 115], 8: [30, 10, 50], 9: [150, 190, 230] };
   // şarj efektinin merkezi (çekirdek konumu) ve rengi
-  const CORE = { 0: [0, 11, '255,90,170'], 1: [0, -11, '120,230,255'], 2: [0, 2, '255,180,80'], 3: [0, 3, '255,150,70'], 4: [0, -1, '190,120,255'], 5: [0, 1.5, '120,240,255'], 6: [0, 0, '180,120,255'], 7: [0, -14, '110,200,255'], 8: [0, 3, '190,80,255'], 9: [0, 5, '170,230,255'] };
+  const CORE = { 0: [0, 11, '255,90,170'], 1: [0, -11, '120,230,255'], 2: [0, 2, '170,220,255'], 3: [0, 3, '255,150,70'], 4: [0, -1, '190,120,255'], 5: [0, 1.5, '120,240,255'], 6: [0, 0, '180,120,255'], 7: [0, -14, '110,200,255'], 8: [0, 3, '190,80,255'], 9: [0, 5, '170,230,255'] };
 
   function fr(v) { return v - Math.floor(v); }      // 0..1 kesir, negatif t'de de pozitif
   // =====================================================================
@@ -1302,30 +1331,6 @@
       if (hpf < 0.25 && p < 0.5) { add(); glow(sx, sy + 2, 3, '255,140,60', (0.5 - p) * 1.2); end(); }
     }
   }
-  // küçük şarj: çekirdeğe akan kıvılcımlar + daralan halkalar (charge() yarı ölçek, ışık direği yok)
-  function miniCharge(cx, cy, t, hue) {
-    if (U <= 0.01) return;
-    const pul = 0.5 + 0.5 * Math.sin(t * 11);
-    add();
-    glow(cx, cy, 18 + 26 * U, hue, U * (0.18 + 0.1 * pul));
-    c.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
-      const p = fr(t * 1.6 + i * 0.3137), r = (1 - p) * 40 * (0.6 + 0.4 * U), a = i * 2.399 + t * 2.4 + p * 3.5;
-      const px = cx + Math.cos(a) * r * 1.15, py = cy + Math.sin(a) * r * 0.7, al = U * (0.25 + 0.75 * p);
-      const dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy) || 1, L = 3 + p * 4;
-      c.strokeStyle = 'rgba(' + hue + ',' + A(al) + ')'; c.lineWidth = 0.8 + p * 1.1;
-      c.beginPath(); c.moveTo(px, py); c.lineTo(px + dx / d * L, py + dy / d * L); c.stroke();
-      c.fillStyle = rgba(255, 255, 255, al); c.beginPath(); c.arc(px, py, 0.6 + p, 0, TAU); c.fill();
-    }
-    for (let k = 0; k < 2; k++) {
-      const p = fr(t * 1.2 + k / 2), r = 5 + (1 - p) * 32 * U;
-      c.strokeStyle = 'rgba(' + hue + ',' + A(U * (1 - p) * 0.5) + ')'; c.lineWidth = 1.2;
-      ell(cx, cy, r * 1.15, r * 0.7); c.stroke();
-    }
-    if (U > 0.6) glow(cx, cy, 9, '255,255,255', (U - 0.6) / 0.4 * (0.15 + 0.2 * pul));
-    end();
-  }
-
   // ---------- M0 · BUZ GÖZCÜSÜ: süzülen altıgen kristal kule; e.spin ile dönen 3 namlulu halka, mavi çekirdek ----------
   function pod(e, x, y, t, fl, hpf) {
     const sp = e.spin || 0, ph = e.ph || 0, pul = 0.5 + 0.5 * Math.sin(t * 4 + ph), low = hpf < 0.5, ec = low ? '255,90,70' : '120,230,255';
@@ -1554,8 +1559,15 @@
   }
 
   // DEVRİYE BOTU: zırhlı sürat teknesi, dümen suyu köpüğü, köprü, flama; armed → güverte topu + uyarı lambası
-  function cBoat(e, x, y, t, fl) {
+  function cBoat(e, x, y, t, fl, night) {
     const d = (e.vx || 0) >= 0 ? 1 : -1, ph = e.ph || 0, rk = Math.sin(t * 3 + ph) * 0.5;
+    const scan = e.scan == null ? d : e.scan;
+    const reach = 52 + 20 * night;
+    const beam = c.createLinearGradient(x, y, x + scan * reach, y + 24);
+    beam.addColorStop(0, rgba(255, 224, 148, 0.16 + 0.19 * Number(!!e.turning) + 0.46 * night));
+    beam.addColorStop(1, 'rgba(255,224,148,0)');
+    c.fillStyle = beam;
+    path([x, y, x + scan * reach - 10, y + 19, x + scan * reach + 10, y + 30]); c.fill();
     // dümen suyu: V şeklinde köpük + kıç çalkantısı
     c.lineCap = 'round';
     for (let s = -1; s <= 1; s += 2) {
@@ -1571,16 +1583,16 @@
     // pruva köpüğü
     c.fillStyle = 'rgba(235,248,255,0.5)'; ell(x + d * 13, y + 1, 3, 4.5); c.fill();
     // gölge
-    c.fillStyle = 'rgba(0,10,25,0.3)'; ell(x + 2, y + 4.5, 13, 5); c.fill();
+    c.fillStyle = 'rgba(0,10,25,0.3)'; ell(x + 3, y + 6, 16, 6); c.fill();
     const by = y + rk;
     // gövde (alt, koyu)
     const hull = [x + d * 15, by, x + d * 7, by - 6.5, x - d * 11, by - 6.5, x - d * 13.5, by - 3, x - d * 13.5, by + 3, x - d * 11, by + 6.5, x + d * 7, by + 6.5];
-    shape(hull, x, by - 6, x, by + 6, '#a873f0', '#4a2690', fl, OUT, 1.7);
+    shape(hull, x, by - 6, x, by + 6, '#779eab', '#233b53', fl, OUT, 1.7);
     // güverte (üst yarı, açık)
     shape([x + d * 13, by - 0.5, x + d * 6.5, by - 5, x - d * 10, by - 5, x - d * 11.5, by - 1, x + d * 5, by - 1],
-      x, by - 5, x, by, '#e6d4ff', '#b48af2', fl, 0);
+      x, by - 5, x, by, '#d5edf2', '#81acbc', fl, 0);
     // zırh şeridi
-    c.strokeStyle = fl ? '#ffffff' : '#ff7ad1'; c.lineWidth = 1.2;
+    c.strokeStyle = fl ? '#ffffff' : '#eaa75e'; c.lineWidth = 1.2;
     line([x + d * 11, by + 2.4, x - d * 12, by + 2.4]); c.stroke();
     // kenar ışığı
     c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1;
@@ -1591,6 +1603,10 @@
       kx, by - 4, kx, by + 3, '#3a2a63', '#1d1436', fl, OUT, 1.3);
     c.fillStyle = fl ? '#ffffff' : lin(kx - 3, 0, kx + 3, 0, '#7ef3ff', '#3aa5d8');
     c.fillRect(kx + (d > 0 ? 0.5 : -3.5), by - 2, 3, 2.6);
+    c.fillStyle = '#d8f4f7';
+    path([kx - 4, by - 4, kx + 4, by - 4, kx + 3, by - 2.6, kx - 2, by - 2]); c.fill();
+    c.fillStyle = '#fff0b4';
+    ell(x + scan * 4, by + 0.5, 2.3, 1.8); c.fill();
     // direk + dalgalanan flama
     c.strokeStyle = OUT; c.lineWidth = 1.4; line([kx, by - 3.5, kx, by - 15]); c.stroke();
     const fw = Math.sin(t * 9 + ph) * 2;
@@ -1679,13 +1695,18 @@
   // AVCI: dalış yapan yırtıcı; çırpan bıçak kanatlar, kırmızı tek göz, alevli kuyruk; armed && cd<0.5 → namlu parlaması
   function cHunter(e, x, y, t, fl) {
     const ph = e.ph || 0, wob = Math.sin(t * 11 + ph) * 1.2, flap = Math.sin(t * 14 + ph);
+    const folded = e.lockT > 0 || e.diveT > 0;
+    if (e.diveT > 0) {
+      c.translate(x, y); c.rotate(-Math.atan2(e.diveX, -e.diveY)); c.translate(-x, -y);
+    }
+    if (e.lockT > 0) glow(x, y, 23, '255,181,90', 0.38);
     // gölge
     c.fillStyle = 'rgba(0,10,25,0.22)'; path([x + 5, y + 20, x + 15, y + 2, x - 5, y + 2]); c.fill();
     // arka ısı izi (yukarı: avcı aşağı dalıyor)
     add(); glow(x, y - 9, 12, '255,90,70', 0.45); glow(x, y - 7, 5, '255,210,150', 0.4); end();
     // kanat bıçakları (çırpan)
     for (let s = -1; s <= 1; s += 2) {
-      const tipY = y - 13 - flap * 3, tipX = x + s * (16 - Math.abs(flap) * 1.2);
+      const tipY = y - 13 - flap * 3, tipX = x + s * (folded ? 10 : 16 - Math.abs(flap) * 1.2);
       const w = [x + s * 4, y - 3, tipX, tipY, x + s * 12, y - 4.5, x + s * 9, y + 1];
       shape(w, x, tipY, x, y + 1, '#ff6a6a', '#6e0f22', fl, OUT, 1.4);
       c.strokeStyle = 'rgba(255,200,190,0.7)'; c.lineWidth = 0.8;
@@ -1719,18 +1740,22 @@
   }
 
   // GÖZCÜ KULESİ: kaya ada üstünde zırhlı kule, altıgen zırh plakaları, dönen nişan halkası, yönlü namlular
-  function cTurret(e, x, y, t, fl) {
+  function cTurret(e, x, y, t, fl, night) {
     const ang = e.ang || 0, ax = Math.cos(ang), ay = -Math.sin(ang), px = -ay, py = ax;
     const vol = clamp(e.vol | 0 || 1, 1, 4), hard = e.hp > 1;
-    const warn = (e.cd || 0) < 0.5;
-    // gölge + su halkası
-    c.fillStyle = 'rgba(0,10,25,0.32)'; ell(x + 3, y + 5, 13, 10); c.fill();
-    c.strokeStyle = rgba(220, 242, 255, 0.22 + 0.1 * Math.sin(t * 2.5)); c.lineWidth = 1;
-    ell(x, y + 1.5, 14 + Math.sin(t * 2) * 0.6, 12.5); c.stroke();
-    // kaya ada (sekizgen)
-    const isl = [];
-    for (let q = 0; q < 8; q++) { const a = q * TAU / 8 + 0.39, r = 11.6 + (q % 2) * 0.8; isl.push(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.95); }
-    path(isl); c.fillStyle = fl ? '#ffffff' : rad(x, y, 12, '#5f6f86', '#39465a', '#1f2836'); c.fill();
+    const warn = !!e.aimLocked, flash = (e.muzzleT || 0) / 0.13;
+    if (e.aiming && !flash) {
+      const length = warn ? 116 : 57;
+      c.setLineDash(warn ? [7, 4] : []);
+      c.strokeStyle = warn ? rgba(255, 148, 101, 0.69 + 0.27 * night) : rgba(216, 234, 246, 0.32 + 0.32 * night);
+      c.lineWidth = warn ? 1.65 : 1;
+      line([x + ax * 16, y + ay * 16, x + ax * length, y + ay * length]); c.stroke();
+      c.setLineDash([]);
+    }
+    c.fillStyle = 'rgba(0,10,25,0.32)'; ell(x + 4, y + 7, 17, 12); c.fill();
+    const isl = [x - 15, y - 8, x - 8, y - 14, x + 10, y - 14, x + 15, y - 7,
+      x + 15, y + 8, x + 8, y + 13, x - 10, y + 13, x - 15, y + 7];
+    path(isl); c.fillStyle = fl ? '#ffffff' : lin(x - 10, y - 14, x + 10, y + 13, '#a7c5d4', '#35495d'); c.fill();
     c.strokeStyle = OUT; c.lineWidth = 1.7; c.lineJoin = 'round'; c.stroke();
     // zırh plakaları
     const pc = hard ? ['#ffc6ee', '#b0508f'] : ['#ffd08a', '#a8661c'];
@@ -1779,15 +1804,26 @@
     c.fillStyle = warn ? '#ff5a5a' : (hard ? '#ff9fe0' : '#ffb347'); c.fill();
     add();
     if (warn) { glow(x, y, 14, '255,80,80', 0.6); for (let q = 0; q < vol; q++) { const o = (q - (vol - 1) / 2) * 3.4; glow(x + px * o + ax * L, y + py * o + ay * L, 5, '255,120,90', 0.5); } }
-    else glow(x, y, 6, hard ? '255,159,224' : '255,180,80', 0.4);
+    else glow(x, y, 6, hard ? '255,159,224' : '255,180,80', 0.22 + night * 0.3);
+    if (flash > 0) glow(x + ax * 15, y + ay * 15, 12 + 9 * night, '255,235,160', flash * (0.62 + 0.34 * night));
     end();
   }
 
   // GİRDAP: perspektifli derin huni, farklı hızda dönen spiral su bantları (merkeze yakın daha hızlı),
   // kollarda köpük sırtları, spiral yolla içe çekilen buz kırıntıları, çalkantılı beyaz kenar, uğursuz parıltılı karanlık göz
   function cWhirl(e, x, y, t) {
-    const R = (e.r > 4 ? e.r : 44) * 0.95, ph = e.ph || 0, K = 0.92;
-        c.translate(x, y); c.scale(1, K);
+    const radius = e.r > 4 ? e.r : 44, R = radius * 0.95, ph = e.ph || 0;
+    c.translate(x, y);
+    c.strokeStyle = 'rgba(220,247,255,0.67)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = t * 0.55 + ph + i * TAU / 4;
+      c.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+      c.arc(0, 0, radius, a, a + 0.9);
+    }
+    c.stroke();
+    c.scale(1, 0.92);
     // huni gövdesi: kenarda nehir rengine karışan, merkeze doğru koyulaşan derinlik
     let g = c.createRadialGradient(0, 2, 1, 0, 0, R);
     g.addColorStop(0, 'rgba(1,4,12,1)'); g.addColorStop(0.18, 'rgba(3,14,30,0.97)'); g.addColorStop(0.45, 'rgba(10,42,72,0.82)');
@@ -1801,25 +1837,40 @@
     // spiral bantlar: 3 katman (dış → iç), her katman 3 kol; içteki katmanlar daha hızlı döner
     const BANDS = [[0.97, 0.5, 1.0, 0], [0.74, 0.3, 1.9, 1.05], [0.5, 0.2, 3.3, 2.1]];      // r0, r1, hız, faz
     const N = 12, crest = [];
-    for (let b = 0; b < 3; b++) {
+    const water = c.createLinearGradient(-R * 0.65, -R, R * 0.55, R);
+    water.addColorStop(0, 'rgba(193,236,255,0.77)');
+    water.addColorStop(0.46, 'rgba(79,165,213,0.57)');
+    water.addColorStop(1, 'rgba(21,64,111,0.71)');
+    for (let b = 0; b < BANDS.length; b++) {
       const B = BANDS[b], rot = -t * B[2] + ph + B[3], lw = 1 - b * 0.22;
       for (let arm = 0; arm < 3; arm++) {
-        const a0 = rot + arm * TAU / 3, P = new Path2D();      // yol bir kez kurulur, üç kez çizilir
+        const a0 = rot + arm * TAU / 3;
+        const ribbon = new Path2D(), lip = new Path2D();
         for (let i = 0; i <= N; i++) {
           const f = i / N, rr = R * (B[0] + (B[1] - B[0]) * f), a = a0 + f * (2.1 + b * 0.5);
-          if (i) P.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else P.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+          if (i) { ribbon.lineTo(px, py); lip.lineTo(px, py); }
+          else { ribbon.moveTo(px, py); lip.moveTo(px, py); }
         }
-        c.strokeStyle = 'rgba(2,12,26,0.42)'; c.lineWidth = 6.5 * lw; c.stroke(P);      // koyu oluk
-        c.strokeStyle = rgba(90, 165, 210, 0.36 - b * 0.06); c.lineWidth = 3.2 * lw;      // mavi su bandı
-        c.save(); c.translate(-0.9, -1.3); c.stroke(P);
-        c.strokeStyle = rgba(236, 250, 255, 0.85 - b * 0.15); c.lineWidth = 1.5 * lw; c.translate(-0.4, -0.5); c.stroke(P); c.restore();      // köpük sırtı
+        for (let i = N; i >= 0; i--) {
+          const f = i / N, a = a0 + f * (2.1 + b * 0.5);
+          const rr = R * (B[0] + (B[1] - B[0]) * f - (0.025 + 0.17 * Math.sin(f * Math.PI)) * lw);
+          ribbon.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ribbon.closePath();
+        c.save(); c.translate(1, 1.8);
+        c.fillStyle = 'rgba(1,10,27,0.52)'; c.fill(ribbon);
+        c.restore();
+        c.fillStyle = water; c.fill(ribbon);
+        c.strokeStyle = 'rgba(218,246,255,' + (0.48 * lw) + ')';
+        c.lineWidth = Math.max(0.7, R * 0.026 * lw); c.stroke(lip);
         crest.push(Math.cos(a0) * R * B[0], Math.sin(a0) * R * B[0], lw, a0);
       }
     }
     // köpük tepeleri: her kolun dış ucunda kabaran köpük
     c.fillStyle = 'rgba(245,252,255,0.85)';
     for (let k = 0; k < crest.length; k += 4) {
-      const s = 2.1 * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
+      const s = Math.max(2.1, R * 0.06) * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
       ell(crest[k] - 1.3, crest[k + 1] - 1.8, s * 1.8, s, crest[k + 3] + 1.57); c.fill();
     }
     // çalkantılı kenar: iki zıt yönde kayan kesikli köpük halkası
@@ -1834,10 +1885,13 @@
     c.setLineDash([]);
     // çekilen buz kırıntıları: spiral yolla içe akar, merkeze yaklaştıkça küçülür ve kararır
     for (let q = 0; q < 9; q++) {
-      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * 0.86;
+      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * u * 0.86;
       const rr = R * (0.95 - f * 0.86), a = q * 2.4 - t * 1.2 - f * 6.5, s = (1 - u) * 1.9 + 0.5;
       const px = Math.cos(a) * rr, py = Math.sin(a) * rr, al = Math.min(1, u * 6) * (1 - u * 0.8);
-      c.fillStyle = q % 3 ? rgba(205, 238, 255, al) : rgba(120, 90, 70, al * 0.9);      // buz parçası / odun kırıntısı
+      const chip = c.createLinearGradient(px - s, py - s, px + s, py + s);
+      chip.addColorStop(0, rgba(237, 251, 255, al));
+      chip.addColorStop(1, rgba(60, 117, 174, al));
+      c.fillStyle = chip;      // buz parçası / odun kırıntısı
       c.beginPath(); c.moveTo(px + Math.cos(a) * s * 1.6, py + Math.sin(a) * s * 1.6);
       c.lineTo(px - Math.sin(a) * s, py + Math.cos(a) * s); c.lineTo(px - Math.cos(a) * s, py - Math.sin(a) * s); c.closePath(); c.fill();
     }
@@ -1860,11 +1914,11 @@
 
   window.FOES = {
     // 1-50. aşama düşmanları; çizdiyse true
-    drawClassic(ctx, e, x, y, t) {
+    drawClassic(ctx, e, x, y, t, night = 0) {
       const f = CLASSIC[e && e.type];
       if (!f) return false;
       c = ctx; ctx.save();
-      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0); }
+      try { U = 0; LG = 0; f(e, x, y, t || 0, e.flash > 0, night); }
       finally { ctx.restore(); }
       return true;
     },
@@ -1880,7 +1934,7 @@
         const cracks = f(e, x, y, t, e.flash > 0, hpf);
         miniDamage(x, y, t, hpf, cracks, MSMOKE[k]);
         const cp = MCORE[k];
-        miniCharge(x + cp[0], y + cp[1], t, cp[2]);
+        charge(x + cp[0], y + cp[1], cp[2], 0.58, e.ult && !e.ult.f ? U : 0);
       } finally { ctx.restore(); U = 0; }
     },
     // meteor: m.r 8..18, m.rot, m.ph; gölge: k 0 (uzak) .. 1 (düşmek üzere)
@@ -1914,7 +1968,8 @@
         const cracks = f(e, x, y, t, e.flash > 0, hpf);
         damage(x, y, t, hpf, cracks, SMOKE[k]);
         const cp = CORE[k];
-        charge(x, y, x + cp[0], y + cp[1], t, cp[2]);
+        charge(x + cp[0], y + cp[1], cp[2], 1, e.ult && !e.ult.fired ? U : 0);
+        if (e.armorOpen > 0 && !e.flee) exposedCore(x + cp[0], y + cp[1], e.armorOpen);
       } finally { ctx.restore(); U = 0; LG = 0; }
     }
   };

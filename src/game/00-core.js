@@ -35,7 +35,8 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
-  const cfg = { auto: params.has('auto'), god: params.has('god'), test: params.has('test') };   // test anahtarları
+  const testLoadout = document.documentElement.hasAttribute('data-test-loadout');
+  const cfg = { auto: params.has('auto'), god: params.has('god'), test: testLoadout || params.has('test') };   // test anahtarları
   const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
   // Ses modülü yoksa ya da hata verirse oyun sessizce devam eder
@@ -221,6 +222,19 @@
     { col: ['#ff4a4a', '#8a1a1a', '#ff9a9a'], big: 1.1 },     // KARA DUL: kızıl
     { col: null, big: 1.3 }                                    // PRİZMA: gökkuşağı
   ];
+  // Yardımcı dronun gövdesi, gölgesi ve ışığı seçili gemiye uyar.
+  const DRONE_COLORS = [
+    ['#f48737', '#61351d', '255,178,91'],   // Keşif
+    ['#bce7f3', '#365b72', '154,231,255'],  // Kutup Tilkisi
+    ['#e84a44', '#641a28', '255,120,85'],   // Kızıl Şimşek
+    ['#aa69e5', '#432968', '218,159,255'],  // Mor Kuyruklu Yıldız
+    ['#48c98e', '#154c36', '126,255,177'],  // Zümrüt Ejder
+    ['#e8b94f', '#72531e', '255,223,117'],  // Altın İmparator
+    ['#4c9acb', '#243e65', '131,213,255'],  // Kutup Balinası
+    ['#4b5062', '#1b1c26', '255,93,104'],   // Kara Dul
+    ['#bbadee', '#554381', '170,238,255']   // Prizma
+  ];
+  const droneColors = (id) => DRONE_COLORS[id] || DRONE_COLORS[0];
   const trailCol = (id) => { const tr = SHIP_TRAIL[id] || SHIP_TRAIL[0]; return tr.col ? tr.col[Math.floor(Math.random() * tr.col.length)] : 'hsl(' + Math.floor((G.t * 120 + Math.random() * 60) % 360) + ',100%,70%)'; };
   const loadJ = (k, d) => { try { const v = JSON.parse(store(k) || 'null'); return Array.isArray(v) ? v : d; } catch (_) { return d; } };
   const G = {
@@ -244,7 +258,7 @@
     stats: { deaths: [], gates: 0 }
   };
   const P = { x: W / 2, wy: 40, vx: 0, speed: SPEED_CRUISE, inv: 0, fireCd: 0, tilt: 0, holdT: 0, charge: 0 };
-  let shots = [], ents = [], orbs = [], parts = [], pops = [], coinsL = [], shells = [], bolts = [], rings = [], lasers = [], novas = [], walls = [];
+  let shots = [], ents = [], orbs = [], parts = [], pops = [], coinsL = [], shells = [], bolts = [], rings = [], discharges = [], lasers = [], novas = [], walls = [];
   let armed = {};
   let muted = store('bg_muted') === '1';
 

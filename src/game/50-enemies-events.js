@@ -65,6 +65,12 @@
   }
   // Kanat yardımcıları: iki yanda uçar, en yakın düşmanlara güdümlü misil atar. 1: 1,4 sn'de bir · 2: 0,9 sn · 3: çift misil, 3 hasar. Can kaybedince gitmez.
   function wingFire(dt) {
+    if (G.wingTargets) {
+      for (let i = 0; i < 2; i++) {
+        const target = G.wingTargets[i];
+        if (target && (target.dead || target.wy <= P.wy)) G.wingTargets[i] = null;
+      }
+    }
     G.wingCd -= dt;
     if (G.wingCd > 0) return;
     const c = [];
@@ -73,10 +79,11 @@
       if (e.dead || e.type === 'beam' || e.type === 'whirl' || y < 10 || y > PSY - 20) continue;
       c.push(e);
     }
-    if (!c.length) { G.wingCd = 0.2; return; }
+    if (!c.length) { G.wingTargets = null; G.wingCd = 0.2; return; }
     c.sort(function (p, q) { return Math.hypot(p.x - P.x, p.wy - P.wy) - Math.hypot(q.x - P.x, q.wy - P.wy); });
     // soldaki yardımcı soldaki hedefe, sağdaki sağdakine
     const a = c[0], b = c[1] || c[0], l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
+    G.wingTargets = [l, r];
     const dmg = G.wing >= 3 ? 3 : 2, per = G.wing >= 3 ? 2 : 1;
     for (let q = 0; q < per; q++) {
       const t1 = q ? (c[2] || l) : l, t2 = q ? (c[3] || r) : r;
@@ -85,12 +92,18 @@
     }
     G.wingCd = G.wing >= 2 ? 0.9 : 1.4; A.play('orb');
   }
+  const BLAST_COLORS = [
+    '255,162,81', '140,224,255', '255,207,83', '241,153,255', '110,255,166',
+    '255,217,105', '123,220,255', '255,105,119', '211,184,255', '165,224,255'
+  ];
   // Gemiye göre özel yaylım
   function blastFx(c) {
     const k = G.sled;
+    discharges.push({ k, x: P.x, wy: P.wy + 13, charge: c, age: 0 });
+    if (discharges.length > 8) discharges.shift();
     if (k === 1) {      // buz mızrağı: delici düz hatlar
       const lanes = c >= 1 ? 7 : c > 0.4 ? 5 : 3, dm = 2 + Math.floor(G.power / 4) + (c >= 1 ? 1 : 0);
-      G.fxFlash = 0.24; G.fxCol = '160,230,255'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.24; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
       for (let i = 0; i < lanes; i++) for (let q = 0; q < 4; q++) shots.push({ x: P.x + (i - (lanes - 1) / 2) * 13, wy: P.wy + 14 + q * 14, v: 720 + P.speed, vx: (i - (lanes - 1) / 2) * 9, dmg: dm, pierce: 99, pellet: true, lance: true });
     } else if (k === 2) {      // zincir şimşek
       const n = 6 + Math.round(c * 3) + Math.floor(G.power / 5), dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0), hit = [];
@@ -106,42 +119,42 @@
         if (!best) break;
         bolts.push({ x1: fx, w1: fw, x2: best.x, w2: best.wy, life: 0.5 });
         boom(best.x, best.wy, 16, ['#ffffff', '#fff3a0', '#ffd23a'], 150);
-        hit.push(best); best.hp -= dm;
+        hit.push(best); best.hp -= dm * (best.armorOpen > 0 ? 1.65 : 1);
         if (best.hp <= 0) kill(best, true); else best.flash = 0.14;
         fx = best.x; fw = best.wy;
       }
       if (!hit.length) bolts.push({ x1: P.x, w1: P.wy + 14, x2: P.x + rand(-40, 40), w2: P.wy + 220, life: 0.4 });
-      G.fxFlash = 0.3; G.fxCol = '255,240,150'; G.shake = Math.max(G.shake, 6);
+      G.fxFlash = 0.3; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 6);
     } else if (k === 3) {      // yıldız halkası: her yöne fişek, yakındaki mermileri siler
       const n = 28 + Math.round(c * 14), v = 460, dm = 1 + Math.floor(G.power / 5) + (c >= 1 ? 1 : 0), R = 170 + 90 * c;
       for (let i = 0; i < n; i++) { const a = i / n * 6.2832; shots.push({ x: P.x, wy: P.wy, v: Math.cos(a) * v + P.speed, vx: Math.sin(a) * v, dmg: dm, pellet: true, star: true }); }
       for (let i = orbs.length - 1; i >= 0; i--) if (Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#ffb8f0'], 70); orbs.splice(i, 1); }
-      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.6 }); rings.push({ x: P.x, wy: P.wy, R: R * 1.5, life: 0.75 }); rings.push({ x: P.x, wy: P.wy, R: R * 2.1, life: 0.9 });
-      G.fxFlash = 0.3; G.fxCol = '255,170,240'; G.shake = Math.max(G.shake, 5);
+      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.6, duration: 0.6 }); rings.push({ x: P.x, wy: P.wy, R: R * 1.5, life: 0.75, duration: 0.75 }); rings.push({ x: P.x, wy: P.wy, R: R * 2.1, life: 0.9, duration: 0.9 });
+      G.fxFlash = 0.3; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
     } else if (k === 4) {      // ejder nefesi
-      G.breath = Math.max(G.breath, 1.3 + 0.7 * c); G.fxFlash = 0.22; G.fxCol = '255,150,60'; G.shake = Math.max(G.shake, 3);
+      G.breath = Math.max(G.breath, 1.3 + 0.7 * c); G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
     } else if (k === 5) {      // altın füze yağmuru
       const n = 9 + Math.round(c * 7) + Math.floor(G.power / 4), dm = 2 + Math.floor(G.power / 5), tg = [];
       for (let i = 0; i < ents.length; i++) { const e = ents[i], y = sy(e.wy); if (!e.dead && e.type !== 'beam' && e.type !== 'whirl' && y > 0 && y < PSY - 20) tg.push(e); }
-      G.fxFlash = 0.26; G.fxCol = '255,215,100'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.26; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
       for (let i = 0; i < n; i++) { const a = -1.25 + 2.5 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 14, wy: P.wy + 10, v: P.speed + 220, vx: Math.sin(a) * 320, dmg: dm, homing: true, gold: true, tgt: tg.length ? tg[i % tg.length] : null }); }
     } else if (k === 6) {      // Kutup Balinası: sonar dalgası — önündeki yayda hasar, mermiler silinir
       const R = 380 + 140 * c, dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0);      // ekranın üstüne kadar uzanır
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue;
         const dx = e.x - P.x, dy = e.wy - P.wy; if (dy < -10 || Math.hypot(dx, dy) > R || Math.abs(Math.atan2(dx, dy)) > 1.05) continue;
-        e.hp -= dm; if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
+        e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
       }
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
-      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, arc: true });
-      G.fxFlash = 0.22; G.fxCol = '120,220,255'; G.shake = Math.max(G.shake, 5);
+      rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
+      G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
     } else if (k === 7) {      // Kara Dul: mayın tarlası
       const n = 8 + Math.round(c * 4), dm = 6 + Math.floor(G.power / 3);
       for (let i = 0; i < n; i++) { const a = -0.7 + 1.4 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 8, wy: P.wy + 12, v: P.speed + 260 + rand(-30, 30), vx: Math.sin(a) * 160, dmg: dm, mine: true, life: 6, pellet: true, pierce: 0 }); }      // ileri saçılır, sonra hedefe süzülür
-      G.fxFlash = 0.16; G.fxCol = '255,80,80';
+      G.fxFlash = 0.16; G.fxCol = BLAST_COLORS[k];
     } else if (k === 8) {      // Prizma: kesintisiz ışın
       G.beamT = Math.max(G.beamT || 0, 1.2 + 0.6 * c); G.beamAcc = 0;
-      G.fxFlash = 0.22; G.fxCol = '220,200,255'; G.shake = Math.max(G.shake, 3);
+      G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
     } else pellets(c);
   }
   function fireBlast() {
@@ -194,7 +207,7 @@
   function bossUpdate(e, dt, playing) {
     if (!playing) return false;
     if (!e.on) {
-      e.on = true; e.scr = -60; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
+      e.on = true; e.scr = 18; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
       e.cd = Math.max(e.cd, 2.2); e.cd2 = Math.max(e.cd2, 3); e.cd3 = Math.max(e.cd3, 6);      // giriş sinematiği sırasında ateş etmez
       e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.06 * G.power + 0.08 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
       tutHint('boss'); vib(60);
@@ -221,6 +234,7 @@
     else if (e.tx != null) { e.tx = approach(e.tx, swayX, 22 * dt); e.x = clamp(e.tx, t.L + 46, t.R - 46); }      // kuzgun ışınlandıktan sonra yavaşça yörüngesine döner
     else e.x = clamp(swayX, t.L + 46, t.R - 46);
     if (e.flee) return false;
+    e.armorOpen = Math.max(0, (e.armorOpen || 0) - dt);
     e.cd -= dt; e.cd2 -= dt; e.cd3 -= dt;
     const base = Math.atan2(PSY - e.scr, P.x - e.x), rage = e.hp < e.maxHp * 0.4 ? 1.35 : 1, tier = Math.floor(G.sec / BOSS_EVERY);
     const shoot = (a, v) => orbs.push({ x: e.x, wy: e.wy - 12, vx: Math.cos(a) * v, vy: P.speed - Math.sin(a) * v });
@@ -237,7 +251,7 @@
       const u = e.ult; u.t += dt; e.ulti = clamp(u.t / 0.9, 0, 1);
       if (u.t >= 0.9 && !u.fired) { u.fired = true; ultiFire(e, u, t, shoot, rage, tier); }
       if (u.fired) ultiTick(e, u, t, shoot, rage);
-      if (u.t >= 0.9 + u.dur) { e.ult = null; e.ulti = 0; e.tx = e.x; e.cd3 = Math.max(4.2, 7.5 - 0.3 * tier) / rage; }      // sonra yörüngesine yumuşakça döner
+      if (u.t >= 0.9 + u.dur) { e.ult = null; e.ulti = 0; e.armorOpen = 1.8; e.tx = e.x; e.cd3 = Math.max(4.2, 7.5 - 0.3 * tier) / rage; }      // sonra yörüngesine yumuşakça döner
     }
     if (e.cd <= 0 && e.scr > 70 && !e.ult) {
       const v = 135 * e.hard, k = e.kind === 4 ? Math.floor(G.t / 4) % 4 : e.kind === 9 ? 5 + Math.floor(G.t / 4) % 4 : e.kind;      // 5. ve 10. bekçi önceki desenleri sırayla dener
@@ -531,6 +545,6 @@
     ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.clip(); tipIcon(tp, ix, iy, 0.55); ctx.restore();
     ctx.restore();
-    button(TIP_BTN, IS_TOUCH ? 'DEVAM ET' : 'DEVAM ET  ·  ENTER', null, true, true);
+    button(TIP_BTN, 'DEVAM ET', null, true, true);
     ctx.restore();
   }

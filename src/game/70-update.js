@@ -6,9 +6,13 @@
       if (y < -40) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.type === 'beam' || e.type === 'whirl') { hazard(e, dt, playing); continue; }
-      if (e.type === 'boss' && !bossUpdate(e, dt, playing)) continue;
+      if (e.type === 'boss' && (!bossUpdate(e, dt, playing) || G.fly - e.onT < 0.65)) continue;
 
       if (e.type === 'boat') {
+        const toBank = e.vx > 0 ? e.maxX - e.x : e.x - e.minX;
+        const turn = clamp(1 - toBank / (Math.abs(e.vx) * 0.55 || 1), 0, 1);
+        e.scan = Math.sign(e.vx) * Math.cos(Math.min(1, turn * 1.5) * Math.PI);
+        e.turning = turn > 0.15;
         e.x += e.vx * dt;
         if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
         else if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
@@ -27,9 +31,30 @@
       } else if (e.type === 'hunter') {
         // avcı: oyuncunun hizasına kayarak üstüne gelir
         if (playing) {
-          e.wy -= 34 * e.hard * dt;
-          e.x = approach(e.x, P.x, 58 * e.hard * dt);
-          if (e.armed && y > 8 && y < PSY - 120) {      // avcı: oyuncuya nişanlı tek atış
+          const gap = e.wy - P.wy;
+          if (e.diveT > 0) {
+            e.diveT -= dt;
+            e.x += e.diveX * dt;
+            e.wy += e.diveY * dt;
+            if (e.diveT <= 0) e.diveRest = 1.1;
+          } else if (e.lockT > 0) {
+            e.x = approach(e.x, P.x, 46 * e.hard * dt);
+            e.lockT -= dt;
+            if (e.lockT <= 0) {
+              const dx = P.x - e.x;
+              const dy = Math.min(-35, P.wy - e.wy);
+              const speed = 155 * Math.min(1.5, e.hard) / Math.hypot(dx, dy);
+              e.diveX = dx * speed;
+              e.diveY = dy * speed;
+              e.diveT = 0.55;
+            }
+          } else {
+            e.diveRest = Math.max(0, (e.diveRest || 0) - dt);
+            e.wy -= 34 * e.hard * dt;
+            e.x = approach(e.x, P.x, 58 * e.hard * dt);
+            if (!e.diveRest && gap > 105 && gap < 225) e.lockT = 0.55;
+          }
+          if (e.armed && !(e.lockT > 0 || e.diveT > 0) && y > 8 && y < PSY - 120) {      // avcı: oyuncuya nişanlı tek atış
             e.cd -= dt;
             if (e.cd <= 0) {
               const dx = P.x - e.x, dy = P.wy - e.wy, d = Math.hypot(dx, dy) || 1, v = 100 * e.hard;
@@ -94,17 +119,27 @@
           }
         }
       } else if (e.type === 'turret') {
-        e.ang = Math.atan2(y - PSY, P.x - e.x);          // namlu oyuncuya döner (matematik açısı, y yukarı)
-        if (playing && y > 8 && y < PSY - 90) {
+        e.muzzleT = Math.max(0, (e.muzzleT || 0) - dt);
+        e.aiming = playing && y > 8 && y < PSY - 90;
+        const aim = Math.atan2(P.wy + P.speed * 0.3 - e.wy, P.x - e.x);
+        if (!e.aiming) {
+          e.aimLocked = false;
+          e.ang = aim;
+        } else {
           e.cd -= dt;
+          if (!e.aimLocked) {
+            e.ang = aim;
+            e.aimLocked = e.cd <= 0.38;
+          }
           if (e.cd <= 0) {
-            const dx = P.x - e.x, dy = (P.wy + P.speed * 0.3) - e.wy, len = Math.hypot(dx, dy) || 1, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
-            const a0 = Math.atan2(dy, dx);
+            const a0 = e.ang, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
             for (let q = 0; q < e.vol; q++) {
               const a = a0 + (q - (e.vol - 1) / 2) * 0.2;
               orbs.push({ x: e.x, wy: e.wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
             }
             e.cd = e.rate;
+            e.aimLocked = false;
+            e.muzzleT = 0.13;
             A.play('orb');
           }
         }
@@ -115,7 +150,7 @@
         const s = shots[j];
         if (!(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
-          e.hp -= (s.dmg || 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
+          e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }
           break;
@@ -132,6 +167,7 @@
 
   function updateShots(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].life -= dt) <= 0) bolts.splice(i, 1);
+    for (let i = discharges.length - 1; i >= 0; i--) if ((discharges[i].age += dt) >= 0.62) discharges.splice(i, 1);
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].life -= dt) <= 0) rings.splice(i, 1);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
@@ -259,7 +295,7 @@
   function update(dt) {
     G.t += dt;
     pollPad();
-    if ((digits[1] && digits[3] && digits[5]) || digits.b) { comboT += dt; if (comboT >= 3) { comboT = 0; digits[1] = digits[3] = digits[5] = digits.b = false; jumpToBoss(); } }
+    if (digits[1] && digits[3] && digits[5]) { comboT += dt; if (comboT >= 3) { comboT = 0; digits[1] = digits[3] = digits[5] = false; jumpToBoss(); } }
     else comboT = 0;
     const inPlay = G.mode === 'playing' || G.mode === 'dying' || G.mode === 'fort';
     if (inPlay !== sideHidden) { sideHidden = inPlay; document.body.classList.toggle('playing', inPlay); }
