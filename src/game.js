@@ -3290,7 +3290,8 @@
       if (e.type === 'boat') {
         const toBank = e.vx > 0 ? e.maxX - e.x : e.x - e.minX;
         const turn = clamp(1 - toBank / (Math.abs(e.vx) * 0.55 || 1), 0, 1);
-        e.scan = Math.sign(e.vx) * Math.cos(turn * Math.PI);
+        e.scan = Math.sign(e.vx) * Math.cos(Math.min(1, turn * 1.5) * Math.PI);
+        e.turning = turn > 0.15;
         e.x += e.vx * dt;
         if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
         else if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
@@ -3397,17 +3398,27 @@
           }
         }
       } else if (e.type === 'turret') {
-        e.ang = Math.atan2(y - PSY, P.x - e.x);          // namlu oyuncuya döner (matematik açısı, y yukarı)
-        if (playing && y > 8 && y < PSY - 90) {
+        e.muzzleT = Math.max(0, (e.muzzleT || 0) - dt);
+        e.aiming = playing && y > 8 && y < PSY - 90;
+        const aim = Math.atan2(P.wy + P.speed * 0.3 - e.wy, P.x - e.x);
+        if (!e.aiming) {
+          e.aimLocked = false;
+          e.ang = aim;
+        } else {
           e.cd -= dt;
+          if (!e.aimLocked) {
+            e.ang = aim;
+            e.aimLocked = e.cd <= 0.38;
+          }
           if (e.cd <= 0) {
-            const dx = P.x - e.x, dy = (P.wy + P.speed * 0.3) - e.wy, len = Math.hypot(dx, dy) || 1, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
-            const a0 = Math.atan2(dy, dx);
+            const a0 = e.ang, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
             for (let q = 0; q < e.vol; q++) {
               const a = a0 + (q - (e.vol - 1) / 2) * 0.2;
               orbs.push({ x: e.x, wy: e.wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
             }
             e.cd = e.rate;
+            e.aimLocked = false;
+            e.muzzleT = 0.13;
             A.play('orb');
           }
         }
@@ -3981,7 +3992,7 @@
       const fl = e.flash > 0;
       const big = e.type === 'mine' || e.type === 'boat' || e.type === 'skim' || e.type === 'hunter' || e.type === 'turret' || !!NEWHP[e.type];
       if (big) { const sc = e.type === 'mine' ? ES * 1.15 : ES; ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ctx.translate(-x, -y); }      // mayınlar %15 büyük
-      if (window.FOES && FOES.drawClassic && FOES.drawClassic(ctx, e, x, y, G.t)) { if (big) ctx.restore(); return; }      // yeni klasik düşman çizimleri
+      if (window.FOES && FOES.drawClassic && FOES.drawClassic(ctx, e, x, y, G.t, G.night)) { if (big) ctx.restore(); return; }      // yeni klasik düşman çizimleri
       if (e.type === 'beam') {
         const flick = Math.floor(G.t * 16) % 2 === 0;
         if (e.on) {
@@ -4101,32 +4112,33 @@
       const s = sec(k), vs = s.vents;
       for (let i = 0; i < vs.length; i++) {
         const y = sy(vs[i].y);
-        if (y > -50 && y < H + 50) glow(vs[i].x, y, 40, '255,170,80', 0.32 * n);
+        if (y > -50 && y < H + 50) glow(vs[i].x, y, 40, '255,170,80', 0.49 * n);
       }
       const gy = sy(s.gateY);
       if (gy > -40 && gy < H + 40) {
         const rgb = playing && k < G.sec ? '125,255,176' : '255,214,130';
-        glow(W / 2 - GATE - 3, gy - 9, 40, rgb, 0.4 * n); glow(W / 2 + GATE + 3, gy - 9, 40, rgb, 0.4 * n);
+        glow(W / 2 - GATE - 3, gy - 9, 40, rgb, 0.54 * n); glow(W / 2 + GATE + 3, gy - 9, 40, rgb, 0.54 * n);
       }
     }
     if (playing) {
       for (let i = 0; i < coinsL.length; i++) {
         const y = sy(coinsL[i].wy);
-        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 16 : 10, '255,205,70', 0.4 * n);
+        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 16 : 10, '255,205,70', 0.54 * n);
       }
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i], y = sy(e.wy);
         if (y < -30 || y > H + 30 || e.dead) continue;
         if (e.type === 'whirl') glow(e.x, y, 30, '150,210,255', 0.16 * n);
-        else if (e.type === 'beam') { glow(e.minX, y, 16, '255,90,130', 0.45 * n); glow(e.maxX, y, 16, '255,90,130', 0.45 * n); }
-        else if (e.type === 'boss') glow(e.x, y, 54, '255,110,190', 0.4 * n);
-        else if (e.type === 'mine') glow(e.x, y, 12, '255,90,90', 0.4 * n);
-        else if (e.type === 'hunter') glow(e.x, y, 18, '255,80,70', 0.45 * n);
+        else if (e.type === 'beam') { glow(e.minX, y, 16, '255,90,130', 0.58 * n); glow(e.maxX, y, 16, '255,90,130', 0.58 * n); }
+        else if (e.type === 'boss') glow(e.x, y, 54, '255,110,190', 0.54 * n);
+        else if (e.type === 'mine') glow(e.x, y, 12, '255,90,90', 0.54 * n);
+        else if (e.type === 'hunter') glow(e.x, y, 18, '255,80,70', 0.58 * n);
         else if (e.type === 'ice') glow(e.x, y, 12, '190,230,255', 0.2 * n);
-        else if (e.type === 'turret') glow(e.x, y, 16, '255,150,220', 0.35 * n);
+        else if (e.type === 'boat') glow(e.x + (e.scan || 0) * 7, y, 22, '255,218,135', 0.49 * n);
+        else if (e.type === 'turret') glow(e.x, y, 19, '255,169,110', (e.aimLocked ? 0.62 : 0.37) * n);
         else glow(e.x, y, 16, '255,122,209', 0.35 * n);
       }
-      for (let i = 0; i < shots.length; i++) glow(shots[i].x, sy(shots[i].wy), 18, '255,220,140', 0.45 * n);
+      for (let i = 0; i < shots.length; i++) glow(shots[i].x, sy(shots[i].wy), 18, '255,220,140', 0.58 * n);
       for (let i = 0; i < orbs.length; i++) glow(orbs[i].x, sy(orbs[i].wy), 18, '255,90,170', 0.5 * n);
     }
     ctx.restore();
@@ -4376,7 +4388,7 @@
     // far ışığı
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(0, y - 10, 0, y - 140);
-    g.addColorStop(0, 'rgba(255,232,180,' + (0.05 + 0.27 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
+    g.addColorStop(0, 'rgba(255,232,180,' + (0.04 + 0.42 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
     ctx.fillStyle = g;
     poly([x - 3, y - 10, x - 36 + t * 26, y - 140, x + 36 + t * 26, y - 140, x + 3, y - 10]);
     ctx.restore();

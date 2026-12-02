@@ -11,7 +11,8 @@
       if (e.type === 'boat') {
         const toBank = e.vx > 0 ? e.maxX - e.x : e.x - e.minX;
         const turn = clamp(1 - toBank / (Math.abs(e.vx) * 0.55 || 1), 0, 1);
-        e.scan = Math.sign(e.vx) * Math.cos(turn * Math.PI);
+        e.scan = Math.sign(e.vx) * Math.cos(Math.min(1, turn * 1.5) * Math.PI);
+        e.turning = turn > 0.15;
         e.x += e.vx * dt;
         if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
         else if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
@@ -118,17 +119,27 @@
           }
         }
       } else if (e.type === 'turret') {
-        e.ang = Math.atan2(y - PSY, P.x - e.x);          // namlu oyuncuya döner (matematik açısı, y yukarı)
-        if (playing && y > 8 && y < PSY - 90) {
+        e.muzzleT = Math.max(0, (e.muzzleT || 0) - dt);
+        e.aiming = playing && y > 8 && y < PSY - 90;
+        const aim = Math.atan2(P.wy + P.speed * 0.3 - e.wy, P.x - e.x);
+        if (!e.aiming) {
+          e.aimLocked = false;
+          e.ang = aim;
+        } else {
           e.cd -= dt;
+          if (!e.aimLocked) {
+            e.ang = aim;
+            e.aimLocked = e.cd <= 0.38;
+          }
           if (e.cd <= 0) {
-            const dx = P.x - e.x, dy = (P.wy + P.speed * 0.3) - e.wy, len = Math.hypot(dx, dy) || 1, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
-            const a0 = Math.atan2(dy, dx);
+            const a0 = e.ang, v = 112 * e.hard * (0.85 + 0.15 * G.sm);
             for (let q = 0; q < e.vol; q++) {
               const a = a0 + (q - (e.vol - 1) / 2) * 0.2;
               orbs.push({ x: e.x, wy: e.wy, vx: Math.cos(a) * v, vy: Math.sin(a) * v });
             }
             e.cd = e.rate;
+            e.aimLocked = false;
+            e.muzzleT = 0.13;
             A.play('orb');
           }
         }

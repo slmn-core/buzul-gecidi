@@ -98,7 +98,7 @@
     // far ışığı
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(0, y - 10, 0, y - 140);
-    g.addColorStop(0, 'rgba(255,232,180,' + (0.05 + 0.27 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
+    g.addColorStop(0, 'rgba(255,232,180,' + (0.04 + 0.42 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
     ctx.fillStyle = g;
     poly([x - 3, y - 10, x - 36 + t * 26, y - 140, x + 36 + t * 26, y - 140, x + 3, y - 10]);
     ctx.restore();
