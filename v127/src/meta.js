@@ -399,7 +399,7 @@
       const b = TAB[q], on = tab === q;
       ctx.fillStyle = on ? '#f26a1b' : 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 17); ctx.fill();
       ctx.strokeStyle = on ? 'rgba(255,220,180,0.8)' : 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
-      u.text((q ? 'MADALYALAR' : 'GÖREVLER') + (u.IS_TOUCH ? '' : q ? '  ·  E' : '  ·  Q'), b.x + b.w / 2, b.y + 22, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
+      u.text((q ? 'MADALYALAR' : 'GÖREVLER'), b.x + b.w / 2, b.y + 22, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
     }
     // liste (kaydırılır, kırpılır)
     const L = layout(tab);
@@ -423,7 +423,7 @@
     const total = panelHeight(tab);
     if (scroll > 2) fade(ctx, W, LIST_Y, 1);
     if (total - scroll > LIST_H + 2) fade(ctx, W, LIST_Y + LIST_H, -1);
-    u.button(CLOSE, 'GERİ' + (u.IS_TOUCH ? '' : ' · ESC'), null, false, true, 0);
+    u.button(CLOSE, 'GERİ', null, false, true, 0);
   }
   function measure(ctx, u, s, size) { try { ctx.font = '700 ' + size + 'px ' + (u.FONT || 'sans-serif'); return ctx.measureText(s).width; } catch (e) { return s.length * size * 0.5; } }
   function fade(ctx, W, y, dir) {
