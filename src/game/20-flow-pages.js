@@ -228,16 +228,19 @@
     } catch (_) { }
     ctx.restore();
   }
+  const codexPreview = document.documentElement.hasAttribute('data-codex-preview');
+  const codexCardVisible = (card) => codexPreview || card.power || !!CDX.seen[card.k];
+
   function drawCodex() {
     dim(0.88);
-    const seenN = CODEX.filter((c) => CDX.seen[c.k] || c.power).length;
+    const seenN = CODEX.filter(codexCardVisible).length;
     text('KOLEKSİYON', W / 2, 44, 26, '#ffffff', 'center', 700);
-    text(seenN + ' / ' + CODEX.length + ' kart açıldı', W / 2, 68, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
+    text(seenN + ' / ' + CODEX.length + (codexPreview ? ' kart görünür · TEST' : ' kart açıldı'), W / 2, 68, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60, 78, 240, 4); ctx.fillStyle = '#7dffb0'; ctx.fillRect(60, 78, 240 * seenN / CODEX.length, 4);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 100, W, 486); ctx.clip();
     for (let i = 0; i < CODEX.length; i++) {
       const c = CODEX[i], b = cdxCard(i); if (b.y > 600 || b.y + b.h < 90) continue;
-      const seen = !!CDX.seen[c.k] || c.power, boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
+      const seen = codexCardVisible(c), boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
       const bg = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
       bg.addColorStop(0, seen ? (boss ? 'rgba(70,30,60,0.95)' : mini ? 'rgba(60,46,16,0.95)' : 'rgba(18,36,56,0.95)') : 'rgba(14,20,30,0.9)'); bg.addColorStop(1, 'rgba(6,14,24,0.96)');
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
@@ -257,7 +260,7 @@
   }
   function drawCodexDetail(c) {
     dim(0.7);
-    const seen = !!CDX.seen[c.k] || c.power, boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
+    const seen = codexCardVisible(c), boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
     ctx.fillStyle = 'rgba(8,18,30,0.97)'; ctx.beginPath(); ctx.roundRect(22, y0, 316, 470, 16); ctx.fill();
     ctx.strokeStyle = boss ? 'rgba(255,122,209,0.7)' : mini ? 'rgba(255,207,138,0.7)' : 'rgba(190,215,240,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(34, y0 + 12, 292, 150, 12); ctx.clip();
@@ -278,7 +281,7 @@
         for (let q = 0; q < 5; q++) { ctx.fillStyle = q < rows[r][1] ? (r === 2 ? '#ff7a6a' : '#ffd95a') : 'rgba(255,255,255,0.15)'; ctx.beginPath(); ctx.roundRect(150 + q * 30, by + r * 26 - 9, 24, 9, 3); ctx.fill(); }
       }
       text('CAN ' + (c.hp ? c.hp + (boss || mini ? ' (silahına göre artar)' : '') : '—'), 60, by + 82, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
-      text('İLK GÖRÜLDÜĞÜ ETAP: ' + CDX.seen[c.k] + '   ·   YENİLEN: ' + (CDX.kills[c.k] || 0), 60, by + 100, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
+      text('İLK GÖRÜLDÜĞÜ ETAP: ' + (CDX.seen[c.k] || '—') + '   ·   YENİLEN: ' + (CDX.kills[c.k] || 0), 60, by + 100, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
     } else text('Bu kart ' + c.from + '. etaptan itibaren karşına çıkabilir.', W / 2, y0 + 250, 13, 'rgba(190,215,240,0.85)', 'center', 500);
     button({ x: 110, y: y0 + 420, w: 140, h: 36 }, 'KAPAT', null, true, true);
   }

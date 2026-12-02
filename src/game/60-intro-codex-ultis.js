@@ -51,7 +51,7 @@
     { k: 'mini2', n: 'KIRAĞI ŞAHİNİ', c: 'ARA BEKÇİ · HAVA', d: 'Hızlı salınır, tüy yaylımı atar ve üstüne dalış yapar.', hp: 106, atk: 4, spd: 5, dng: 4, pts: 800, from: 26 },
     { k: 'boss0', n: 'GÖZCÜ', c: 'BEKÇİ', d: 'Zırhlı gözetleme gemisi. Yelpaze ateşi; özel: Radar Süpürmesi.', hp: 200, atk: 3, spd: 2, dng: 3, pts: 2500, from: 10 },
     { k: 'boss1', n: 'BUZ ÖRÜMCEĞİ', c: 'BEKÇİ', d: 'Kristal karınlı dev örümcek. Çift spiral; özel: Örümcek Atılımı.', hp: 310, atk: 4, spd: 3, dng: 4, pts: 2500, from: 20 },
-    { k: 'boss2', n: 'FIRTINA KARTALI', c: 'BEKÇİ', d: 'Şimşek taşıyan kartal. Geniş yaylım; özel: Fırtına.', hp: 420, atk: 4, spd: 4, dng: 4, pts: 2500, from: 30 },
+    { k: 'boss2', n: 'FIRTINA KARTALI', c: 'BEKÇİ', d: 'Beyaz enseli kutup kartalı. Geniş yaylım atar, fırtına yaklaşınca kanat uçları elektriklenir.', hp: 420, atk: 4, spd: 4, dng: 4, pts: 2500, from: 30 },
     { k: 'boss3', n: 'BUZ KALESİ', c: 'BEKÇİ', d: 'Yüzen taş kale. Yarım halka dalgası; özel: Bombardıman.', hp: 530, atk: 5, spd: 1, dng: 4, pts: 2500, from: 40 },
     { k: 'boss4', n: 'KUZEY KRALI', c: 'BEKÇİ', d: 'Rün halkalı hükümdar. Önceki desenleri sırayla; özel: Don Dalgası.', hp: 640, atk: 5, spd: 3, dng: 5, pts: 2500, from: 50 },
     { k: 'boss5', n: 'BUZ YILANI', c: 'BEKÇİ', d: 'Sudan yükselen deniz yılanı. Dolanan akışlar; özel: Kuyruk Süpürmesi.', hp: 750, atk: 4, spd: 3, dng: 4, pts: 2500, from: 60 },
