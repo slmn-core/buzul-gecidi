@@ -4287,38 +4287,88 @@
     }
   }
 
+  const dischargeArt = [];
+  function dischargeSprites(kind) {
+    if (dischargeArt[kind]) return dischargeArt[kind];
+    const rgb = BLAST_COLORS[kind], canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 64;
+    const brush = canvas.getContext('2d');
+    // İlk karede oluşturulan yumuşak hacim ve ışıklı parçacık sonraki karelerde tekrar kullanılır.
+    const vapor = brush.createRadialGradient(26, 22, 2, 32, 32, 32);
+    vapor.addColorStop(0, 'rgba(' + rgb + ',0.70)');
+    vapor.addColorStop(0.38, 'rgba(' + rgb + ',0.36)');
+    vapor.addColorStop(0.75, 'rgba(' + rgb + ',0.12)');
+    vapor.addColorStop(1, 'rgba(' + rgb + ',0)');
+    brush.fillStyle = vapor; brush.fillRect(0, 0, 64, 64);
+
+    brush.save();
+    brush.translate(96, 32);
+    const shard = brush.createLinearGradient(-13, -20, 14, 22);
+    shard.addColorStop(0, '#fffaf0');
+    shard.addColorStop(0.36, 'rgb(' + rgb + ')');
+    shard.addColorStop(1, '#192338');
+    brush.fillStyle = shard;
+    brush.beginPath();
+    if (kind === 1 || kind === 8) {
+      brush.moveTo(0, -27); brush.lineTo(13, -5); brush.lineTo(8, 19);
+      brush.lineTo(-4, 25); brush.lineTo(-13, 2); brush.closePath();
+    } else if (kind === 3 || kind === 7) {
+      brush.moveTo(0, -23); brush.lineTo(7, -7); brush.lineTo(19, 0); brush.lineTo(7, 7);
+      brush.lineTo(0, 23); brush.lineTo(-7, 7); brush.lineTo(-19, 0); brush.lineTo(-7, -7); brush.closePath();
+    } else {
+      brush.ellipse(0, 0, kind === 5 ? 9 : 14, 22, 0.15, 0, Math.PI * 2);
+    }
+    brush.fill();
+    brush.fillStyle = 'rgba(255,255,246,0.65)';
+    brush.beginPath(); brush.ellipse(-3, -8, 2.2, 8, 0.2, 0, Math.PI * 2); brush.fill();
+    brush.restore();
+    dischargeArt[kind] = canvas;
+    return canvas;
+  }
+
   function drawDischarges() {
+    const low = G.set.lowq;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
     for (const fx of discharges) {
-      const progress = fx.age / 0.62, fade = (1 - progress) ** 2;
-      const spread = 0.8 + fx.charge * 0.33;
-      const y = sy(fx.wy), rgb = BLAST_COLORS[fx.k] || BLAST_COLORS[0];
-      glow(fx.x, y, (24 + progress * 36) * spread, rgb, fade * 0.65);
-      if (progress < 0.22) glow(fx.x, y, 15 * spread, '255,250,235', 0.8 * (1 - progress / 0.22));
+      const kind = BLAST_COLORS[fx.k] ? fx.k : 0;
+      const art = dischargeSprites(kind);
+      const progress = clamp(fx.age / 0.62, 0, 1), fade = (1 - progress) ** 1.6;
+      const travel = 1 - (1 - progress) ** 2, spread = 0.8 + fx.charge * 0.33;
+      const full = kind === 3, fan = kind === 6 ? 1.05 : kind === 1 || kind === 8 ? 0.42 : 1.1;
+      const count = low ? 7 : 14;
       ctx.save();
-      ctx.translate(fx.x, y);
-      const full = fx.k === 3, fan = fx.k === 6 ? 1.05 : fx.k === 1 || fx.k === 8 ? 0.25 : 0.9;
-      const count = full ? 12 : 8;
-      for (let i = 0; i < count; i++) {
-        const a = -Math.PI / 2 + (full ? i * Math.PI * 2 / count : (2 * i / (count - 1) - 1) * fan);
-        const r = (9 + progress * (48 + (i % 3) * 17)) * spread;
-        const tip = r + (7 + (fx.k === 1 ? 13 : 0)) * fade;
-        ctx.strokeStyle = 'rgba(' + rgb + ',' + fade * 0.86 + ')';
-        ctx.lineWidth = fx.k === 7 ? 2.4 : 1.35;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        ctx.lineTo(Math.cos(a) * tip, Math.sin(a) * tip);
-        ctx.stroke();
+      ctx.translate(fx.x, sy(fx.wy));
+
+      // Büyük, saydam bulutlar zeminde yayılır; hareketli parçalar üst katmanda kalır.
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = fade * 0.78;
+      for (let i = 0; i < (low ? 3 : 6); i++) {
+        const angle = full ? i * Math.PI / 3 : -Math.PI / 2 + (i % 3 - 1) * fan * 0.6;
+        const distance = (9 + 14 * (i % 3) + 39 * travel) * spread;
+        const size = (30 + (i % 3) * 14 + progress * 62) * spread;
+        ctx.drawImage(art, 0, 0, 64, 64, Math.cos(angle) * distance - size / 2, Math.sin(angle) * distance - size * 0.36, size, size * 0.72);
       }
-      if (fx.k !== 3 && fx.k !== 6) {
-        ctx.strokeStyle = 'rgba(' + rgb + ',' + fade * 0.48 + ')';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        const radius = (11 + progress * 35) * spread;
-        ctx.ellipse(0, 0, radius, radius * 0.56, 0, Math.PI, Math.PI * 2);
-        ctx.stroke();
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = fade * 0.68;
+      const volume = (66 + 35 * travel) * spread;
+      ctx.drawImage(art, 0, 0, 64, 64, -volume / 2, -volume * 0.65, volume, volume);
+      ctx.globalAlpha = 1;
+      glow(0, -4, (13 + 13 * travel) * spread, '255,250,235', 0.84 * (1 - progress) ** 4);
+
+      ctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < count; i++) {
+        const depth = hash(i * 21 + kind * 7), phase = hash(i * 53 + kind);
+        const angle = full ? i * Math.PI * 2 / count : -Math.PI / 2 + (2 * i / (count - 1) - 1) * fan;
+        const radius = (8 + travel * (35 + 54 * depth)) * spread;
+        const size = (5 + 13 * depth) * (1 + progress * 0.3) * spread;
+        const lift = Math.sin(progress * Math.PI) * (5 + depth * 18);
+        ctx.save();
+        ctx.translate(Math.cos(angle) * radius, Math.sin(angle) * radius - lift);
+        ctx.rotate(angle + Math.PI / 2 + (phase - 0.5) * progress * 4);
+        ctx.globalAlpha = fade * (0.52 + depth * 0.48);
+        ctx.drawImage(art, 64, 0, 64, 64, -size / 2, -size / 2, size, size * (kind === 1 ? 1.65 : 1));
+        ctx.restore();
       }
       ctx.restore();
     }
@@ -4365,17 +4415,21 @@
     }
     for (let i = 0; i < rings.length; i++) {
       const r = rings[i], k = 1 - clamp(r.life / r.duration, 0, 1), rr = r.R * (0.08 + 0.92 * (1 - (1 - k) ** 2)), ry = sy(r.wy);
-      if (r.arc) {      // sonar: öne bakan yay
-        ctx.strokeStyle = 'rgba(120,220,255,' + (0.9 * (1 - k)) + ')'; ctx.lineWidth = 9 * (1 - k) + 1;
-        ctx.beginPath(); ctx.arc(r.x, ry, rr, -Math.PI / 2 - 1.05, -Math.PI / 2 + 1.05); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, ry, rr, -Math.PI / 2 - 1.05, -Math.PI / 2 + 1.05); ctx.stroke();
-        continue;
-      }
-      ctx.strokeStyle = 'rgba(255,170,240,' + (0.95 * (1 - k)) + ')'; ctx.lineWidth = 11 * (1 - k) + 1;
-      ctx.beginPath(); ctx.arc(r.x, ry, rr, 0, 6.3); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - k)) + ')'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(r.x, ry, rr, 0, 6.3); ctx.stroke();
-      for (let q = 0; q < 8; q++) { const an = q * 0.785 + G.t; ctx.fillStyle = 'rgba(255,230,250,' + (1 - k) + ')'; ctx.beginPath(); ctx.arc(r.x + Math.cos(an) * rr, ry + Math.sin(an) * rr, 3, 0, 6.3); ctx.fill(); }
+      const color = r.arc ? BLAST_COLORS[6] : BLAST_COLORS[3];
+      const width = rr * 0.19 + 5, edge = rr + width;
+      const band = ctx.createRadialGradient(r.x, ry, Math.max(0, rr - width), r.x, ry, edge);
+      band.addColorStop(0, 'rgba(' + color + ',0)');
+      band.addColorStop(0.42, 'rgba(' + color + ',' + 0.13 * (1 - k) + ')');
+      band.addColorStop(0.65, 'rgba(' + color + ',' + 0.52 * (1 - k) + ')');
+      band.addColorStop(0.73, 'rgba(245,249,255,' + 0.36 * (1 - k) + ')');
+      band.addColorStop(1, 'rgba(' + color + ',0)');
+      const start = r.arc ? -Math.PI / 2 - 1.05 : 0;
+      const end = r.arc ? -Math.PI / 2 + 1.05 : Math.PI * 2;
+      ctx.fillStyle = band;
+      ctx.beginPath();
+      if (r.arc) ctx.moveTo(r.x, ry);
+      ctx.arc(r.x, ry, edge, start, end);
+      ctx.closePath(); ctx.fill();
     }
     ctx.restore();
   }
