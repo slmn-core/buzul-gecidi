@@ -2274,20 +2274,18 @@
   const fSpeedAt = (w) => Math.min(110, 52 + 2 * w);      // hızlı akış
 
   function loadFort() {
-    const d = { crystals: 0, mods: {}, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, start: 0 }, best: 0 };
+    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, start: 0 }, best: 0 };
     try {
       const o = JSON.parse(store('bg_fort') || 'null');
       if (o && typeof o === 'object') {
         d.crystals = Math.max(0, Math.floor(+o.crystals || 0)); d.best = Math.max(0, Math.floor(+o.best || 0));
-        for (const k of FMOD_KEYS) if (Number.isSafeInteger(o.mods?.[k]) && o.mods[k] > 0) d.mods[k] = o.mods[k];
         if (o.levels) for (const k in d.levels) d.levels[k] = clamp(Math.floor(+o.levels[k] || 0), 0, FUP.find((u) => u.k === k).max);
       }
     } catch (_) { /* bozuk kayıt: sıfırdan */ }
     return d;
   }
-  const fortSave = loadFort();
   const F = {
-    sv: fortSave, blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: fortSave.mods,
+    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     runCry: 0, reached: 0, startWave: 1, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
@@ -2321,6 +2319,7 @@
   function openFort() { G.mode = 'fortMenu'; G.help = false; F.drag = null; A.play('hit'); }
   function fortStart() {
     const L = F.sv.levels;
+    F.mods = {};
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.hp = FT.BASE_HP; F.hpShow = FT.BASE_HP; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = 0.5; F.runCry = 0; F.reached = 0; F.kills = 0;
@@ -2519,7 +2518,6 @@
       block.maxHp *= growth;
       block.hp = Math.ceil(block.h);
     }
-    saveFort();
     A.play('powerUp');
     const o = { x: clamp(F.x, 80, W - 80), y: FT.SHIP_Y - 50, t: 0, s: fmodName(k) + ' ×' + F.mods[k], mod: k };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
