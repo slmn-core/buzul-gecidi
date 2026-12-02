@@ -24,8 +24,10 @@
     if (G.wing) {      // yardımcı dronlar: dönen halka, çift itici, füze kapsülleri; kademe arttıkça zırh ve altın şerit
       for (let q = -1; q <= 1; q += 2) {
         const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
+        const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
+        const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
         const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
-        ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15);
+        ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15 + aim);
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(5, 9, 6, 4, 0, 0, 6.3); ctx.fill();      // gölge
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         glow(0, 0, 13, lv >= 3 ? '255,220,120' : '80,240,170', 0.35);
@@ -40,6 +42,12 @@
           ctx.fillStyle = '#1b2a33'; ctx.fillRect(s2 * 6.5 - 1.6, -4, 3.2, 8);
           ctx.fillStyle = lv >= 2 ? '#ff6a5a' : '#cfe9ff'; ctx.fillRect(s2 * 6.5 - 1.6, -5.5, 3.2, 2);
           if (lv >= 2) { ctx.fillStyle = '#2c6b52'; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
+        }
+        if (lv >= 3) {
+          ctx.fillStyle = '#243848';
+          ctx.fillRect(-11, -3, 3, 7); ctx.fillRect(8, -3, 3, 7);
+          ctx.fillStyle = '#ffe0a0';
+          ctx.fillRect(-11, -4, 3, 2); ctx.fillRect(8, -4, 3, 2);
         }
         ctx.fillStyle = '#dff7ff'; ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 3, 0, 0, 6.3); ctx.fill();      // göz
         ctx.fillStyle = '#18b8ff'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();

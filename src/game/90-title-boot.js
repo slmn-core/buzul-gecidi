@@ -219,6 +219,7 @@
     ROUND = 1.6; drawDeco(); ROUND = 0;
     drawGates();
     if (!MENU[G.mode]) {
+      drawHeatCourier();
       drawCoins(); ROUND = 2.2; drawEnts(); ROUND = 0; drawShots(); drawBlastFx(); drawOrbs(); drawShells(); drawUltis(); drawEvent();
       if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { ROUND = 2; drawPlayer(); ROUND = 0; }
     }

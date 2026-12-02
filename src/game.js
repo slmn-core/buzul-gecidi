@@ -1293,7 +1293,7 @@
     G.weekly = false; G.wkOn = false; G.wkT = 0; G.wkDone = false;
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = false;
-    G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
+    G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
     G.runCoins = 0; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;
     G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; clearUltis();
@@ -1504,7 +1504,7 @@
       while (G.beamAcc >= 0.05) {
         G.beamAcc -= 0.05;
         const dm = 2 + Math.floor(G.power / 6);
-        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= dm * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
+        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
         for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy && Math.abs(orbs[i].x - P.x) < 12) { boom(orbs[i].x, orbs[i].wy, 5, ['#ffffff', '#e0c8ff'], 60); orbs.splice(i, 1); }
       }
     }
@@ -1727,6 +1727,12 @@
   }
   // Kanat yardımcıları: iki yanda uçar, en yakın düşmanlara güdümlü misil atar. 1: 1,4 sn'de bir · 2: 0,9 sn · 3: çift misil, 3 hasar. Can kaybedince gitmez.
   function wingFire(dt) {
+    if (G.wingTargets) {
+      for (let i = 0; i < 2; i++) {
+        const target = G.wingTargets[i];
+        if (target && (target.dead || target.wy <= P.wy)) G.wingTargets[i] = null;
+      }
+    }
     G.wingCd -= dt;
     if (G.wingCd > 0) return;
     const c = [];
@@ -1735,10 +1741,11 @@
       if (e.dead || e.type === 'beam' || e.type === 'whirl' || y < 10 || y > PSY - 20) continue;
       c.push(e);
     }
-    if (!c.length) { G.wingCd = 0.2; return; }
+    if (!c.length) { G.wingTargets = null; G.wingCd = 0.2; return; }
     c.sort(function (p, q) { return Math.hypot(p.x - P.x, p.wy - P.wy) - Math.hypot(q.x - P.x, q.wy - P.wy); });
     // soldaki yardımcı soldaki hedefe, sağdaki sağdakine
     const a = c[0], b = c[1] || c[0], l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
+    G.wingTargets = [l, r];
     const dmg = G.wing >= 3 ? 3 : 2, per = G.wing >= 3 ? 2 : 1;
     for (let q = 0; q < per; q++) {
       const t1 = q ? (c[2] || l) : l, t2 = q ? (c[3] || r) : r;
@@ -1768,7 +1775,7 @@
         if (!best) break;
         bolts.push({ x1: fx, w1: fw, x2: best.x, w2: best.wy, life: 0.5 });
         boom(best.x, best.wy, 16, ['#ffffff', '#fff3a0', '#ffd23a'], 150);
-        hit.push(best); best.hp -= dm;
+        hit.push(best); best.hp -= dm * (best.armorOpen > 0 ? 1.65 : 1);
         if (best.hp <= 0) kill(best, true); else best.flash = 0.14;
         fx = best.x; fw = best.wy;
       }
@@ -1792,7 +1799,7 @@
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue;
         const dx = e.x - P.x, dy = e.wy - P.wy; if (dy < -10 || Math.hypot(dx, dy) > R || Math.abs(Math.atan2(dx, dy)) > 1.05) continue;
-        e.hp -= dm; if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
+        e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
       }
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
       rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, arc: true });
@@ -1856,7 +1863,7 @@
   function bossUpdate(e, dt, playing) {
     if (!playing) return false;
     if (!e.on) {
-      e.on = true; e.scr = -60; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
+      e.on = true; e.scr = 18; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
       e.cd = Math.max(e.cd, 2.2); e.cd2 = Math.max(e.cd2, 3); e.cd3 = Math.max(e.cd3, 6);      // giriş sinematiği sırasında ateş etmez
       e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.06 * G.power + 0.08 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
       tutHint('boss'); vib(60);
@@ -1883,6 +1890,7 @@
     else if (e.tx != null) { e.tx = approach(e.tx, swayX, 22 * dt); e.x = clamp(e.tx, t.L + 46, t.R - 46); }      // kuzgun ışınlandıktan sonra yavaşça yörüngesine döner
     else e.x = clamp(swayX, t.L + 46, t.R - 46);
     if (e.flee) return false;
+    e.armorOpen = Math.max(0, (e.armorOpen || 0) - dt);
     e.cd -= dt; e.cd2 -= dt; e.cd3 -= dt;
     const base = Math.atan2(PSY - e.scr, P.x - e.x), rage = e.hp < e.maxHp * 0.4 ? 1.35 : 1, tier = Math.floor(G.sec / BOSS_EVERY);
     const shoot = (a, v) => orbs.push({ x: e.x, wy: e.wy - 12, vx: Math.cos(a) * v, vy: P.speed - Math.sin(a) * v });
@@ -1899,7 +1907,7 @@
       const u = e.ult; u.t += dt; e.ulti = clamp(u.t / 0.9, 0, 1);
       if (u.t >= 0.9 && !u.fired) { u.fired = true; ultiFire(e, u, t, shoot, rage, tier); }
       if (u.fired) ultiTick(e, u, t, shoot, rage);
-      if (u.t >= 0.9 + u.dur) { e.ult = null; e.ulti = 0; e.tx = e.x; e.cd3 = Math.max(4.2, 7.5 - 0.3 * tier) / rage; }      // sonra yörüngesine yumuşakça döner
+      if (u.t >= 0.9 + u.dur) { e.ult = null; e.ulti = 0; e.armorOpen = 1.8; e.tx = e.x; e.cd3 = Math.max(4.2, 7.5 - 0.3 * tier) / rage; }      // sonra yörüngesine yumuşakça döner
     }
     if (e.cd <= 0 && e.scr > 70 && !e.ult) {
       const v = 135 * e.hard, k = e.kind === 4 ? Math.floor(G.t / 4) % 4 : e.kind === 9 ? 5 + Math.floor(G.t / 4) % 4 : e.kind;      // 5. ve 10. bekçi önceki desenleri sırayla dener
@@ -3277,9 +3285,12 @@
       if (y < -40) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.type === 'beam' || e.type === 'whirl') { hazard(e, dt, playing); continue; }
-      if (e.type === 'boss' && !bossUpdate(e, dt, playing)) continue;
+      if (e.type === 'boss' && (!bossUpdate(e, dt, playing) || G.fly - e.onT < 0.65)) continue;
 
       if (e.type === 'boat') {
+        const toBank = e.vx > 0 ? e.maxX - e.x : e.x - e.minX;
+        const turn = clamp(1 - toBank / (Math.abs(e.vx) * 0.55 || 1), 0, 1);
+        e.scan = Math.sign(e.vx) * Math.cos(turn * Math.PI);
         e.x += e.vx * dt;
         if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
         else if (e.x > e.maxX) { e.x = e.maxX; e.vx = -Math.abs(e.vx); }
@@ -3298,9 +3309,30 @@
       } else if (e.type === 'hunter') {
         // avcı: oyuncunun hizasına kayarak üstüne gelir
         if (playing) {
-          e.wy -= 34 * e.hard * dt;
-          e.x = approach(e.x, P.x, 58 * e.hard * dt);
-          if (e.armed && y > 8 && y < PSY - 120) {      // avcı: oyuncuya nişanlı tek atış
+          const gap = e.wy - P.wy;
+          if (e.diveT > 0) {
+            e.diveT -= dt;
+            e.x += e.diveX * dt;
+            e.wy += e.diveY * dt;
+            if (e.diveT <= 0) e.diveRest = 1.1;
+          } else if (e.lockT > 0) {
+            e.x = approach(e.x, P.x, 46 * e.hard * dt);
+            e.lockT -= dt;
+            if (e.lockT <= 0) {
+              const dx = P.x - e.x;
+              const dy = Math.min(-35, P.wy - e.wy);
+              const speed = 155 * Math.min(1.5, e.hard) / Math.hypot(dx, dy);
+              e.diveX = dx * speed;
+              e.diveY = dy * speed;
+              e.diveT = 0.55;
+            }
+          } else {
+            e.diveRest = Math.max(0, (e.diveRest || 0) - dt);
+            e.wy -= 34 * e.hard * dt;
+            e.x = approach(e.x, P.x, 58 * e.hard * dt);
+            if (!e.diveRest && gap > 105 && gap < 225) e.lockT = 0.55;
+          }
+          if (e.armed && !(e.lockT > 0 || e.diveT > 0) && y > 8 && y < PSY - 120) {      // avcı: oyuncuya nişanlı tek atış
             e.cd -= dt;
             if (e.cd <= 0) {
               const dx = P.x - e.x, dy = P.wy - e.wy, d = Math.hypot(dx, dy) || 1, v = 100 * e.hard;
@@ -3386,7 +3418,7 @@
         const s = shots[j];
         if (!(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
-          e.hp -= (s.dmg || 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
+          e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }
           break;
@@ -3697,6 +3729,52 @@
     ctx.restore();
   }
 
+  function drawHeatCourier() {
+    if (G.sec !== 0 || MENU[G.mode] || G.daily || G.weekly) return;
+    const vent = sec(0).vents[0];
+    if (!vent) return;
+    const progress = P.wy - vent.y;
+    const opacity = clamp((progress + 430) / 90, 0, 1) * clamp((120 - progress) / 70, 0, 1);
+    if (!opacity) return;
+
+    // Kaynakta ilerleyişi yavaşlar, kaynak çıkışında yeniden hızlanır.
+    const approachY = Math.min(0, progress + 150) * 0.72;
+    const crossing = clamp(progress + 150, 0, 120) * 0.28;
+    const departure = Math.max(0, progress + 30) * 1.55;
+    const wy = vent.y - 16 + approachY + crossing + departure;
+    const y = sy(wy);
+    if (y < -24 || y > H + 24) return;
+    const bank = terrain(wy, T2);
+    const x = clamp(vent.x + clamp(-approachY / 5, 0, 19), bank.L + 10, bank.R - 10);
+    const warmth = clamp(crossing / 26, 0, 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = opacity;
+    glow(0, 12, 17, '255,155,72', warmth * 0.65);
+    ctx.fillStyle = '#263f49';
+    poly([0, -15, 9, 5, 7, 11, -7, 11, -9, 5]);
+    ctx.strokeStyle = '#9cf4da';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#c8fff2';
+    poly([0, -8, 3, 1, -3, 1]);
+    ctx.fillStyle = warmth > 0.5 ? '#ffb361' : '#557980';
+    ctx.fillRect(-5, 8, 3, 5); ctx.fillRect(2, 8, 3, 5);
+    ctx.restore();
+  }
+
+  function drawBossShadow() {
+    const boss = G.boss;
+    if (!boss || boss.dead || boss.flee) return;
+    const rise = clamp((G.fly - boss.onT) / 0.95, 0, 1);
+    if (rise >= 1) return;
+    const y = sy(boss.wy) + 22 * (1 - rise);
+    ctx.fillStyle = 'rgba(3,16,27,' + (0.56 * (1 - rise)) + ')';
+    ctx.beginPath();
+    ctx.ellipse(boss.x - 42 * (1 - rise), y, 60 - 14 * rise, 23, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawWater() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, col.water1); g.addColorStop(1, col.water2);
@@ -3722,6 +3800,7 @@
     ctx.restore();
 
     drawSubmergedStation();
+    drawBossShadow();
 
     // akıntı çizgileri
     const cell = 48, c0 = Math.floor((P.wy - (H - PSY)) / cell) - 1, c1 = Math.floor((P.wy + PSY) / cell) + 1;
@@ -3983,7 +4062,22 @@
     }
   }
 
-  function drawBossKind(e, x, y) { if (window.FOES) FOES.drawBoss(ctx, e, x, y, G.t); }      // tüm bekçiler foes.js'te çizilir
+  function drawBossKind(e, x, y) {
+    if (!window.FOES || !e.on) return;
+    const rise = clamp((G.fly - e.onT - 0.22) / 0.43, 0, 1);
+    if (!rise) return;
+    ctx.save();
+    ctx.globalAlpha *= rise;
+    FOES.drawBoss(ctx, e, x, y, G.t);
+    ctx.restore();
+    if (e.armorOpen > 0 && !e.flee) {
+      const open = Math.min(1, e.armorOpen * 4);
+      glow(x, y, 27, '255,172,82', open * 0.72);
+      ctx.fillStyle = '#ffe4a9';
+      poly([x, y - 8, x + 6, y, x, y + 8, x - 6, y]);
+      text('ZIRH AÇIK', x, y + 48, 12, '#ffe4a9', 'center', 700);
+    }
+  }
   function coinIcon(x, y, r, squash) {
     ctx.fillStyle = '#b97a12';
     ctx.beginPath(); ctx.ellipse(x, y + 1, r * squash, r, 0, 0, 6.3); ctx.fill();
@@ -4242,8 +4336,10 @@
     if (G.wing) {      // yardımcı dronlar: dönen halka, çift itici, füze kapsülleri; kademe arttıkça zırh ve altın şerit
       for (let q = -1; q <= 1; q += 2) {
         const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
+        const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
+        const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
         const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
-        ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15);
+        ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15 + aim);
         ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(5, 9, 6, 4, 0, 0, 6.3); ctx.fill();      // gölge
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         glow(0, 0, 13, lv >= 3 ? '255,220,120' : '80,240,170', 0.35);
@@ -4258,6 +4354,12 @@
           ctx.fillStyle = '#1b2a33'; ctx.fillRect(s2 * 6.5 - 1.6, -4, 3.2, 8);
           ctx.fillStyle = lv >= 2 ? '#ff6a5a' : '#cfe9ff'; ctx.fillRect(s2 * 6.5 - 1.6, -5.5, 3.2, 2);
           if (lv >= 2) { ctx.fillStyle = '#2c6b52'; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
+        }
+        if (lv >= 3) {
+          ctx.fillStyle = '#243848';
+          ctx.fillRect(-11, -3, 3, 7); ctx.fillRect(8, -3, 3, 7);
+          ctx.fillStyle = '#ffe0a0';
+          ctx.fillRect(-11, -4, 3, 2); ctx.fillRect(8, -4, 3, 2);
         }
         ctx.fillStyle = '#dff7ff'; ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 3, 0, 0, 6.3); ctx.fill();      // göz
         ctx.fillStyle = '#18b8ff'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();
@@ -4870,6 +4972,7 @@
     ROUND = 1.6; drawDeco(); ROUND = 0;
     drawGates();
     if (!MENU[G.mode]) {
+      drawHeatCourier();
       drawCoins(); ROUND = 2.2; drawEnts(); ROUND = 0; drawShots(); drawBlastFx(); drawOrbs(); drawShells(); drawUltis(); drawEvent();
       if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { ROUND = 2; drawPlayer(); ROUND = 0; }
     }

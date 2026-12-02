@@ -88,6 +88,52 @@
     ctx.restore();
   }
 
+  function drawHeatCourier() {
+    if (G.sec !== 0 || MENU[G.mode] || G.daily || G.weekly) return;
+    const vent = sec(0).vents[0];
+    if (!vent) return;
+    const progress = P.wy - vent.y;
+    const opacity = clamp((progress + 430) / 90, 0, 1) * clamp((120 - progress) / 70, 0, 1);
+    if (!opacity) return;
+
+    // Kaynakta ilerleyişi yavaşlar, kaynak çıkışında yeniden hızlanır.
+    const approachY = Math.min(0, progress + 150) * 0.72;
+    const crossing = clamp(progress + 150, 0, 120) * 0.28;
+    const departure = Math.max(0, progress + 30) * 1.55;
+    const wy = vent.y - 16 + approachY + crossing + departure;
+    const y = sy(wy);
+    if (y < -24 || y > H + 24) return;
+    const bank = terrain(wy, T2);
+    const x = clamp(vent.x + clamp(-approachY / 5, 0, 19), bank.L + 10, bank.R - 10);
+    const warmth = clamp(crossing / 26, 0, 1);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = opacity;
+    glow(0, 12, 17, '255,155,72', warmth * 0.65);
+    ctx.fillStyle = '#263f49';
+    poly([0, -15, 9, 5, 7, 11, -7, 11, -9, 5]);
+    ctx.strokeStyle = '#9cf4da';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#c8fff2';
+    poly([0, -8, 3, 1, -3, 1]);
+    ctx.fillStyle = warmth > 0.5 ? '#ffb361' : '#557980';
+    ctx.fillRect(-5, 8, 3, 5); ctx.fillRect(2, 8, 3, 5);
+    ctx.restore();
+  }
+
+  function drawBossShadow() {
+    const boss = G.boss;
+    if (!boss || boss.dead || boss.flee) return;
+    const rise = clamp((G.fly - boss.onT) / 0.95, 0, 1);
+    if (rise >= 1) return;
+    const y = sy(boss.wy) + 22 * (1 - rise);
+    ctx.fillStyle = 'rgba(3,16,27,' + (0.56 * (1 - rise)) + ')';
+    ctx.beginPath();
+    ctx.ellipse(boss.x - 42 * (1 - rise), y, 60 - 14 * rise, 23, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawWater() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, col.water1); g.addColorStop(1, col.water2);
@@ -113,6 +159,7 @@
     ctx.restore();
 
     drawSubmergedStation();
+    drawBossShadow();
 
     // akıntı çizgileri
     const cell = 48, c0 = Math.floor((P.wy - (H - PSY)) / cell) - 1, c1 = Math.floor((P.wy + PSY) / cell) + 1;
@@ -374,7 +421,22 @@
     }
   }
 
-  function drawBossKind(e, x, y) { if (window.FOES) FOES.drawBoss(ctx, e, x, y, G.t); }      // tüm bekçiler foes.js'te çizilir
+  function drawBossKind(e, x, y) {
+    if (!window.FOES || !e.on) return;
+    const rise = clamp((G.fly - e.onT - 0.22) / 0.43, 0, 1);
+    if (!rise) return;
+    ctx.save();
+    ctx.globalAlpha *= rise;
+    FOES.drawBoss(ctx, e, x, y, G.t);
+    ctx.restore();
+    if (e.armorOpen > 0 && !e.flee) {
+      const open = Math.min(1, e.armorOpen * 4);
+      glow(x, y, 27, '255,172,82', open * 0.72);
+      ctx.fillStyle = '#ffe4a9';
+      poly([x, y - 8, x + 6, y, x, y + 8, x - 6, y]);
+      text('ZIRH AÇIK', x, y + 48, 12, '#ffe4a9', 'center', 700);
+    }
+  }
   function coinIcon(x, y, r, squash) {
     ctx.fillStyle = '#b97a12';
     ctx.beginPath(); ctx.ellipse(x, y + 1, r * squash, r, 0, 0, 6.3); ctx.fill();

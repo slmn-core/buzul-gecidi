@@ -1556,6 +1556,12 @@
   // DEVRİYE BOTU: zırhlı sürat teknesi, dümen suyu köpüğü, köprü, flama; armed → güverte topu + uyarı lambası
   function cBoat(e, x, y, t, fl) {
     const d = (e.vx || 0) >= 0 ? 1 : -1, ph = e.ph || 0, rk = Math.sin(t * 3 + ph) * 0.5;
+    const scan = e.scan == null ? d : e.scan;
+    const beam = c.createLinearGradient(x, y, x + scan * 56, y + 24);
+    beam.addColorStop(0, 'rgba(255,224,148,0.42)');
+    beam.addColorStop(1, 'rgba(255,224,148,0)');
+    c.fillStyle = beam;
+    path([x, y, x + scan * 56 - 10, y + 19, x + scan * 56 + 10, y + 30]); c.fill();
     // dümen suyu: V şeklinde köpük + kıç çalkantısı
     c.lineCap = 'round';
     for (let s = -1; s <= 1; s += 2) {
@@ -1679,13 +1685,18 @@
   // AVCI: dalış yapan yırtıcı; çırpan bıçak kanatlar, kırmızı tek göz, alevli kuyruk; armed && cd<0.5 → namlu parlaması
   function cHunter(e, x, y, t, fl) {
     const ph = e.ph || 0, wob = Math.sin(t * 11 + ph) * 1.2, flap = Math.sin(t * 14 + ph);
+    const folded = e.lockT > 0 || e.diveT > 0;
+    if (e.diveT > 0) {
+      c.translate(x, y); c.rotate(-Math.atan2(e.diveX, -e.diveY)); c.translate(-x, -y);
+    }
+    if (e.lockT > 0) glow(x, y, 23, '255,181,90', 0.38);
     // gölge
     c.fillStyle = 'rgba(0,10,25,0.22)'; path([x + 5, y + 20, x + 15, y + 2, x - 5, y + 2]); c.fill();
     // arka ısı izi (yukarı: avcı aşağı dalıyor)
     add(); glow(x, y - 9, 12, '255,90,70', 0.45); glow(x, y - 7, 5, '255,210,150', 0.4); end();
     // kanat bıçakları (çırpan)
     for (let s = -1; s <= 1; s += 2) {
-      const tipY = y - 13 - flap * 3, tipX = x + s * (16 - Math.abs(flap) * 1.2);
+      const tipY = y - 13 - flap * 3, tipX = x + s * (folded ? 10 : 16 - Math.abs(flap) * 1.2);
       const w = [x + s * 4, y - 3, tipX, tipY, x + s * 12, y - 4.5, x + s * 9, y + 1];
       shape(w, x, tipY, x, y + 1, '#ff6a6a', '#6e0f22', fl, OUT, 1.4);
       c.strokeStyle = 'rgba(255,200,190,0.7)'; c.lineWidth = 0.8;
