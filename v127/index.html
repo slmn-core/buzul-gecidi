@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Buzul Geçidi</title>
+<meta name="description" content="Buzul Geçidi: Kriyo-7 buz gezegeninde yakıt kuryeliği. Tarayıcıda oynanan özgün bir arcade oyunu.">
+<meta name="theme-color" content="#0c2236">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c2236'/%3E%3Cpath d='M16 5l8 20H8z' fill='%23f26a1b'/%3E%3Cpath d='M16 5L8 25h8z' fill='%23ff9a4d'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Buzul Geçidi">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #05090f radial-gradient(120% 90% at 50% 10%, #0d2233 0%, #05090f 62%);
+    color: #dbe7f3;
+    font-family: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stage {
+    height: 100dvh; min-height: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 40px;
+  }
+  .play { flex: 0 1 auto; height: 100%; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  canvas {
+    display: block; touch-action: none; outline: none;
+    background: #0c2236;
+    box-shadow: 0 0 0 1px rgba(159, 211, 230, .14), 0 30px 80px rgba(0, 0, 0, .6);
+  }
+  .side { flex: 0 0 210px; display: none; font-size: 16px; line-height: 1.4; }
+  .side h1 { margin: 0 0 10px; font-size: 40px; line-height: .95; letter-spacing: .01em; color: #fff; }
+  .side h1 span { color: #ff9a4d; display: block; }
+  .side h2 { margin: 0 0 12px; font-size: 14px; font-weight: 500; letter-spacing: .14em; color: #ffcf8a; }
+  .side p { margin: 0 0 14px; color: #b4c6d8; }
+  .side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; }
+  .side dt { font-weight: 700; color: #ffe9b8; white-space: nowrap; }
+  .side dd { margin: 0; color: #b4c6d8; }
+  /* bilgi simgesi panelin sağ üstünde durur; açılınca kontrollerin yerine nesne listesi görünür */
+  .has-info { position: relative; }
+  .info summary { position: absolute; top: -6px; right: 0; }
+  .has-info:has(.info[open]) > h2, .has-info:has(.info[open]) > dl { display: none; }
+  .info .legend { margin-top: 0; }
+  .info summary {
+    list-style: none; cursor: pointer; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; font: italic 700 16px Georgia, serif;
+    color: #ffe9b8; border: 1.5px solid rgba(255, 233, 184, .7);
+  }
+  .info summary::-webkit-details-marker { display: none; }
+  .info summary:hover, .info[open] summary { background: rgba(255, 233, 184, .16); }
+  .info summary:focus-visible { outline: 2px solid #ffe9b8; outline-offset: 2px; }
+  .legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 7px; color: #b4c6d8; }
+  .legend b { color: #fff; font-weight: 700; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  @media (min-width: 900px) and (min-height: 480px) { .side { display: block; } }
+  noscript { position: fixed; inset: 0; display: grid; place-items: center; font-size: 22px; }
+  /* oyun sürerken yan bilgiler gizlenir; duraklatınca, menüde ve oyun sonunda geri gelir */
+  .side { transition: opacity .25s; }
+  body.playing .side { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside class="side">
+    <h2>KRİYO-7 · YAKIT KURYESİ</h2>
+    <h1>BUZUL <span>GEÇİDİ</span></h1>
+    <p>Kriyo-7 adlı buz gezegenindeki üsler donuyor. Sen yakıt kuryesisin: gemindeki kargoyu 100 etaplık buz kanyonunun sonundaki Ana Üs'e ulaştır.</p>
+    <p>Geminin kendi yakıtı yolda azalır. Eski ısı istasyonlarının üstünden yavaş geçerek depoyu doldur; fenerler kayıt noktasıdır. Her 10 etapta bir bekçi yolu keser.</p>
+    <p>Altınla mağazadan gemi ve pilot alırsın; her geminin kendi motor izi vardır. Her gün yeni görevler, günlük ödül ve günün etabı ve Buz Kalesi (günün etabı ya da Buz Kalesi), her hafta da yeni bir bekçi meydan okuması seni bekler.</p>
+  </aside>
+
+  <div class="play">
+    <canvas id="game" width="360" height="640" tabindex="0" aria-label="Buzul Geçidi oyun alanı"></canvas>
+  </div>
+
+  <aside class="side has-info">
+    <details class="info">
+      <summary aria-label="Nesneler ve puanlar" title="Nesneler ve puanlar">i</summary>
+      <h2>NESNELER VE PUANLAR</h2>
+    <ul class="legend">
+      <li><span class="dot" style="background:#ffba68"></span><b>Yakıt istasyonu</b> yavaş geçersen daha çok yakıt</li>
+      <li><span class="dot" style="background:#ffcf3d"></span><b>Altın</b> devam etmek için biriktir</li>
+      <li><span class="dot" style="background:#ff7a1f"></span><b>Güçlendirme</b> silahı bir kademe güçlendirir</li>
+      <li><span class="dot" style="background:#2f8fe8"></span><b>Kalkan</b> rastgele düşer, bir darbeyi emer</li>
+      <li><span class="dot" style="background:#5a6f8c"></span><b>Süzülme motoru</b> %4 şans, kanyon kenarından bir kez süzülerek geçirir; karada 5 sn kalırsan buza saplanırsın</li>
+      <li><span class="dot" style="background:#17a594"></span><b>Rüzgâr kalkanı</b> %4 şans, ölene kadar rüzgârdan etkilenmezsin</li>
+      <li><span class="dot" style="background:#d0369a"></span><b>Mıknatıs</b> %5 şans, yakındaki altın ve güçlendirmeleri kalıcı çeker</li>
+      <li><span class="dot" style="background:#1fae6a"></span><b>Yardımcı dronlar</b> %5 şans, güdümlü füze atar, 3 kademe</li>
+      <li><span class="dot" style="background:#bfe6ff"></span><b>Buz bariyeri</b> ateşle kır</li>
+      <li><span class="dot" style="background:#b9d6ea"></span><b>Buz mayını</b> 30 puan</li>
+      <li><span class="dot" style="background:#8a4fd6"></span><b>Devriye botu</b> 60 puan</li>
+      <li><span class="dot" style="background:#ff5fb8"></span><b>Süzülen dron</b> 100 puan</li>
+      <li><span class="dot" style="background:#e8324a"></span><b>Avcı</b> peşine düşer, 120 puan</li>
+      <li><span class="dot" style="background:#5c6d86"></span><b>Gözcü kulesi</b> 150 puan</li>
+      <li><span class="dot" style="background:#ffc04d"></span><b>Buz eşekarısı</b> 51. etaptan, üçlü yelpaze atar, 140 puan</li>
+      <li><span class="dot" style="background:#2e4a66"></span><b>Denizaltı</b> 54. etaptan, dalarken vurulmaz, çıkınca halka atar, 180 puan</li>
+      <li><span class="dot" style="background:#c48bff"></span><b>Kristal çekirdek</b> 61. etaptan, vurulunca 3 parçaya bölünür, 160 puan</li>
+      <li><span class="dot" style="background:#8a6a4a"></span><b>Havan botu</b> 66. etaptan, gideceğin yere mermi yağdırır, 200 puan</li>
+      <li><span class="dot" style="background:#ff5a7d"></span><b>Işık çiti</b> sönünce geç</li>
+      <li><span class="dot" style="background:#d2f0ff"></span><b>Girdap</b> içine çeker</li>
+      <li><span class="dot" style="background:#4a5873"></span><b>Bekçi</b> her 10. etapta, 10 farklı bekçi; canı silahının gücüne göre artar, her birinin kendine özgü özel saldırısı var, 2500 puan</li>
+      <li><span class="dot" style="background:#ffd95a"></span><b>Mağaza</b> 9 gemi, 9 pilot: her geminin kendi patlaması, her pilotun kendi yeteneği var; uçtukça pilot seviyen artar ve yenileri açılır; her pilot kendisiyle uçtuğun süreyle rütbe alır (20 dk: Rütbe 2, 60 dk: Rütbe 3) ve yeteneği güçlenir</li>
+      <li><span class="dot" style="background:#ff7ad1"></span><b>Haftalık bekçi</b> her hafta herkese aynı bekçi: silah 10, 1 dron, 3 gemiyle en kısa sürede indir (ana menüde W)</li>
+      <li><span class="dot" style="background:#ffc428"></span><b>Erişilebilirlik</b> ayarlarda renk körü modu (tehlikeler desenli ve turuncu-sarı) ve büyük yazı</li>
+      <li><span class="dot" style="background:#7dffb0"></span><b>Görevler ve madalyalar</b> her gün 3 görev, 39 madalya; ödülleri altın</li>
+      <li><span class="dot" style="background:#9fd0ff"></span><b>Etap haritası</b> yıldızlar (1–3) ve istediğin etaptan başlama</li>
+      <li><span class="dot" style="background:#ffcf8a"></span><b>Ara bekçi</b> 6., 16., 26… etapların ortasında, 800 puan</li>
+      <li><span class="dot" style="background:#ff8a5a"></span><b>Etap olayları</b> meteor yağmuru, aurora (çift altın), kar fırtınası</li>
+      <li><span class="dot" style="background:#2a6fd0"></span><b>Yeni güçlendirmeler</b> zaman yavaşlatma, hayalet, çift puan, yakıt dolumu</li>
+      <li><span class="dot" style="background:#ffd682"></span><b>İşaret feneri</b> kayıt noktası</li>
+    </ul>
+    </details>
+    <h2>KONTROLLER</h2>
+    <dl>
+      <dt>← →</dt><dd>yön (A / D)</dd>
+      <dt>↑ ↓</dt><dd>hızlan / yavaşla (W / S)</dd>
+      <dt>BOŞLUK</dt><dd>ateş (fareyle: tık)</dd>
+      <dt>BASILI TUT</dt><dd>şarj et, bırakınca patlama (10 sn bekler)</dd>
+      <dt>FARE</dt><dd>hareket: yön ve hız</dd>
+      <dt>1 – 9</dt><dd>hareket hassasiyeti: fare, klavye ve kol (1 en düşük, 9 en yüksek)</dd>
+      <dt>X / SAĞ TIK</dt><dd>buz fırtınası: ekranı temizler (60 sn bekler)</dd>
+      <dt>C</dt><dd>altınla kaldığın etaptan devam</dd>
+      <dt>P · Q</dt><dd>duraklat · duraklatınca oyundan çık</dd>
+      <dt>M</dt><dd>ses aç / kapat</dd>
+      <dt>MENÜDE</dt><dd>T mağaza · V harita · G görevler · L liderlik · K kartlar · D günün etabı ve Buz Kalesi · W haftalık bekçi · H kılavuz · O ayarlar</dd>
+      <dt>OYUN KOLU</dt><dd>çubuk: yön ve hız · A: ateş · X: buz fırtınası · Y: devam · Start: duraklat</dd>
+    </dl>
+  </aside>
+</main>
+<noscript>Bu oyun için JavaScript gerekli.</noscript>
+<!-- Her yayında üç betikteki ?v= sayısını birlikte artır: oyun bu sayıyı ekranda sürüm olarak gösterir -->
+<script src="src/level.js?v=127"></script>
+<script src="src/audio.js?v=127"></script>
+<script src="src/cosmetics.js?v=127"></script>
+<script src="src/foes.js?v=127"></script>
+<script src="src/meta.js?v=127"></script>
+<script src="src/map.js?v=127"></script>
+<script src="src/intro.js?v=127"></script>
+<script src="src/pickups.js?v=127"></script>
+<script src="src/cloud.js?v=127"></script>
+<script>if (window.CLOUD) { CLOUD.configure({ url: "https://eflewidnnxndkarftfiv.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmbGV3aWRubnhuZGthcmZ0Zml2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTk3MjksImV4cCI6MjExMTM3NTcyOX0.jpExtRsyenlfRr2KsRumwsqqB6dZgqfhQVc7YNsqIks" }); CLOUD.init(); }</script>
+<script src="src/fortress-art.js?v=127"></script>
+<script src="src/game.js?v=127"></script>
+<script>
+// PWA: service worker kaydı + "Ana ekrana ekle" isteğini oyun için sakla (arayüz çizilmez)
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__bgInstall = e; dispatchEvent(new CustomEvent('bg-installable')); });
+addEventListener('appinstalled', () => { window.__bgInstall = null; });
+</script>
+</body>
+</html>
