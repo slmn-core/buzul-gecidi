@@ -2242,7 +2242,7 @@
   const FT = {
     LANES: [68, 124, 180, 236, 292], R: 26, BOSS_R: 36, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.105, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.15, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
