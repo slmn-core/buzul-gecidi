@@ -2242,18 +2242,19 @@
   const FT = {
     LANES: [68, 124, 180, 236, 292], R: 26, BOSS_R: 36, SHIP_Y: 566, LINE_Y: 522, TOP_Y: -50, ROW_GAP: 80,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.21, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.50, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FMOD_MAX = { dd: 3, multi: 2, drone2: 4 };      // kalıcı modül kademeleri (tur boyunca)
-  const FMOD_FALLBACK = { dd: ['ÇİFT HASAR', 'kalıcı ×2 hasar, her yeni ×2 +%50'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', 'kalıcı +2 namlu'], drone2: ['YARDIMCI DRONLAR', 'kalıcı +2 dron, sonra +1'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+  const FMOD_FALLBACK = { dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
+    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'ek dron, sonra daha güçlü dron ateşi'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
-  const fDrones = () => Math.min(5, F.sv.levels.drone + (fLv('drone2') ? fLv('drone2') + 1 : 0));      // kalıcı + topladığın dron
-  const fModOpen = () => FMOD_KEYS.filter((k) => fLv(k) < FMOD_MAX[k] && !(k === 'drone2' && fDrones() >= 5));
+  const fDroneSlots = () => F.sv.levels.drone + (fLv('drone2') ? fLv('drone2') + 1 : 0);
+  const fDrones = () => Math.min(5, fDroneSlots());
+  const fWallStrength = () => 1 + 0.16 * FMOD_KEYS.reduce((total, key) => total + fLv(key), 0);
+  const fortDrop = () => Math.random() < FT.MOD_P ? FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)] : null;
   // Kalıcı geliştirmeler: c0 · cm^sv kristal
   const FUP = [
     { k: 'dmg', n: 'HASAR', d: 'her seviye ×1,25 hasar', c0: 20, cm: 1.5, max: 60 },
@@ -2268,23 +2269,25 @@
   const fStartAt = (l) => 1 + 5 * l;
   const fCost = (u, l) => 2 * Math.ceil(u.c0 * Math.pow(u.cm, l) / 2);
   const fBW = (b) => b.boss ? 280 : 56, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
-  const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1);
+  const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1) * fWallStrength();
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
   const fSpeedAt = (w) => Math.min(110, 52 + 2 * w);      // hızlı akış
 
   function loadFort() {
-    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, start: 0 }, best: 0 };
+    const d = { crystals: 0, mods: {}, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, start: 0 }, best: 0 };
     try {
       const o = JSON.parse(store('bg_fort') || 'null');
       if (o && typeof o === 'object') {
         d.crystals = Math.max(0, Math.floor(+o.crystals || 0)); d.best = Math.max(0, Math.floor(+o.best || 0));
+        for (const k of FMOD_KEYS) if (Number.isSafeInteger(o.mods?.[k]) && o.mods[k] > 0) d.mods[k] = o.mods[k];
         if (o.levels) for (const k in d.levels) d.levels[k] = clamp(Math.floor(+o.levels[k] || 0), 0, FUP.find((u) => u.k === k).max);
       }
     } catch (_) { /* bozuk kayıt: sıfırdan */ }
     return d;
   }
+  const fortSave = loadFort();
   const F = {
-    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
+    sv: fortSave, blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: fortSave.mods,
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     runCry: 0, reached: 0, startWave: 1, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
@@ -2318,7 +2321,7 @@
   function openFort() { G.mode = 'fortMenu'; G.help = false; F.drag = null; A.play('hit'); }
   function fortStart() {
     const L = F.sv.levels;
-    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0; F.mods = {};
+    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.hp = FT.BASE_HP; F.hpShow = FT.BASE_HP; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = 0.5; F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
@@ -2389,7 +2392,7 @@
     const rid = F.rowId + 1;
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: FT.TOP_Y - 20, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: null, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: FT.TOP_Y - 20, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: fortDrop(), boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = FT.TOP_Y - 20; F.gap = FT.ROW_GAP + 50;
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
@@ -2397,7 +2400,7 @@
       const n = NL;      // tam duvar: tüm şeritler dolu
       for (let q = 0; q < n; q++) {
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.7, 1.3)));
-        const open = fModOpen(), mod = open.length && Math.random() < FT.MOD_P ? open[Math.floor(Math.random() * open.length)] : null;
+        const mod = fortDrop();
         F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: FT.TOP_Y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(56, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = FT.TOP_Y; F.gap = FT.ROW_GAP; F.rowId = rid;
@@ -2423,7 +2426,7 @@
   }
   function fortHit(b, base, sx) {
     const m = F.mods;
-    let d = base * (m.dd > 0 ? 1.5 + 0.5 * m.dd : 1);
+    let d = base;
     if (sx != null) fortChips(b, sx);
     const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
     if (crit) d *= m.crit > 0 ? 5 : 3;
@@ -2507,17 +2510,26 @@
     if (F.hp <= 0) fortEnd();
   }
   function fortActivate(k) {
-    const full = fLv(k) >= FMOD_MAX[k];
-    if (!full) F.mods[k] = fLv(k) + 1;
+    const previous = fWallStrength();
+    F.mods[k] = fLv(k) + 1;
+    const growth = fWallStrength() / previous;
+    for (const block of F.blocks) {
+      if (block.h <= 0) continue;
+      block.h *= growth;    // Hasar oranı korunur.
+      block.maxHp *= growth;
+      block.hp = Math.ceil(block.h);
+    }
+    saveFort();
     A.play('powerUp');
-    const o = { x: clamp(F.x, 70, W - 70), y: FT.SHIP_Y - 50, t: 0, s: full ? fmodName(k) + ' · MAKS' : fmodName(k) + (F.mods[k] > 1 ? ' ' + F.mods[k] : ''), mod: k };
+    const o = { x: clamp(F.x, 80, W - 80), y: FT.SHIP_Y - 50, t: 0, s: fmodName(k) + ' ×' + F.mods[k], mod: k };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
   }
 
   // ---- güncelleme
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? (x < F.x ? -90 : 90) : vx, vy: drone ? -260 : -FT.SHOT_V, dmg: dmg, pierce: pierce, last: 0, drone: drone, homing: drone }); };
+    const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? (x < F.x ? -90 : 90) : vx, vy: drone ? -260 : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
@@ -2536,7 +2548,7 @@
     if (F.fireCd <= 0) { F.fireCd += 1 / fRateAt(L.rate); if (F.fireCd < 0) F.fireCd = 0; fortFire(F.x, FT.SHIP_Y - 18, dmg, false); }
     if (fDrones() > 0) {
       F.droneCd -= dt;
-      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * 0.5, true); } }
+      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * (0.5 + 0.12 * Math.max(0, fDroneSlots() - fDrones())), true); } }
     }
     // modüller
     // bloklar iner (dondurma: durur)
@@ -2785,12 +2797,12 @@
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
-    let mx = 14;      // kalıcı modüller: simge + kademe
+    let mx = 14;      // kalıcı kartlar: simge + kademe
     for (let q = 0; q < FMOD_KEYS.length; q++) {
       const k = FMOD_KEYS[q], lv = fLv(k); if (!lv) continue;
       const cx = mx + 13, cy = 82;
       fortDrawModule(k, cx, cy, 0.75);
-      text(lv >= FMOD_MAX[k] ? 'MAKS' : '×' + lv, cx, cy + 25, 10, lv >= FMOD_MAX[k] ? '#ffd95a' : '#ffffff', 'center', 700);
+      text('×' + ffmt(lv), cx, cy + 25, 10, '#ffffff', 'center', 700);
       mx += 34;
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
