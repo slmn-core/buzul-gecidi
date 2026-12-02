@@ -136,7 +136,7 @@
       text(rows[i][0], W / 2 - 12, y0 + i * 24, 14.5, '#ffe9b8', 'right', 700);
       text(rows[i][1], W / 2 + 12, y0 + i * 24, 14.5, 'rgba(225,238,250,0.92)', 'left', 500);
     }
-    text('Kapatmak için tıkla veya dokun', W / 2, H - 60, 13, '#ffcf8a', 'center', 500);
+    button(BTN.storeBack, 'GERİ', null, false, true);
   }
 
   function drawWeeklyOver() {      // haftalık bekçi sonucu: süre, haftanın en iyisi, bekçi adı

@@ -283,7 +283,7 @@
       text('CAN ' + (c.hp ? c.hp + (boss || mini ? ' (silahına göre artar)' : '') : '—'), 60, by + 82, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
       text('İLK GÖRÜLDÜĞÜ ETAP: ' + (CDX.seen[c.k] || '—') + '   ·   YENİLEN: ' + (CDX.kills[c.k] || 0), 60, by + 100, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
     } else text('Bu kart ' + c.from + '. etaptan itibaren karşına çıkabilir.', W / 2, y0 + 250, 13, 'rgba(190,215,240,0.85)', 'center', 500);
-    button({ x: 110, y: y0 + 420, w: 140, h: 36 }, 'KAPAT', null, true, true);
+    button({ x: 110, y: y0 + 420, w: 140, h: 36 }, 'GERİ', null, true, true);
   }
   function codexTap(p) {
     if (G.cdSel != null) { G.cdSel = null; A.play('hit'); return; }
@@ -342,12 +342,17 @@
   const pwName = (p) => { let n = ''; for (const k in PW_NAMES) if (+k <= p) n = PW_NAMES[k]; return n; };
   const shopOpts = () => {
     const pw = G.shopPw | 0, o = [];
-    if (pw > 0) o.push({ lv: pw, c: 15 * pw, label: 'SİLAHLI DEVAM ET', sub: 15 * pw + ' altın' });
-    o.push({ lv: 0, c: 0, label: 'SİLAHSIZ DEVAM ET', sub: 'BEDAVA' });
+    if (pw > 0) o.push({ lv: pw, c: contCost(G.shopK) + 15 * pw, label: 'SİLAHLI DEVAM ET' });
+    o.push({ lv: 0, c: contCost(G.shopK), label: 'SİLAHSIZ DEVAM ET' });
     return o;
   };
   const SHOP = { get length() { return shopOpts().length; } };      // eski çağrılar için
   const shopBtn = (i) => ({ x: 40, y: 392 + i * 54, w: 280, h: 44 });
+  function shopBack() {
+    G.mode = G.shopFrom || 'title';
+    G.drag = null;
+    A.play('hit');
+  }
   function shopPick(i) {
     const o = shopOpts()[i];
     if (!o || G.coins < o.c) { G.deny = 0.5; A.play('deny'); return; }
@@ -379,16 +384,16 @@
     coinIcon(W / 2 - 34, 383, 5, 1); text(G.coins + ' altın', W / 2 - 24, 388, 13, '#ffd95a', 'left', 700);
     for (let i = 0; i < o.length; i++) {
       const can = G.coins >= o[i].c, sh = G.deny > 0 && !can ? Math.sin(G.deny * 60) * 2 : 0;
-      button(shopBtn(i), o[i].label, o[i].sub, i === 0 && o.length > 1, can, sh);
+      button(shopBtn(i), o[i].label, o[i].c ? o[i].c + ' altın' : 'BEDAVA', i === 0 && o.length > 1, can, sh);
     }
+    button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function contK(k) { return G.coins >= contCost(k) || G.bossCp < 1 ? k : Math.min(k, G.bossCp); }
   function tryContinue(k) {
     k = contK(k);
     const cost = contCost(k);
     if (k < 1 || G.coins < cost) { G.deny = 0.5; A.play('deny'); return false; }
-    G.coins -= cost; store('bg_coins', String(G.coins));
-    A.play('buy');
+    A.play('hit');
     G.shopK = k; G.shopFrom = G.mode; G.mode = 'shop';      // devam öncesi: silahlı mı silahsız mı
     G.shopPw = Math.min(POWER_MAX, G.mode === 'gameover' || G.shopFrom === 'gameover' ? (G.lastPw | 0) : parseInt(store('bg_lastpw') || '0', 10) || 0);
     mouse.down = false;

@@ -110,8 +110,8 @@
     else if (G.mode === 'fortPause') { G.mode = 'fort'; A.resume(); }
   }
   function fortOpenShop(from) { F.shopFrom = from || 'fortMenu'; G.mode = 'fortShop'; F.deny2 = -1; A.play('hit'); }
-  const CRYSTAL_PACK = { gold: 1, crystals: 4 };
-  const fortGoldPrice = (cost) => Math.ceil(cost / CRYSTAL_PACK.crystals) * CRYSTAL_PACK.gold;
+  const CRYSTALS_PER_GOLD = 4;
+  const fortGoldPrice = (cost) => Math.ceil(cost / CRYSTALS_PER_GOLD);
   function fortUpgradeState(u) {
     const l = F.sv.levels[u.k];
     if (l >= u.max) return 'max';
@@ -133,21 +133,6 @@
     saveFort();
     if (withGold) cloudPush();
     A.play('buy'); F.cryPulse = 0.4;
-  }
-
-  function fortBuyCrystals() {
-    if (G.mode !== 'fortShop') return;
-    if (G.coins < CRYSTAL_PACK.gold) {
-      F.deny = 0.5; F.deny2 = FUP.length; A.play('deny');
-      return;
-    }
-    G.coins -= CRYSTAL_PACK.gold;
-    F.sv.crystals += CRYSTAL_PACK.crystals;
-    store('bg_coins', String(G.coins));
-    saveFort();
-    cloudPush();
-    F.cryPulse = 0.4;
-    A.play('buy');
   }
 
   // ---- dalgalar
@@ -389,13 +374,13 @@
 
   // ---- girdi
   const FB = {
-    introGo: { x: 64, y: 577, w: 232, h: 42 },
+    introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
     mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 548, w: 140, h: 36 },
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
-    sCrystals: { x: 20, y: 550, w: 212, h: 52 }, sBack: { x: 244, y: 550, w: 96, h: 52 }
+    sBack: { x: 110, y: 550, w: 140, h: 52 }
   };
   const fShopRow = (i) => ({ x: 20, y: 104 + i * 88, w: 320, h: 80 });
   const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 42 : 5), w: 92, h: 33 });
@@ -412,13 +397,13 @@
   }
   function fortPointer(p, e, isMouse) {
     const md = G.mode;
-    if (md === 'fortIntro') { if (inBtn(p, FB.introGo)) fortIntroDone(); return; }
+    if (md === 'fortIntro') { if (inBtn(p, FB.introGo)) fortIntroDone(); else if (inBtn(p, FB.introBack)) fortToTitle(); return; }
     if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
     if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) {
       const row = fShopRow(i);
       if (inBtn(p, fPayButton(row, false))) { fortBuy(i); return; }
       if (inBtn(p, fPayButton(row, true))) { fortBuy(i, true); return; }
-    } if (inBtn(p, FB.sCrystals)) fortBuyCrystals(); else if (inBtn(p, FB.sBack)) fortShopBack(); return; }
+    } if (inBtn(p, FB.sBack)) fortShopBack(); return; }
     if (md === 'fortPause') { if (inBtn(p, FB.pGo)) fortPauseToggle(); else if (inBtn(p, FB.pEnd)) fortEnd(); else if (inBtn(p, FB.mute)) toggleMute(); return; }
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) fortStart(); else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
@@ -717,6 +702,7 @@
       ctx.strokeStyle = '#65889d'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.roundRect(18, y, 324, 155, 9); ctx.stroke();
     }
+    button(FB.introBack, 'GERİ', null, false, true);
     button(FB.introGo, 'ÜSSE GEÇ', null, true, true);
   }
 
@@ -783,10 +769,6 @@
         }
       }
     }
-    const affordable = G.coins >= CRYSTAL_PACK.gold;
-    const shake = F.deny > 0 && F.deny2 === FUP.length ? Math.sin(F.deny * 60) * 3 : 0;
-    const price = CRYSTAL_PACK.gold + ' altın' + (affordable ? '' : ' gerekli');
-    button(FB.sCrystals, CRYSTAL_PACK.crystals + ' KRİSTAL AL', price, true, affordable, shake);
     button(FB.sBack, 'GERİ', null, false, true);
   }
   function fortDrawOver() {
