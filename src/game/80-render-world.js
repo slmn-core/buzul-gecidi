@@ -88,40 +88,6 @@
     ctx.restore();
   }
 
-  function drawHeatCourier() {
-    if (G.sec !== 0 || MENU[G.mode] || G.daily || G.weekly) return;
-    const vent = sec(0).vents[0];
-    if (!vent) return;
-    const progress = P.wy - vent.y;
-    const opacity = clamp((progress + 430) / 90, 0, 1) * clamp((120 - progress) / 70, 0, 1);
-    if (!opacity) return;
-
-    // Kaynakta ilerleyişi yavaşlar, kaynak çıkışında yeniden hızlanır.
-    const approachY = Math.min(0, progress + 150) * 0.72;
-    const crossing = clamp(progress + 150, 0, 120) * 0.28;
-    const departure = Math.max(0, progress + 30) * 1.55;
-    const wy = vent.y - 16 + approachY + crossing + departure;
-    const y = sy(wy);
-    if (y < -24 || y > H + 24) return;
-    const bank = terrain(wy, T2);
-    const x = clamp(vent.x + clamp(-approachY / 5, 0, 19), bank.L + 10, bank.R - 10);
-    const warmth = clamp(crossing / 26, 0, 1);
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.globalAlpha = opacity;
-    glow(0, 12, 17, '255,155,72', warmth * 0.65);
-    ctx.fillStyle = '#263f49';
-    poly([0, -15, 9, 5, 7, 11, -7, 11, -9, 5]);
-    ctx.strokeStyle = '#9cf4da';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#c8fff2';
-    poly([0, -8, 3, 1, -3, 1]);
-    ctx.fillStyle = warmth > 0.5 ? '#ffb361' : '#557980';
-    ctx.fillRect(-5, 8, 3, 5); ctx.fillRect(2, 8, 3, 5);
-    ctx.restore();
-  }
-
   function drawBossShadow() {
     const boss = G.boss;
     if (!boss || boss.dead || boss.flee) return;
