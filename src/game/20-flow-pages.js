@@ -217,7 +217,7 @@
   function codexPortrait(c, x, y, sc, t) {      // sentetik varlıkla gerçek çizim fonksiyonlarını kullan
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
     try {
-      if (c.power) { const sv = coinsL.slice(); coinsL.length = 0; coinsL.push({ x: 0, wy: P.wy + PSY, v: 0, pw: true, k: c.k.slice(3), ph: 0 }); drawCoins(); coinsL.length = 0; for (const q of sv) coinsL.push(q); }
+      if (c.power) { if (window.PICK) PICK.draw(ctx, c.k.slice(3), 0, 0); }
       else if (c.k === 'meteor') { if (window.FOES && FOES.drawMeteor) FOES.drawMeteor(ctx, { r: 13, rot: t, ph: 0 }, 0, 0, t); }
       else if (c.k.indexOf('boss') === 0) FOES.drawBoss(ctx, { type: 'boss', kind: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t);
       else if (c.k.indexOf('mini') === 0) { if (window.FOES && FOES.drawMini) FOES.drawMini(ctx, { type: 'mini', mk: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t); }

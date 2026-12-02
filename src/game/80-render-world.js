@@ -409,8 +409,8 @@
     for (let i = 0; i < coinsL.length; i++) {
       const c = coinsL[i], y = sy(c.wy);
       if (y < -20 || y > H + 20) continue;
-      if (c.pw) {                              // güçlendirme: dönen turuncu elmas
-        if (window.PICK && PICK.has(c.k)) PICK.draw(ctx, c.k, c.x, y, G.t + c.x * 0.01);      // yeni tasarım simgeler
+      if (c.pw) {
+        if (window.PICK && PICK.has(c.k)) PICK.draw(ctx, c.k, c.x, y, 1, G.fly - c.droppedAt);
         continue;
       }
       const big = c.v > 1, r = big ? 7.1 : 4.5, squash = 0.35 + 0.65 * Math.abs(Math.cos(G.t * 3.2 + c.ph));

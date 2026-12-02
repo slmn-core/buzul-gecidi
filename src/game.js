@@ -833,7 +833,7 @@
   function codexPortrait(c, x, y, sc, t) {      // sentetik varlıkla gerçek çizim fonksiyonlarını kullan
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
     try {
-      if (c.power) { const sv = coinsL.slice(); coinsL.length = 0; coinsL.push({ x: 0, wy: P.wy + PSY, v: 0, pw: true, k: c.k.slice(3), ph: 0 }); drawCoins(); coinsL.length = 0; for (const q of sv) coinsL.push(q); }
+      if (c.power) { if (window.PICK) PICK.draw(ctx, c.k.slice(3), 0, 0); }
       else if (c.k === 'meteor') { if (window.FOES && FOES.drawMeteor) FOES.drawMeteor(ctx, { r: 13, rot: t, ph: 0 }, 0, 0, t); }
       else if (c.k.indexOf('boss') === 0) FOES.drawBoss(ctx, { type: 'boss', kind: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t);
       else if (c.k.indexOf('mini') === 0) { if (window.FOES && FOES.drawMini) FOES.drawMini(ctx, { type: 'mini', mk: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t); }
@@ -1228,7 +1228,7 @@
       const b = BOOSTS[i], r = boostBtn(i), on = !!G.dsel[b.k];
       ctx.fillStyle = on ? 'rgba(60,46,16,0.95)' : 'rgba(8,18,30,0.85)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
       ctx.strokeStyle = on ? '#ffd95a' : 'rgba(190,215,240,0.3)'; ctx.lineWidth = on ? 2 : 1.2; ctx.stroke();
-      if (window.PICK) PICK.draw(ctx, b.k === 'nk' ? 'gh' : b.k, r.x + 30, r.y + r.h / 2, G.t + i, 1.1);
+      if (window.PICK) PICK.draw(ctx, b.k === 'nk' ? 'gh' : b.k, r.x + 30, r.y + r.h / 2, 1.1);
       if (b.k === 'nk' && window.PICK) { ctx.fillStyle = 'rgba(8,18,30,0.92)'; ctx.beginPath(); ctx.arc(r.x + 30, r.y + r.h / 2, 13, 0, 6.3); ctx.fill(); ctx.fillStyle = '#7dffb0'; for (let q = 0; q < 3; q++) { const an = q * 2.094 - Math.PI / 2; ctx.beginPath(); ctx.moveTo(r.x + 30, r.y + r.h / 2); ctx.arc(r.x + 30, r.y + r.h / 2, 10, an - 0.45, an + 0.45); ctx.closePath(); ctx.fill(); } }
       text(b.n, r.x + 60, r.y + 24, 15, '#ffffff', 'left', 700);
       text(b.d, r.x + 60, r.y + 42, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
@@ -2666,9 +2666,9 @@
     }
   }
   const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
-  function fortDrawModule(k, x, y, sc) {
-    if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, G.t + x * 0.01, sc); return; }
-    if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, G.t, sc); return; } catch (_) { /* yedek çizim */ } }
+  function fortDrawModule(k, x, y, sc, dropAge) {
+    if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, sc, dropAge); return; }
+    if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, sc, window.PICK ? PICK.flipWidth(dropAge) : 1); return; } catch (_) { /* yedek çizim */ } }
     const r = 13 * sc;
     ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
     ctx.strokeStyle = FMOD_COL[k]; ctx.lineWidth = 2; ctx.stroke();
@@ -2762,7 +2762,7 @@
     if (playing) {
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
-      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2); }      // ana oyundaki güçlendirme görselleriyle iner
+      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
@@ -3266,7 +3266,7 @@
         const wantSh = Math.random() < (G.sled === 3 ? 0.42 : SHIELD_SHARE) || G.power >= POWER_MAX;
         k = wantSh && G.shield < SHIELD_MAX ? 'sh' : G.power < POWER_MAX ? 'pw' : Math.random() < 0.5 ? 'sh' : 'pw';
       }
-      if (k) coinsL.push({ x: e.x, wy: e.wy, v: 0, pw: true, k: k, ph: 0 });
+      if (k) coinsL.push({ x: e.x, wy: e.wy, v: 0, pw: true, k: k, droppedAt: G.fly });
     }
     if (byShot) {
       if (e.type !== 'ice' && e.type !== 'shard') {      // kombo: 1,6 sn içinde art arda vuruşlar çarpanı büyütür
@@ -4064,8 +4064,8 @@
     for (let i = 0; i < coinsL.length; i++) {
       const c = coinsL[i], y = sy(c.wy);
       if (y < -20 || y > H + 20) continue;
-      if (c.pw) {                              // güçlendirme: dönen turuncu elmas
-        if (window.PICK && PICK.has(c.k)) PICK.draw(ctx, c.k, c.x, y, G.t + c.x * 0.01);      // yeni tasarım simgeler
+      if (c.pw) {
+        if (window.PICK && PICK.has(c.k)) PICK.draw(ctx, c.k, c.x, y, 1, G.fly - c.droppedAt);
         continue;
       }
       const big = c.v > 1, r = big ? 7.1 : 4.5, squash = 0.35 + 0.65 * Math.abs(Math.cos(G.t * 3.2 + c.ph));
