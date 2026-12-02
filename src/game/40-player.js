@@ -174,8 +174,11 @@
     }
     A.setWeaponCharge(P.charge);
 
-    // ısı
-    G.heat -= HEAT_DRAIN * s.def.drain * (1 + 0.1 * s.loop) * dt * (G.av === 0 ? 0.85 : 1);      // Nova: yakıt yavaş biter
+    // Seyir hızında normal tüketim, düşük hızda tasarruf, yüksek hızda ek tüketim.
+    const heatSpeed = P.speed < vCr
+      ? 1 - 0.15 * clamp((vCr - P.speed) / (vCr - vMin), 0, 1)
+      : 1 + 0.10 * clamp((P.speed - vCr) / (vMax - vCr), 0, 1);
+    G.heat -= HEAT_DRAIN * heatSpeed * s.def.drain * (1 + 0.1 * s.loop) * dt * (G.av === 0 ? 0.85 : 1);      // Nova: yakıt yavaş biter
     let charging = false;
     for (let k = G.sec; k <= G.sec + 1 && !charging; k++) {
       const vs = sec(k).vents;
