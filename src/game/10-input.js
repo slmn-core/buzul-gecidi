@@ -240,6 +240,8 @@
     if (G.mode === 'title' && G.gift) { if (inBtn(p, GIFT_BTN)) giftClaim(); return; }
     if (G.mode === 'title' && G.help) { G.help = false; return; }      // yardım açıkken her dokunuş kapatır
     if ((G.mode === 'title' || G.mode === 'paused' || G.mode === 'gameover') && inBtn(p, BTN.mute)) { toggleMute(); return; }
+    if (G.mode === 'title' && inBtn(p, TITLE_SHIP)) { openStore(0); return; }
+    if (G.mode === 'title' && inBtn(p, TITLE_PILOT)) { openStore(1); return; }
     if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) {
       const act = menuAction(p);
       if (!act) return;

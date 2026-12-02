@@ -35,7 +35,8 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
-  const cfg = { auto: params.has('auto'), god: params.has('god'), test: params.has('test') };   // test anahtarları
+  const testLoadout = document.documentElement.hasAttribute('data-test-loadout');
+  const cfg = { auto: params.has('auto'), god: params.has('god'), test: testLoadout || params.has('test') };   // test anahtarları
   const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
   // Ses modülü yoksa ya da hata verirse oyun sessizce devam eder

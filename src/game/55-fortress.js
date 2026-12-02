@@ -108,27 +108,27 @@
   }
   function fortOpenShop(from) { F.shopFrom = from || 'fortMenu'; G.mode = 'fortShop'; F.deny2 = -1; A.play('hit'); }
   const CRYSTAL_PACK = { gold: 1, crystals: 4 };
-  const fortGoldNeeded = (cost) => Math.ceil(Math.max(0, cost - F.sv.crystals) / CRYSTAL_PACK.crystals) * CRYSTAL_PACK.gold;
-  function fortCanBuy(u, gold) {
+  const fortGoldPrice = (cost) => Math.ceil(cost / CRYSTAL_PACK.crystals) * CRYSTAL_PACK.gold;
+  function fortUpgradeState(u) {
     const l = F.sv.levels[u.k];
     if (l >= u.max) return 'max';
     if (u.k === 'start' && fStartAt(l + 1) > Math.max(1, F.sv.best)) return 'lock';
-    return G.coins >= gold ? 'ok' : 'poor';
+    return 'ok';
   }
-  function fortBuy(i) {
-    const u = FUP[i]; if (!u) return;
+  function fortBuy(i, withGold = false) {
+    const u = FUP[i]; if (!u || G.mode !== 'fortShop') return;
     const cost = fCost(u, F.sv.levels[u.k]);
-    const gold = fortGoldNeeded(cost);
-    const st = fortCanBuy(u, gold);
-    if (st !== 'ok') { F.deny = 0.5; F.deny2 = i; A.play('deny'); return; }
-    F.sv.crystals += gold / CRYSTAL_PACK.gold * CRYSTAL_PACK.crystals - cost;
-    F.sv.levels[u.k]++;
-    if (gold > 0) {
+    const gold = fortGoldPrice(cost);
+    if (fortUpgradeState(u) !== 'ok' || (withGold ? G.coins < gold : F.sv.crystals < cost)) {
+      F.deny = 0.5; F.deny2 = i; A.play('deny'); return;
+    }
+    if (withGold) {
       G.coins -= gold;
       store('bg_coins', String(G.coins));
-    }
+    } else F.sv.crystals -= cost;
+    F.sv.levels[u.k]++;
     saveFort();
-    if (gold > 0) cloudPush();
+    if (withGold) cloudPush();
     A.play('buy'); F.cryPulse = 0.4;
   }
 
@@ -385,6 +385,7 @@
     sCrystals: { x: 20, y: 550, w: 212, h: 52 }, sBack: { x: 244, y: 550, w: 96, h: 52 }
   };
   const fShopRow = (i) => ({ x: 20, y: 104 + i * 88, w: 320, h: 80 });
+  const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 42 : 5), w: 92, h: 33 });
   function fortShopBack() { G.mode = F.shopFrom === 'fortOver' ? 'fortOver' : 'fortMenu'; A.play('hit'); }
   function fortKey(e) {
     const m = KEYMAP[e.code];
@@ -394,7 +395,7 @@
     if (e.code === 'KeyM') { toggleMute(); return; }
     const md = G.mode, ok = e.code === 'Enter' || e.code === 'Space', back = e.code === 'Escape' || e.code === 'Backspace';
     if (md === 'fortMenu') { if (ok) fortStart(); else if (e.code === 'KeyT' || e.code === 'KeyU') fortOpenShop('fortMenu'); else if (back || e.code === 'KeyD') fortToTitle(); }
-    else if (md === 'fortShop') { const dg = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (dg) fortBuy(+dg[1] - 1); else if (e.code === 'Digit6' || e.code === 'Numpad6') fortBuyCrystals(); else if (back || e.code === 'KeyT' || e.code === 'KeyU') fortShopBack(); }
+    else if (md === 'fortShop') { const dg = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (dg) fortBuy(+dg[1] - 1, e.shiftKey); else if (e.code === 'Digit6' || e.code === 'Numpad6') fortBuyCrystals(); else if (back || e.code === 'KeyT' || e.code === 'KeyU') fortShopBack(); }
     else if (md === 'fort') { if (e.code === 'KeyP' || e.code === 'Escape') fortPauseToggle(); }
     else if (md === 'fortPause') { if (e.code === 'KeyP' || ok || e.code === 'Escape') fortPauseToggle(); else if (e.code === 'KeyQ') fortEnd(); }
     else if (md === 'fortOver' && F.overT > 0.8) { if (ok) fortStart(); else if (e.code === 'KeyT' || e.code === 'KeyU') fortOpenShop('fortOver'); else if (back) fortToTitle(); }
@@ -402,7 +403,11 @@
   function fortPointer(p, e, isMouse) {
     const md = G.mode;
     if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
-    if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) if (inBtn(p, fShopRow(i))) { fortBuy(i); return; } if (inBtn(p, FB.sCrystals)) fortBuyCrystals(); else if (inBtn(p, FB.sBack)) fortShopBack(); return; }
+    if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) {
+      const row = fShopRow(i);
+      if (inBtn(p, fPayButton(row, false))) { fortBuy(i); return; }
+      if (inBtn(p, fPayButton(row, true))) { fortBuy(i, true); return; }
+    } if (inBtn(p, FB.sCrystals)) fortBuyCrystals(); else if (inBtn(p, FB.sBack)) fortShopBack(); return; }
     if (md === 'fortPause') { if (inBtn(p, FB.pGo)) fortPauseToggle(); else if (inBtn(p, FB.pEnd)) fortEnd(); return; }
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) fortStart(); else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
@@ -669,10 +674,10 @@
     fortCoin(190, 91, 5.5 * (1 + F.cryPulse)); text(ffmt(F.sv.crystals) + ' kristal', 201, 96, 14, '#9fe8ff', 'left', 700);
     const L = F.sv.levels;
     for (let i = 0; i < FUP.length; i++) {
-      const u = FUP[i], l = L[u.k], r = fShopRow(i), cost = fCost(u, l), gold = fortGoldNeeded(cost), st = fortCanBuy(u, gold), sh = F.deny > 0 && F.deny2 === i ? Math.sin(F.deny * 60) * 3 : 0;
+      const u = FUP[i], l = L[u.k], r = fShopRow(i), cost = fCost(u, l), gold = fortGoldPrice(cost), st = fortUpgradeState(u), sh = F.deny > 0 && F.deny2 === i ? Math.sin(F.deny * 60) * 3 : 0;
       const x = r.x + sh;
       ctx.fillStyle = 'rgba(8,18,30,0.88)'; ctx.beginPath(); ctx.roundRect(x, r.y, r.w, r.h, 12); ctx.fill();
-      ctx.strokeStyle = st === 'ok' ? 'rgba(127,214,240,0.8)' : 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = st === 'ok' && (G.coins >= gold || F.sv.crystals >= cost) ? 'rgba(127,214,240,0.8)' : 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1.3; ctx.stroke();
       text(u.n, x + 14, r.y + 24, 16, '#ffffff', 'left', 700);
       ctx.font = '700 ' + (16 * txtScale()) + 'px ' + FONT; const nw = ctx.measureText(u.n).width;
       text('SV ' + l + (u.max <= 10 ? '/' + u.max : ''), x + 22 + nw, r.y + 24, 12, '#ffd95a', 'left', 700);
@@ -684,18 +689,22 @@
       else if (u.k === 'drone') eff = l + ' dron' + (st !== 'max' ? ' → ' + (l + 1) : '');
       else eff = 'dalga ' + fStartAt(l) + (st !== 'max' ? ' → ' + fStartAt(l + 1) : '');
       text(eff, x + 14, r.y + 66, 13, '#7dffb0', 'left', 700);
-      const b = { x: x + r.w - 104, y: r.y + 20, w: 92, h: 40 };
-      ctx.fillStyle = st === 'ok' ? '#1f6f9a' : 'rgba(60,70,85,0.6)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-      ctx.strokeStyle = st === 'ok' ? 'rgba(190,240,255,0.8)' : 'rgba(190,215,240,0.25)'; ctx.stroke();
-      if (st === 'max') text('EN ÜST', b.x + b.w / 2, b.y + 26, 14, 'rgba(225,238,250,0.7)', 'center', 700);
-      else if (st === 'lock') { text('KİLİTLİ', b.x + b.w / 2, b.y + 18, 12, 'rgba(225,238,250,0.75)', 'center', 700); fitText('en iyi dalga ' + fStartAt(l + 1), b.x + b.w / 2, b.y + 33, 10, b.w - 8, '#ff8f80', 500); }
-      else {
-        const s = ffmt(cost);
-        ctx.font = '700 ' + (15 * txtScale()) + 'px ' + FONT; const tw = ctx.measureText(s).width;
-        fortCoin(b.x + b.w / 2 - tw / 2 - 6, b.y + 15, 4.5); text(s, b.x + b.w / 2 + 5, b.y + 20, 15, st === 'ok' ? '#ffffff' : '#ff8f80', 'center', 700);
-        const label = gold > 0 ? ffmt(gold) + ' ALTIN' : 'AL';
-        const shortcut = IS_TOUCH ? '' : ' · ' + (i + 1);
-        fitText(label + shortcut, b.x + b.w / 2, b.y + 34, 10.5, b.w - 8, gold > 0 ? (st === 'ok' ? '#ffd95a' : '#ff8f80') : '#bfe9ff', 700);
+      if (st === 'max' || st === 'lock') {
+        fitText(st === 'max' ? 'EN ÜST' : 'DALGA ' + fStartAt(l + 1), x + r.w - 55, r.y + 45, 13, 88, '#aebdcd', 700);
+      } else {
+        for (const withGold of [false, true]) {
+          const b = fPayButton(r, withGold);
+          b.x += sh;
+          const canPay = withGold ? G.coins >= gold : F.sv.crystals >= cost;
+          const color = withGold ? '#ffd95a' : '#9fe8ff';
+          const price = withGold ? gold : cost;
+          ctx.fillStyle = canPay ? (withGold ? '#503b20' : '#1b5675') : '#283243';
+          ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 7); ctx.fill();
+          ctx.strokeStyle = canPay ? color : '#526176'; ctx.lineWidth = 1; ctx.stroke();
+          const cx = b.x + b.w / 2;
+          fitText(ffmt(price) + (withGold ? ' ALTIN' : ' KRİSTAL'), cx, b.y + (IS_TOUCH ? 21 : 14), 12, b.w - 8, canPay ? color : '#aebdcd', 700);
+          if (!IS_TOUCH) text((withGold ? 'SHIFT+' : '') + (i + 1), cx, b.y + 27, 9, '#aebdcd', 'center', 600);
+        }
       }
     }
     const affordable = G.coins >= CRYSTAL_PACK.gold;

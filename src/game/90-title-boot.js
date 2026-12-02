@@ -1,3 +1,5 @@
+  const TITLE_SHIP = { x: 27, y: 265, w: 91, h: 88 };
+  const TITLE_PILOT = { x: 260, y: 265, w: 73, h: 88 };
   function drawTitle() {
     dim(0.7);
     for (let q = 0; q < 30; q++) {      // yıldızlar
@@ -26,6 +28,8 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(74, cy0 + 46, 34, '255,170,90', 0.22); ctx.restore();
       ctx.save(); ctx.translate(74, cy0 + 48 + Math.sin(G.t * 2) * 2); ctx.scale(1.8, 1.8); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore();
       COS.drawAvatar(ctx, G.av, 294, cy0 + 38, 24, G.t);
+      text('GEMİ SEÇ', 74, cy0 + 84, 10, '#ffcf8a', 'center', 700);
+      text('PİLOT SEÇ', 294, cy0 + 84, 10, '#c7bbff', 'center', 700);
     } else miniShip(74, cy0 + 48);
     text(sName, 124, cy0 + 30, 15, '#ffffff', 'left', 700);
     const lv = pilotLevel();
