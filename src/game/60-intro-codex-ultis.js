@@ -318,11 +318,13 @@
     orbs.length = 0; shells.length = 0;
     for (let i = 0; i < 60; i++) {
       const a = Math.random() * 6.283, v = rand(120, 420);
-      part(P.x, P.wy, Math.cos(a) * v, Math.sin(a) * v + P.speed, rand(0.4, 0.9), rand(2, 4), i % 3 ? '#fff6da' : '#ffb347', true);
+      part(P.x, P.wy, Math.cos(a) * v, Math.sin(a) * v + P.speed, rand(0.4, 0.9), rand(2, 4), i % 3 ? '#eefaff' : '#78bce9', true);
     }
     padRumble(600, 0.9);
     if (!free && !useBank) { G.nukeCd = nukeCdMax(); if (window.META) metaNote(META.on('nuke')); vib(220); }
-    G.nukeT = 0.8; G.flash = 0.7; G.shake = 13;
+    G.nukeT = 0.8;
+    G.stormOrigin = { x: P.x, wy: P.wy };
+    G.flash = Math.max(G.flash, 0.34); G.shake = 13;
     A.play('nuke');
   }
 

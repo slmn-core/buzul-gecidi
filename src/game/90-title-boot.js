@@ -228,15 +228,7 @@
     }
     drawNight();
     drawParts();
-    if (G.nukeT > 0) {                        // genişleyen şok halkası
-      const k = 1 - G.nukeT / 0.8, r = 20 + k * 620;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(255,240,200,' + (0.9 * (1 - k)) + ')'; ctx.lineWidth = 14 * (1 - k) + 2;
-      ctx.beginPath(); ctx.arc(P.x, PSY, r, 0, 6.3); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,150,70,' + (0.6 * (1 - k)) + ')'; ctx.lineWidth = 30 * (1 - k) + 2;
-      ctx.beginPath(); ctx.arc(P.x, PSY, r * 0.82, 0, 6.3); ctx.stroke();
-      ctx.restore();
-    }
+    if (G.nukeT > 0 && G.stormOrigin) drawIceStorm();
     drawFog();
     drawSnow();
     drawPops();

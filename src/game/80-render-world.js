@@ -583,7 +583,7 @@
     shard.addColorStop(1, '#192338');
     brush.fillStyle = shard;
     brush.beginPath();
-    if (kind === 1 || kind === 8) {
+    if (kind === 1 || kind === 8 || kind === 9) {
       brush.moveTo(0, -27); brush.lineTo(13, -5); brush.lineTo(8, 19);
       brush.lineTo(-4, 25); brush.lineTo(-13, 2); brush.closePath();
     } else if (kind === 3 || kind === 7) {
@@ -615,7 +615,7 @@
 
       // Büyük, saydam bulutlar zeminde yayılır; hareketli parçalar üst katmanda kalır.
       ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = fade * 0.78;
+      ctx.globalAlpha = fade * 0.88;
       for (let i = 0; i < (low ? 3 : 6); i++) {
         const angle = full ? i * Math.PI / 3 : -Math.PI / 2 + (i % 3 - 1) * fan * 0.6;
         const distance = (9 + 14 * (i % 3) + 39 * travel) * spread;
@@ -624,8 +624,8 @@
       }
 
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fade * 0.68;
-      const volume = (66 + 35 * travel) * spread;
+      ctx.globalAlpha = fade * 0.76;
+      const volume = (72 + 39 * travel) * spread;
       ctx.drawImage(art, 0, 0, 64, 64, -volume / 2, -volume * 0.65, volume, volume);
       ctx.globalAlpha = 1;
       glow(0, -4, (13 + 13 * travel) * spread, '255,250,235', 0.84 * (1 - progress) ** 4);
@@ -635,7 +635,7 @@
         const depth = hash(i * 21 + kind * 7), phase = hash(i * 53 + kind);
         const angle = full ? i * Math.PI * 2 / count : -Math.PI / 2 + (2 * i / (count - 1) - 1) * fan;
         const radius = (8 + travel * (35 + 54 * depth)) * spread;
-        const size = (5 + 13 * depth) * (1 + progress * 0.3) * spread;
+        const size = (6 + 14 * depth) * (1 + progress * 0.3) * spread;
         const lift = Math.sin(progress * Math.PI) * (5 + depth * 18);
         ctx.save();
         ctx.translate(Math.cos(angle) * radius, Math.sin(angle) * radius - lift);
@@ -644,6 +644,45 @@
         ctx.drawImage(art, 64, 0, 64, 64, -size / 2, -size / 2, size, size * (kind === 1 ? 1.65 : 1));
         ctx.restore();
       }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawIceStorm() {
+    const origin = G.stormOrigin, art = dischargeSprites(9);
+    const originY = sy(origin.wy);
+    const progress = clamp(1 - G.nukeT / 0.8, 0, 1);
+    const fade = (1 - progress) ** 1.45;
+    const radius = 23 + 625 * progress;
+    const count = G.set.lowq ? 10 : 22;
+    ctx.save();
+    ctx.translate(origin.x, originY);
+    ctx.globalCompositeOperation = 'lighter';
+    const wave = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+    wave.addColorStop(0, 'rgba(173,224,255,0)');
+    wave.addColorStop(0.63, 'rgba(132,201,255,' + fade * 0.08 + ')');
+    wave.addColorStop(0.85, 'rgba(151,220,255,' + fade * 0.36 + ')');
+    wave.addColorStop(0.94, 'rgba(235,250,255,' + fade * 0.32 + ')');
+    wave.addColorStop(1, 'rgba(185,228,255,0)');
+    ctx.fillStyle = wave;
+    ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
+    glow(0, 0, 62, '218,245,255', (1 - progress) ** 5 * 0.92);
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.399 + progress * 0.7;
+      const depth = hash(i * 23 + 7);
+      const distance = radius * (0.36 + 0.63 * depth);
+      const px = Math.cos(a) * distance, py = Math.sin(a) * distance;
+      const size = 29 + depth * 44 + progress * 46;
+      if (px + origin.x < -size || px + origin.x > W + size || py + originY < -size || py + originY > H + size) continue;
+      ctx.globalAlpha = fade * (0.48 + depth * 0.27);
+      ctx.drawImage(art, 0, 0, 64, 64, px - size / 2, py - size / 3, size, size * 0.66);
+      ctx.save();
+      ctx.translate(px, py - 8 * depth);
+      ctx.rotate(a + progress * 4);
+      const shard = 8 + depth * 17;
+      ctx.drawImage(art, 64, 0, 64, 64, -shard / 2, -shard / 2, shard, shard);
       ctx.restore();
     }
     ctx.restore();

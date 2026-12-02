@@ -1837,25 +1837,40 @@
     // spiral bantlar: 3 katman (dış → iç), her katman 3 kol; içteki katmanlar daha hızlı döner
     const BANDS = [[0.97, 0.5, 1.0, 0], [0.74, 0.3, 1.9, 1.05], [0.5, 0.2, 3.3, 2.1]];      // r0, r1, hız, faz
     const N = 12, crest = [];
-    for (let b = 0; b < 3; b++) {
+    const water = c.createLinearGradient(-R * 0.65, -R, R * 0.55, R);
+    water.addColorStop(0, 'rgba(193,236,255,0.77)');
+    water.addColorStop(0.46, 'rgba(79,165,213,0.57)');
+    water.addColorStop(1, 'rgba(21,64,111,0.71)');
+    for (let b = 0; b < BANDS.length; b++) {
       const B = BANDS[b], rot = -t * B[2] + ph + B[3], lw = 1 - b * 0.22;
       for (let arm = 0; arm < 3; arm++) {
-        const a0 = rot + arm * TAU / 3, P = new Path2D();      // yol bir kez kurulur, üç kez çizilir
+        const a0 = rot + arm * TAU / 3;
+        const ribbon = new Path2D(), lip = new Path2D();
         for (let i = 0; i <= N; i++) {
           const f = i / N, rr = R * (B[0] + (B[1] - B[0]) * f), a = a0 + f * (2.1 + b * 0.5);
-          if (i) P.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else P.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+          const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+          if (i) { ribbon.lineTo(px, py); lip.lineTo(px, py); }
+          else { ribbon.moveTo(px, py); lip.moveTo(px, py); }
         }
-        c.strokeStyle = 'rgba(2,12,26,0.42)'; c.lineWidth = 6.5 * lw; c.stroke(P);      // koyu oluk
-        c.strokeStyle = rgba(90, 165, 210, 0.36 - b * 0.06); c.lineWidth = 3.2 * lw;      // mavi su bandı
-        c.save(); c.translate(-0.9, -1.3); c.stroke(P);
-        c.strokeStyle = rgba(236, 250, 255, 0.85 - b * 0.15); c.lineWidth = 1.5 * lw; c.translate(-0.4, -0.5); c.stroke(P); c.restore();      // köpük sırtı
+        for (let i = N; i >= 0; i--) {
+          const f = i / N, a = a0 + f * (2.1 + b * 0.5);
+          const rr = R * (B[0] + (B[1] - B[0]) * f - (0.025 + 0.17 * Math.sin(f * Math.PI)) * lw);
+          ribbon.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        }
+        ribbon.closePath();
+        c.save(); c.translate(1, 1.8);
+        c.fillStyle = 'rgba(1,10,27,0.52)'; c.fill(ribbon);
+        c.restore();
+        c.fillStyle = water; c.fill(ribbon);
+        c.strokeStyle = 'rgba(218,246,255,' + (0.48 * lw) + ')';
+        c.lineWidth = Math.max(0.7, R * 0.026 * lw); c.stroke(lip);
         crest.push(Math.cos(a0) * R * B[0], Math.sin(a0) * R * B[0], lw, a0);
       }
     }
     // köpük tepeleri: her kolun dış ucunda kabaran köpük
     c.fillStyle = 'rgba(245,252,255,0.85)';
     for (let k = 0; k < crest.length; k += 4) {
-      const s = 2.1 * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
+      const s = Math.max(2.1, R * 0.06) * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
       ell(crest[k] - 1.3, crest[k + 1] - 1.8, s * 1.8, s, crest[k + 3] + 1.57); c.fill();
     }
     // çalkantılı kenar: iki zıt yönde kayan kesikli köpük halkası
@@ -1873,7 +1888,10 @@
       const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * u * 0.86;
       const rr = R * (0.95 - f * 0.86), a = q * 2.4 - t * 1.2 - f * 6.5, s = (1 - u) * 1.9 + 0.5;
       const px = Math.cos(a) * rr, py = Math.sin(a) * rr, al = Math.min(1, u * 6) * (1 - u * 0.8);
-      c.fillStyle = q % 3 ? rgba(205, 238, 255, al) : rgba(120, 90, 70, al * 0.9);      // buz parçası / odun kırıntısı
+      const chip = c.createLinearGradient(px - s, py - s, px + s, py + s);
+      chip.addColorStop(0, rgba(237, 251, 255, al));
+      chip.addColorStop(1, rgba(60, 117, 174, al));
+      c.fillStyle = chip;      // buz parçası / odun kırıntısı
       c.beginPath(); c.moveTo(px + Math.cos(a) * s * 1.6, py + Math.sin(a) * s * 1.6);
       c.lineTo(px - Math.sin(a) * s, py + Math.cos(a) * s); c.lineTo(px - Math.cos(a) * s, py - Math.sin(a) * s); c.closePath(); c.fill();
     }
