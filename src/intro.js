@@ -747,6 +747,227 @@
     return DURATION;
   }
 
+
+  /* ================= BUZ ÜSSÜ SAVUNMASI · ikinci sayı (4 pano, ~18 sn) =================
+     Ana açılışla aynı çatı: eğik panolar, giriş hareketleri, sarı altyazılar, logo damgası.
+     window.FORT_COMIC = { duration, draw, panelAt, nextPanelTime } */
+  let SLED = 0;
+  const FS = [0, 4, 8, 12], F_LOGO = 14.6, F_DUR = 17.6;
+  const FTILT = [1.6, -2.2, 2.0, -1.4], FENTER = ['zoom', 'right', 'left', 'up'];
+  const FR = rng(31);
+  const RAIN = []; for (let i = 0; i < 7; i++) RAIN.push({ x: 30 + FR() * 260, d: FR() * 1.6, s: 0.32 + FR() * 0.22, tier: i % 4, seed: i * 13 });
+  function fBlock(ctx, x, y, r, tier, seed, t, hp) {
+    if (window.FORT && FORT.drawBlock) { FORT.drawBlock(ctx, { r: r, tier: tier, seed: seed, hp: hp == null ? 1 : hp, maxHp: 1 }, x, y, t); return; }
+    poly(ctx, [x - r, y, x - r * 0.4, y - r * 0.9, x + r * 0.6, y - r * 0.8, x + r, y + r * 0.1, x + r * 0.3, y + r * 0.9, x - r * 0.7, y + r * 0.7]);
+    ctx.fillStyle = lg(ctx, x - r, y - r, x + r, y + r, [0, '#e8f9ff', 1, '#4f86a8']); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  function fGround(ctx, y, u) {
+    poly(ctx, [0, y, 60, y - 26, 120, y - 8, 190, y - 30, 250, y - 10, PW, y - 24, PW, PH, 0, PH]);
+    ctx.fillStyle = lg(ctx, 0, y - 30, 0, PH, [0, '#d8efff', 0.25, '#8fbbd8', 1, '#3a5f80']); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  }
+  function fTurret(ctx, x, y, ang, fire) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = '#34445c'; ctx.fillRect(-18, -4, 36, 16); ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.strokeRect(-18, -4, 36, 16);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#5d7393'; ctx.fillRect(-4, -34, 8, 30); ctx.strokeRect(-4, -34, 8, 30);
+    if (fire > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,200,90,' + (0.9 * fire).toFixed(3) + ')'; circle(ctx, 0, -38, 9 * fire); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    ctx.rotate(-ang);
+    ctx.beginPath(); ctx.arc(0, -4, 13, Math.PI, TAU); ctx.closePath(); ctx.fillStyle = '#7f97b6'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  /* PANO 1 · Yakıt geldi, üs ısınıyor */
+  function fScene1(ctx, u, t, COS) {
+    ctx.fillStyle = lg(ctx, 0, 0, 0, PH, [0, '#050a18', 0.6, '#162a4c', 1, '#2b4a74']); ctx.fillRect(0, 0, PW, PH);
+    stars(ctx, u, 60, PW, PH * 0.6, u * 4, 0.7);
+    const L = eInOut((u - 0.4) / 1.4);
+    ctx.fillStyle = rg(ctx, 160, 330, 10, 160, 330, 230, [0, 'rgba(255,170,80,' + (0.35 * L).toFixed(3) + ')', 1, 'rgba(255,170,80,0)']); ctx.fillRect(0, 100, PW, 380);
+    fGround(ctx, 360, u);
+    dome(ctx, 92, 352, 46, L, u + 9, 0); dome(ctx, 226, 346, 62, L, u + 9, 1); dome(ctx, 300, 362, 26, L, u + 9, 2);
+    // inen kızak
+    const e = eOutC(u / 1.2), sx = 150 + (1 - e) * 120, sy = 410 - (1 - e) * 260;
+    if (COS && COS.drawSled) { ctx.save(); ctx.translate(sx, sy); ctx.rotate((1 - e) * 0.4); ctx.scale(1.6, 1.6); try { COS.drawSled(ctx, SLED, 0, t); } catch (_) {} ctx.restore(); }
+    else { ctx.fillStyle = '#e8b430'; poly(ctx, [sx - 20, sy, sx + 20, sy - 6, sx + 20, sy + 6]); ctx.fill(); }
+    // yakıt bidonları
+    for (let i = 0; i < 3; i++) { const x = 40 + i * 16, y = 418; ctx.fillStyle = '#c2410c'; ctx.fillRect(x, y, 13, 22); ctx.fillStyle = '#ffb347'; ctx.fillRect(x, y + 6, 13, 4); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.strokeRect(x, y, 13, 22); }
+    snow(ctx, u, PW, PH, 30, 22, 8, 0.5, 1.1);
+  }
+  function fFg1(ctx, u) {
+    const v = Math.round(-41 + 62 * eInOut((u - 0.4) / 1.6)), a = clamp((u - 0.25) / 0.3);
+    caption(ctx, ['ÜS ISISI', (v < 0 ? '−' : '+') + Math.abs(v) + '°C'], PW - 6, 44, { a: a, sizes: [13, 26], bg: '#ffffff', color: v < 0 ? '#1a5fa8' : '#c2410c', right: true, rot: 0.05, pad: 6, center: true });
+    caption(ctx, ['YAKIT ULAŞTI.', 'ANA ÜS YENİDEN ISINDI!'], -8, 104, { a: clamp((u - 0.5) / 0.3), sizes: [30, 22], rot: -0.025, left: true, pad: 10 });
+  }
+  /* PANO 2 · Gök yarıldı */
+  function fScene2(ctx, u, t) {
+    const sh = u > 0.6 && u < 1.3 ? Math.sin(u * 90) * 3 : 0;
+    ctx.save(); ctx.translate(sh, 0);
+    ctx.fillStyle = lg(ctx, 0, 0, 0, PH, [0, '#0b0f24', 0.55, '#1d2950', 1, '#2b4a74']); ctx.fillRect(-10, 0, PW + 20, PH);
+    ht(ctx, 'lin', '#2a3f78', -20, -20, PW + 40, 280, 0.5);
+    // gökteki yarık
+    const o = eOutC((u - 0.5) / 0.6);
+    if (o > 0) {
+      ctx.fillStyle = rg(ctx, 160, 70, 0, 160, 70, 190, [0, 'rgba(140,230,255,' + (0.55 * o).toFixed(3) + ')', 1, 'rgba(140,230,255,0)']); ctx.fillRect(-10, -40, PW + 20, 260);
+      const C = [-10, 92, 50, 70, 88, 84, 130, 52, 170, 74, 212, 40, 252, 66, 290, 48, 330, 60];
+      ctx.beginPath(); ctx.moveTo(C[0], C[1]); for (let i = 2; i < C.length; i += 2) ctx.lineTo(C[i], C[i + 1] - 10 * o * hash(i));
+      for (let i = C.length - 2; i >= 0; i -= 2) ctx.lineTo(C[i], C[i + 1] + 10 * o * hash(i + 5));
+      ctx.closePath(); ctx.fillStyle = '#dff8ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    }
+    // yağan buz kütleleri
+    for (let i = 0; i < RAIN.length; i++) {
+      const R0 = RAIN[i], k = (u - 0.9 - R0.d * 0.6) * R0.s * 2.4; if (k <= 0) continue;
+      const y = 70 + mod(k, 1.25) * 330, x = R0.x + (y - 70) * 0.18;
+      ctx.strokeStyle = 'rgba(190,235,255,0.55)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x - 14, y - 70); ctx.lineTo(x, y); ctx.stroke();
+      fBlock(ctx, x, y, 15 + i % 3 * 5, R0.tier, R0.seed, t + i);
+    }
+    fGround(ctx, 420, u);
+    dome(ctx, 110, 414, 40, 1, u + 9, 0); dome(ctx, 232, 410, 50, 1, u + 9, 1);
+    ctx.restore();
+  }
+  function fFg2(ctx, u) {
+    sfx(ctx, 'KRRAK!', 214, 156, 50, -0.12, clamp((u - 0.6) / 0.2), '#ffffff', '#7fd3ff');
+    caption(ctx, ['AMA GÖK YARILDI...'], -8, 40, { a: clamp((u - 0.3) / 0.3), size: 27, rot: 0.02, left: true, pad: 10 });
+    caption(ctx, ['BUZ KÜTLELERİ', 'ÜSSE YAĞIYOR!'], PW + 8, 300, { a: clamp((u - 1.5) / 0.3), sizes: [21, 29], rot: -0.03, right: true, pad: 10 });
+  }
+  /* PANO 3 · Nova kararını verir (ana açılışın portre panosu) */
+  function fScene3(ctx, u, t, COS) { return scene4(ctx, u, t, COS); }
+  function fFg3(ctx, u) {
+    const r = 64 + 26 * eBack(u / 0.7), y = 292 + Math.sin(u * 2) * 3;
+    caption(ctx, ['PİLOT NOVA'], 160, y + r + 30, { a: clamp((u - 0.35) / 0.3), size: 22, rot: 0.03, pad: 7, center: true });
+    bubble(ctx, 160, 100, ['ÜSSÜ BIRAKMAM.', 'TARETLERİ ISITIN!'], [27, 29], clamp((u - 0.55) / 0.3), [1, (u - 1.2) / 0.25], 172, y - r - 6);
+  }
+  /* PANO 4 · Savunma + logo */
+  function fScene4(ctx, u, t) {
+    const Lg = u - (F_LOGO - FS[3]);
+    ctx.fillStyle = lg(ctx, 0, 0, 0, PH, [0, '#081226', 1, '#24406a']); ctx.fillRect(0, 0, PW, PH);
+    stars(ctx, u, 50, PW, 260, u * 3, 0.55);
+    const B = [[70, 120, 26, 0], [170, 80, 34, 2], [262, 140, 24, 1], [120, 210, 20, 3], [230, 230, 22, 2]];
+    const T = [[70, 410], [160, 404], [250, 410]];
+    for (let i = 0; i < B.length; i++) {
+      const b = B[i], yy = b[1] + u * 22, hitT = 0.8 + i * 0.35, hp = 1 - clamp((u - hitT) / 0.5);
+      const ti = T[i % 3];
+      // ateş çizgisi
+      const f = mod(u * 3 + i * 0.37, 1);
+      if (u > 0.5 && f < 0.35) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(255,210,110,0.85)'; ctx.lineWidth = 4; ctx.beginPath();
+        const p0 = f / 0.35; ctx.moveTo(ti[0] + (b[0] - ti[0]) * p0, ti[1] - 30 + (yy - ti[1] + 30) * p0); ctx.lineTo(ti[0] + (b[0] - ti[0]) * Math.min(1, p0 + 0.2), ti[1] - 30 + (yy - ti[1] + 30) * Math.min(1, p0 + 0.2)); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      if (hp > 0) fBlock(ctx, b[0], yy, b[2], b[3], i * 7, t + i, Math.max(0.15, hp));
+      else {
+        const k = u - hitT - 0.5;
+        if (k < 1.2) for (let s = 0; s < 7; s++) {
+          const a = s * TAU / 7 + i, d = 10 + k * 70;
+          ctx.fillStyle = 'rgba(220,245,255,' + (1 - k / 1.2).toFixed(3) + ')';
+          poly(ctx, [b[0] + Math.cos(a) * d, yy + Math.sin(a) * d + k * k * 30, b[0] + Math.cos(a + 0.3) * (d + 8), yy + Math.sin(a + 0.3) * (d + 8) + k * k * 30, b[0] + Math.cos(a) * (d + 4), yy + Math.sin(a) * (d + 4) + 6 + k * k * 30]); ctx.fill();
+        }
+      }
+    }
+    fGround(ctx, 430, u);
+    for (let i = 0; i < 3; i++) { const b = B[i]; const ang = Math.atan2(b[0] - T[i][0], -(b[1] + u * 22 - T[i][1])); fTurret(ctx, T[i][0], T[i][1], ang * 0.8, mod(u * 3 + i * 0.37, 1) < 0.12 ? 1 : 0); }
+    dome(ctx, 300, 462, 30, 1, u + 9, 2); dome(ctx, 20, 462, 26, 1, u + 9, 0);
+    ht(ctx, 'rad', '#000000', -80, -60, 480, 600, 0.35);
+    if (Lg > 0) { ctx.fillStyle = 'rgba(0,0,0,' + (0.55 * clamp(Lg / 0.3)).toFixed(3) + ')'; ctx.fillRect(0, 0, PW, PH); }
+  }
+  function fFg4(ctx, u) {
+    const Lg = u - (F_LOGO - FS[3]);
+    sfx(ctx, 'BAM!', 92, 190, 40, -0.15, clamp((u - 1.3) / 0.2) * (1 - clamp(Lg / 0.2)), '#ffe066', '#ff8a2a');
+    caption(ctx, ['DALGA DALGA GELİYORLAR.', 'ÜSSÜ SEN KORUYACAKSIN!'], -8, 452, { a: clamp((u - 0.45) / 0.3), sizes: [20, 25], rot: 0.02, left: true, pad: 10, alpha: 1 - clamp(Lg / 0.25) });
+  }
+  function fLogo(ctx, cx, cy, L) {
+    if (L <= 0) return;
+    const s = L < 0.2 ? 2.5 - 1.6 * Math.pow(L / 0.2, 2) : 1 - 0.1 * Math.exp(-(L - 0.2) * 8) * Math.cos((L - 0.2) * 26);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(0.05); ctx.scale(s, s); ctx.globalAlpha = clamp(L / 0.08);
+    poly(ctx, [-152, -100, 150, -92, 146, 104, -146, 96]);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.save(); ctx.translate(7, 9); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#0b1220'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = CAP; ctx.stroke();
+    ht(ctx, 'lin', '#1d3a66', -140, -100, 280, 200, 0.8);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    const T = [['BUZ ÜSSÜ', -36, 70], ['SAVUNMASI', 44, 56]];
+    for (let i = 0; i < 2; i++) {
+      const y = T[i][1]; font(ctx, T[i][2], 700);
+      ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText(T[i][0], 5, y + 7); ctx.strokeText(T[i][0], 0, y);
+      ctx.fillStyle = lg(ctx, 0, y - 30, 0, y + 30, [0, '#ffffff', 0.45, '#c4ecff', 0.55, '#7cc4f0', 1, '#3d86c6']); ctx.fillText(T[i][0], 0, y);
+    }
+    font(ctx, 15, 700); ctx.fillStyle = CAP; ctx.fillText('SAYI #2', 0, -84);
+    ctx.restore();
+  }
+  const FSC = [fScene1, fScene2, fScene3, fScene4], FFG = [fFg1, fFg2, fFg3, fFg4];
+  function fPanelAt(t) { for (let i = FS.length - 1; i > 0; i--) if (t >= FS[i]) return i; return 0; }
+  function fXform(i, u, t) {
+    const e = eBack(u / 0.6), e2 = eOutC(u / 0.6), tilt = FTILT[i] * Math.PI / 180, type = FENTER[i];
+    let x = 0, y = 0, r = tilt, s = 1;
+    if (type === 'zoom') { s = 0.25 + 0.75 * e; r = tilt + (1 - e2) * 0.5; }
+    else if (type === 'left') { x = -(1 - e2) * 420; r = tilt - (1 - e) * 0.25; }
+    else if (type === 'right') { x = (1 - e2) * 420; r = tilt + (1 - e) * 0.25; }
+    else { y = (1 - e2) * 720; r = tilt + (1 - e) * 0.15; }
+    x += Math.sin(t * 0.53 + i * 1.7) * 2.5; y += Math.cos(t * 0.41 + i) * 2;
+    r += Math.sin(t * 0.37 + i) * 0.006; s *= 1 + 0.012 * Math.sin(t * 0.3 + i);
+    return { x: x, y: y, r: r, s: s };
+  }
+  function fDrawPanel(ctx, i, u, t, cx, cy, xf, dim, COS) {
+    ctx.save();
+    ctx.translate(cx + xf.x, cy + xf.y); ctx.rotate(xf.r); ctx.scale(xf.s, xf.s);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(-PW / 2, -PH / 2 + 2, PW + 16, PH + 16);
+    ctx.fillStyle = '#f1eadb'; ctx.fillRect(-PW / 2 - 9, -PH / 2 - 9, PW + 18, PH + 18);
+    ctx.fillStyle = INK; ctx.fillRect(-PW / 2 - 5, -PH / 2 - 5, PW + 10, PH + 10);
+    ctx.save(); ctx.beginPath(); ctx.rect(-PW / 2, -PH / 2, PW, PH); ctx.clip();
+    ctx.translate(-PW / 2, -PH / 2);
+    FSC[i](ctx, u, t, COS);
+    ctx.restore();
+    ctx.translate(-PW / 2, -PH / 2);
+    FFG[i](ctx, u, t);
+    if (dim > 0) { ctx.fillStyle = 'rgba(3,6,14,' + dim.toFixed(3) + ')'; ctx.fillRect(-10, -10, PW + 20, PH + 20); }
+    ctx.restore();
+  }
+  function fDraw(ctx, t, ui) {
+    ui = ui || {};
+    if (ui.FONT) FONT = ui.FONT;
+    if (ui.sled != null) SLED = ui.sled;
+    const W = ui.W || 360, H = ui.H || 640, COS = ui.COS || (typeof window !== 'undefined' ? window.COS : null);
+    t = Math.max(0, Math.min(F_DUR, +t || 0));
+    const i = fPanelAt(t), u = t - FS[i], cx = W / 2, cy = Math.min(H * 0.475, 64 + PH / 2);
+    TRANS = i > 0 && u < 0.6;
+    if (!AVok && !TRANS && (i === 0 || i === 1)) buildAvatar(COS, FS[2] + 0.6);
+    ctx.save();
+    ctx.textBaseline = 'alphabetic'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'miter'; ctx.setLineDash([]);
+    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = rg(ctx, cx, H * 0.45, 40, cx, H * 0.45, H * 0.7, [0, '#16264a', 1, '#05080f']); ctx.fillRect(0, 0, W, H);
+    ht(ctx, 'rad', '#1e3560', -40, -40, W + 80, H + 80, 0.5);
+    const L = t - F_LOGO;
+    let shx = 0, shy = 0;
+    if (L > 0.2) { const amp = 9 * Math.exp(-(L - 0.2) * 6); shx = Math.sin(L * 97) * amp; shy = Math.cos(L * 83) * amp; }
+    font(ctx, 15, 700); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = CAP;
+    ctx.fillText('SAYI #2 · BUZ ÜSSÜ SAVUNMASI', 20, 36);
+    for (let k = 0; k < FS.length; k++) {
+      const x = W - 20 - (FS.length - k) * 21 + 3, f = k < i ? 1 : (k === i ? clamp(u / 4) : 0);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x, 33, 18, 5);
+      if (f > 0) { ctx.fillStyle = CAP; ctx.fillRect(x, 33, 18 * f, 5); }
+    }
+    if (i > 0 && u < 0.6) {
+      const p = eInOut(u / 0.6), pi = i - 1, pu = t - FS[pi], xf = fXform(pi, 9, t);
+      const dir = FENTER[i] === 'left' ? 1 : -1;
+      xf.s *= 1 - 0.14 * p; xf.x += dir * 50 * p; xf.y += 20 * p;
+      fDrawPanel(ctx, pi, pu, t, cx, cy, xf, 0.65 * p, COS);
+    }
+    const xf = fXform(i, u, t); xf.x += shx; xf.y += shy;
+    fDrawPanel(ctx, i, u, t, cx, cy, xf, 0, COS);
+    if (L > 0) {
+      fLogo(ctx, cx + shx * 0.5, cy - 6 + shy * 0.5, L);
+      sfx(ctx, 'KRAK!', W - 78, cy + 150, 46, 0.18, clamp((L - 0.22) / 0.2), '#ffffff', '#7fd3ff');
+      if (L > 0.2) { const fa = 0.6 * Math.exp(-(L - 0.2) * 12); if (fa > 0.01) { ctx.fillStyle = 'rgba(255,255,255,' + fa.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); } }
+    }
+    snow(ctx, t, W, H, 26, 34, 12, 0.45, 1.3);
+    ctx.restore();
+    return t >= F_DUR;
+  }
+  function fNext(t) {
+    const i = fPanelAt(t);
+    if (i < FS.length - 1) return FS[i + 1];
+    if (t < F_LOGO - 0.05) return F_LOGO;
+    return F_DUR;
+  }
+  (typeof window !== 'undefined' ? window : globalThis).FORT_COMIC = { duration: F_DUR, starts: FS.slice(), logoTime: F_LOGO, draw: fDraw, panelAt: fPanelAt, nextPanelTime: fNext };
+
   (typeof window !== 'undefined' ? window : globalThis).INTRO = {
     duration: DURATION,
     starts: STARTS.slice(),

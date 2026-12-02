@@ -2266,7 +2266,7 @@
   const fround = (d) => d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
 
   // ---- akış
-  function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; G.help = false; F.drag = null; A.play('hit'); }
+  function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
@@ -2538,6 +2538,7 @@
     F.bg += dt;
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
+    if (G.mode === 'fortIntro') fortIntroTick(dt);
     if (G.mode === 'fort') fortPlay(dt);
     else if (G.mode === 'fortOver') F.overT += dt;
     else if (G.mode === 'fortMenu' || G.mode === 'fortShop') { F.x += (W / 2 + Math.sin(G.t * 0.8) * 60 - F.x) * Math.min(1, dt * 2); }
@@ -2581,7 +2582,7 @@
   }
   function fortPointer(p, e, isMouse) {
     const md = G.mode;
-    if (md === 'fortIntro') { if (inBtn(p, FB.introGo)) fortIntroDone(); else if (inBtn(p, FB.introBack)) fortToTitle(); return; }
+    if (md === 'fortIntro') { fortIntroTap(p); return; }
     if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
     if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) {
       const row = fShopRow(i);
@@ -2604,6 +2605,7 @@
   function fortUp(e) { if (F.drag && e.pointerId === F.drag.id) F.drag = null; }
   function fortPad(hit) {
     const md = G.mode;
+    if (md === 'fortIntro') { if (hit[0]) fortIntroTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) fortIntroDone(); return; }
     if (md === 'fortMenu') { if (hit[0] || hit[9]) fortStart(); else if (hit[2]) fortOpenShop('fortMenu'); else if (hit[1]) fortToTitle(); }
     else if (md === 'fortShop') { if (hit[1]) fortShopBack(); else if (hit[2]) fortBuyCrystals(); }
     else if (md === 'fort') { if (hit[9]) fortPauseToggle(); }
@@ -2854,68 +2856,31 @@
     } else if (G.mode === 'fortOver') fortDrawOver();
   }
   function drawMuteBtnFort() { iconBtn(FB.mute, function () { icoSpeaker(!muted); }, false); }
-  const FORT_INTRO_CAPTIONS = [
-    'Yakıt teslim edildi. Üs yeniden çalışıyor.',
-    'Bir çatlak açıldı. Buz kütleleri üsse iniyor.',
-    'Kurye, ikmal hattı tehlikede. Üssü sen koruyacaksın.'
-  ];
-
-  function fortDrawIntro() {
-    ctx.fillStyle = '#07131f'; ctx.fillRect(0, 0, W, H);
-    fitText(FORT_TITLE, W / 2, 45, 27, 328, '#edf8ff', 700);
-    for (let panel = 0; panel < FORT_INTRO_CAPTIONS.length; panel++) {
-      const y = 64 + panel * 167;
-      ctx.save(); ctx.translate(18, y);
-      ctx.beginPath(); ctx.roundRect(0, 0, 324, 155, 9); ctx.clip();
-      const sky = ctx.createLinearGradient(0, 0, 0, 126);
-      sky.addColorStop(0, '#0a233a'); sky.addColorStop(1, '#498798');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, 324, 155);
-      ctx.fillStyle = '#376479';
-      poly([0, 90, 62, 28, 89, 62, 123, 34, 175, 88, 227, 46, 260, 76, 295, 28, 324, 62, 324, 130, 0, 130]);
-      ctx.fillStyle = '#a9d6df';
-      poly([0, 103, 84, 92, 132, 97, 230, 80, 324, 96, 324, 130, 0, 130]);
-      ctx.fillStyle = '#21394c';
-      if (panel === 0) {
-        ctx.fillRect(166, 48, 111, 67);
-        poly([152, 49, 183, 28, 255, 28, 286, 49]);
-        ctx.fillStyle = '#ffcc81'; ctx.fillRect(187, 62, 68, 14);
-        ctx.fillStyle = '#6f573e'; ctx.fillRect(210, 83, 32, 29);
-        for (let i = 0; i < 3; i++) {
-          ctx.fillStyle = '#374b53'; ctx.fillRect(112 + i * 12, 86, 10, 21);
-          ctx.fillStyle = '#f4bd6d'; ctx.fillRect(112 + i * 12, 91, 10, 5);
-        }
-      } else {
-        const ice = ctx.createLinearGradient(93, 5, 221, 115);
-        ice.addColorStop(0, '#e0f8ff'); ice.addColorStop(1, '#487790');
-        const count = panel === 1 ? 4 : 3;
-        for (let i = 0; i < count; i++) {
-          const x = 64 + i * 64, h = 35 + i % 2 * 25;
-          ctx.fillStyle = '#316782';
-          poly([x + 5, h + 5, x + 28, h - 15, x + 56, h + 3, x + 42, h + 27, x + 17, h + 23]);
-          ctx.fillStyle = ice;
-          poly([x, h, x + 24, h - 19, x + 52, h, x + 39, h + 22, x + 13, h + 18]);
-          ctx.strokeStyle = '#274f6d'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(x + 24, h - 17); ctx.lineTo(x + 30, h + 2); ctx.lineTo(x + 13, h + 18); ctx.stroke();
-        }
-      }
-      if (window.COS && panel !== 1) {
-        ctx.save(); ctx.translate(panel === 0 ? 76 : 162, 90); ctx.rotate(panel === 0 ? Math.PI / 2 : 0); ctx.scale(1.25, 1.25);
-        COS.drawSled(ctx, G.sled, 0, 0);
-        ctx.restore();
-      }
-      if (panel === 2) {
-        ctx.strokeStyle = '#f3b26a'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(156, 73); ctx.lineTo(153, 43); ctx.moveTo(168, 73); ctx.lineTo(171, 43); ctx.stroke();
-        ctx.fillStyle = '#2d4757'; ctx.fillRect(26, 111, 272, 7);
-      }
-      ctx.fillStyle = '#0b1a28'; ctx.fillRect(0, 120, 324, 35);
-      fitText(FORT_INTRO_CAPTIONS[panel], 162, 143, 13, 307, '#e6f3fa', 700);
-      ctx.restore();
-      ctx.strokeStyle = '#65889d'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(18, y, 324, 155, 9); ctx.stroke();
+  // ---- Giriş: ana açılışla aynı çizgi roman çatısı (src/intro.js · FORT_COMIC)
+  const FORT_INTRO_SFX = [[0.05, 'hit'], [0.6, 'vent'], [1.4, 'lapDone'], [4.0, 'hit'], [4.6, 'shatter'], [4.65, 'bigExplode'], [5.6, 'freeze'], [8.0, 'hit'], [8.7, 'blastReady'],
+    [12.0, 'hit'], [12.8, 'blast'], [13.3, 'shatter'], [13.9, 'blast'], [14.6, 'shatter'], [14.65, 'bigExplode'], [15.2, 'lapDone']];
+  function fortIntroTick(dt) {
+    F.introT = (F.introT || 0) + dt; F.introSi = F.introSi || 0;
+    while (F.introSi < FORT_INTRO_SFX.length && FORT_INTRO_SFX[F.introSi][0] <= F.introT) {
+      const ev = FORT_INTRO_SFX[F.introSi++];
+      if (F.introT - ev[0] < 0.35) A.play(ev[1]);
     }
-    button(FB.introBack, 'GERİ', null, false, true);
-    button(FB.introGo, 'ÜSSE GEÇ', null, true, true);
+  }
+  function fortIntroTap(p) {
+    if (!G.gestured) { G.gestured = true; A.init && A.init(); A.resume(); return; }
+    if (inBtn(p, INTRO_SKIP) || !window.FORT_COMIC) { fortIntroDone(); return; }
+    const nt = FORT_COMIC.nextPanelTime(F.introT || 0);
+    if (nt == null || nt >= FORT_COMIC.duration) fortIntroDone(); else F.introT = nt;
+  }
+  function fortDrawIntro() {
+    ctx.fillStyle = '#04080f'; ctx.fillRect(0, 0, W, H);
+    let done = true;
+    try { if (window.FORT_COMIC) done = FORT_COMIC.draw(ctx, F.introT || 0, { W: W, H: H, FONT: FONT, text: text, COS: window.COS, sled: G.sled }); } catch (_) { done = true; }
+    if (done) { fortIntroDone(); return; }
+    ctx.fillStyle = 'rgba(8,18,30,0.75)'; ctx.beginPath(); ctx.roundRect(INTRO_SKIP.x, INTRO_SKIP.y, INTRO_SKIP.w, INTRO_SKIP.h, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,233,184,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+    text('ATLA ›', INTRO_SKIP.x + INTRO_SKIP.w / 2, INTRO_SKIP.y + 21, 13, '#ffe9b8', 'center', 700);
+    text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : 'Sonraki panel için tıkla veya dokun', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
   }
 
   function fortDrawMenu() {
