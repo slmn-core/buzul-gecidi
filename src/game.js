@@ -3648,6 +3648,55 @@
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
+  function drawSubmergedStation() {
+    if (G.sec !== 0 || MENU[G.mode]) return;
+    const stationWY = 780;
+    const distance = stationWY - P.wy;
+    const y = PSY - distance * 0.68;
+    const visibility = clamp((590 - distance) / 330, 0, 1);
+    if (visibility <= 0 || y > H + 70) return;
+
+    const bank = terrain(stationWY, T2);
+    const x = bank.L + (bank.R - bank.L) * 0.42;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = visibility;
+    glow(0, 0, 82, '27,79,102', 0.56);
+    glow(-10, -9, 35, '103,186,198', 0.36);
+
+    // İstasyon silueti akıntının ve kıyı buzunun altında kalır.
+    ctx.rotate(-0.18);
+    ctx.strokeStyle = 'rgba(9,29,42,0.58)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-30, 12); ctx.quadraticCurveTo(-52, 17, -69, 44);
+    ctx.moveTo(29, 8); ctx.quadraticCurveTo(48, 9, 59, 27);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(10,33,49,0.78)';
+    poly([-35, -15, -21, -25, 23, -25, 36, -14, 36, 16, 23, 27, -25, 27, -35, 17]);
+    ctx.strokeStyle = 'rgba(119,176,193,0.37)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(96,168,188,0.32)';
+    ctx.fillRect(-28, 10, 56, 3);
+    ctx.fillStyle = 'rgba(151,216,223,0.63)';
+    for (let wx = -24; wx <= 20; wx += 11) ctx.fillRect(wx, -11, 6, 8);
+
+    const ice = ctx.createLinearGradient(-36, -28, 38, 29);
+    ice.addColorStop(0, 'rgba(119,181,203,0.28)');
+    ice.addColorStop(1, 'rgba(119,181,203,0)');
+    ctx.fillStyle = ice;
+    poly([-48, -19, -14, -30, 38, -16, 6, 40, -36, 23]);
+    ctx.strokeStyle = 'rgba(169,216,228,0.28)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-44, -13); ctx.lineTo(-20, -7); ctx.lineTo(-8, 9); ctx.lineTo(16, 16); ctx.lineTo(25, 34);
+    ctx.moveTo(-8, 9); ctx.lineTo(7, -9); ctx.lineTo(28, -18);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawWater() {
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, col.water1); g.addColorStop(1, col.water2);
@@ -3671,6 +3720,8 @@
       ctx.fill();
     }
     ctx.restore();
+
+    drawSubmergedStation();
 
     // akıntı çizgileri
     const cell = 48, c0 = Math.floor((P.wy - (H - PSY)) / cell) - 1, c1 = Math.floor((P.wy + PSY) / cell) + 1;
