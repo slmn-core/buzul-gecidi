@@ -2240,7 +2240,7 @@
   const fRateAt = (l) => FT.FIRE0 * (1 + 0.08 * l);
   const fCritAt = (l) => 0.05 + 0.02 * l;
   const fStartAt = (l) => 1 + 5 * l;
-  const fCost = (u, l) => Math.ceil(u.c0 * Math.pow(u.cm, l));
+  const fCost = (u, l) => 2 * Math.ceil(u.c0 * Math.pow(u.cm, l) / 2);
   const fBW = (b) => b.boss ? 280 : 56, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
   const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1);
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
@@ -2329,7 +2329,7 @@
     F.sv.crystals -= fCost(u, F.sv.levels[u.k]); F.sv.levels[u.k]++; saveFort(); A.play('buy'); F.cryPulse = 0.4;
   }
 
-  const CRYSTAL_PACK = { gold: 50, crystals: 5 };
+  const CRYSTAL_PACK = { gold: 1, crystals: 4 };
   function fortBuyCrystals() {
     if (G.mode !== 'fortShop') return;
     if (G.coins < CRYSTAL_PACK.gold) {
