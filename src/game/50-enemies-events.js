@@ -191,7 +191,7 @@
 
   // Bekçi: tur sonundaki geniş alanda kızağın önünde süzülür, ateş eder, avcı salar.
   // Alan bitene kadar indirilemezse kaçar; yol her durumda açılır.
-  const BOSS_NAMES = ['GÖZCÜ', 'BUZ ÖRÜMCEĞİ', 'FIRTINA KARTALI', 'BUZ KALESİ', 'KUZEY KRALI', 'BUZ YILANI', 'KRİSTAL GÖZ', 'KAR DEVİ', 'GÖLGE KUZGUN', 'BUZULUN TANRISI'];
+  const BOSS_NAMES = FOES.BOSS_NAMES;
   function mkEnt(type, x, wy, hard, o) {
     const sz = SIZE[type], e = { type: type, x: x, wy: wy, vx: 0, hw: sz[0], hh: sz[1], hp: NEWHP[type] || 1, cd: 0.8, rate: 1, hard: hard, flash: 0,
       ph: Math.random() * 6.28, ang: 0, dead: false, armed: true, up: true, sub: 0 };
@@ -369,7 +369,7 @@
     }
   }
   // ---- Ara bekçiler (6., 16., 26… etap ortası): daha küçük, tek özel saldırılı
-  const MINI_NAMES = ['BUZ GÖZCÜSÜ', 'KUTUP KALAMARI', 'KIRAĞI ŞAHİNİ'];
+  const MINI_NAMES = FOES.MINI_NAMES;
   function updateMini(dt) {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
