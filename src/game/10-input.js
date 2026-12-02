@@ -117,89 +117,31 @@
 
   window.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (FORT_MODES[G.mode]) { firstGesture(); fortKey(e); return; }      // Buz Kalesi
-    if (G.mode === 'intro') { firstGesture(); if (!e.repeat) { if (e.code === 'Escape') introEnd(); else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'ArrowRight') introTap({ x: 0, y: 0 }); } e.preventDefault(); return; }
-    if (G.mode === 'dshop') { if (!e.repeat) { const dg2 = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (dg2) dsToggle(+dg2[1] - 1); else if (e.code === 'Enter' || e.code === 'Space') beginDaily(); else if (e.code === 'Escape' || e.code === 'Backspace') { G.mode = 'title'; A.play('hit'); } } e.preventDefault(); return; }
-    if (G.mode === 'tip') { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) tipClose(); e.preventDefault(); return; }
+    if (FORT_MODES[G.mode]) { fortKey(e); return; }
+    if (G.mode !== 'playing') return;
+
     const m = KEYMAP[e.code];
     if (m) { keys[m] = true; e.preventDefault(); }
-    // fare hassasiyeti: her an 1–9 (ya da − / +), duraklatılmışken ← / →
-    if (e.code === 'KeyB') digits.b = true;      // B'yi 3 sn basılı tut: bekçiye atla (1+3+5 ile aynı)
     const dg = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (G.mode === 'shop') {
-      if (dg && !e.repeat && +dg[1] <= SHOP.length) shopPick(+dg[1] - 1);
-      else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) shopPick(shopBest());
-      e.preventDefault(); return;
-    }
-    if (cfg.test && G.mode === 'store' && e.shiftKey && e.code === 'KeyU' && !e.repeat) { unlockAll(); e.preventDefault(); return; }
-    if (G.mode === 'store') {
-      const sk = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-        Enter: 'pick', Space: 'pick', KeyQ: 'tab0', KeyE: 'tab1', KeyR: 'tab2', Escape: 'back', Backspace: 'back', KeyT: 'back' }[e.code];
-      if (dg && !e.repeat && +dg[1] <= 9) { G.stKb = true; storePick(+dg[1] - 1); stScrollTo(+dg[1] - 1); }
-      else if (e.code === 'KeyB' && !e.repeat) storeBuy();
-      else if (sk && !e.repeat) storeKey(sk);
-      e.preventDefault(); return;
-    }
-    if (G.mode === 'map') { if (!e.repeat || /^Arrow|^Page/.test(e.code)) mapResult(MAP.key(e.code, mapSt())); e.preventDefault(); return; }
-    if (G.mode === 'meta') {
-      const mx = Math.max(0, META.panelHeight(G.metaTab || 0) - 460);
-      if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyG') closePage(); else if (e.code === 'KeyQ') { G.metaTab = 0; G.metaScroll = 0; } else if (e.code === 'KeyE') { G.metaTab = 1; G.metaScroll = 0; }
-      else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.metaScroll = clamp((G.metaScroll || 0) + 40, 0, mx); else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.metaScroll = clamp((G.metaScroll || 0) - 40, 0, mx);
-      e.preventDefault(); return;
-    }
-    if (G.mode === 'settings') { if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyO') closePage(); e.preventDefault(); return; }
-    if (G.mode === 'lb') { if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyL') closePage(); else if (e.code === 'KeyQ' || e.code === 'KeyE') { LB.tab = (LB.tab + (e.code === 'KeyE' ? 1 : 2)) % 3; lbLoad(); } e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyL') { openPage('lb'); e.preventDefault(); return; }
-    if (G.mode === 'codex') { if (G.cdSel != null && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace')) G.cdSel = null; else if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyK') closePage(); else if (e.code === 'ArrowDown' || e.code === 'KeyS') G.cdScroll = clamp((G.cdScroll || 0) + 40, 0, cdxMax()); else if (e.code === 'ArrowUp' || e.code === 'KeyW') G.cdScroll = clamp((G.cdScroll || 0) - 40, 0, cdxMax()); e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyK') { openPage('codex'); e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyV') { openPage('map'); e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyD') { startDayMode(); e.preventDefault(); return; }      // günün modu: etap ya da Buz Kalesi
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyG') { openPage('meta'); e.preventDefault(); return; }
-    if (G.mode === 'title' && !e.repeat && e.code === 'KeyO') { openPage('settings'); e.preventDefault(); return; }
-    if (G.mode === 'title' && G.gift) { if (!e.repeat && (e.code === 'Enter' || e.code === 'Space')) giftClaim(); e.preventDefault(); return; }
-    if (G.mode === 'title' && e.code === 'KeyT' && !e.repeat) { openStore(); e.preventDefault(); return; }
-    if (G.mode === 'title' && e.code === 'KeyH' && !e.repeat) { G.help = !G.help; e.preventDefault(); return; }
-    if (G.mode === 'title' && G.help && !e.repeat && (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space')) { G.help = false; e.preventDefault(); return; }
-    if (G.mode === 'gameover' && G.overT > 0.8 && e.code === 'Escape' && !e.repeat) { toMenu(); e.preventDefault(); return; }
     if (dg && !e.repeat) {
-      if (!digits[1] && !digits[3] && !digits[5]) sensBeforeCombo = mouse.level;   // 1+3+5 hilesi hassasiyeti bozmasın
+      if (!digits[1] && !digits[3] && !digits[5]) sensBeforeCombo = mouse.level;
       digits[+dg[1]] = true;
       setSensLevel(+dg[1]); e.preventDefault(); return;
     }
     if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') { setSens(-1); e.preventDefault(); return; }
     if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { setSens(1); e.preventDefault(); return; }
-    if (G.mode === 'paused' && (m === 'left' || m === 'right')) { setSens(m === 'left' ? -1 : 1); return; }
     if (e.repeat) return;
     firstGesture();
     tb.seen = false;
-    if (e.code === 'Enter' || e.code === 'Space') {
-      if (G.mode === 'gameover' && G.overT > 0.8 && G.weekly) startWeekly();
-      else if (G.mode === 'gameover' && G.overT > 0.8 && G.daily) startDaily();
-      else if (G.mode === 'gameover' && G.overT > 0.8 && G.won) startEndless();
-      else if (G.mode === 'title' || (G.mode === 'gameover' && G.overT > 0.8)) startGame(0);
-      else if (G.mode === 'paused') togglePause();
-      e.preventDefault();
-    } else if (e.code === 'KeyX' || e.code === 'KeyN') {
-      nuke();
-    } else if (e.code === 'KeyC') {
-      if (G.mode === 'title') tryContinue(G.last);
-      else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
-    } else if (e.code === 'KeyP') {
-      togglePause();
-    } else if (e.code === 'KeyQ' && G.mode === 'paused') {
-      toMenu();
-    } else if (e.code === 'Escape') {
-      if (G.mode === 'playing') togglePause();
-    } else if (e.code === 'KeyM') {
-      muted = !muted; A.setMuted(muted); store('bg_muted', muted ? '1' : '0');
-    }
+    if (e.code === 'KeyX' || e.code === 'KeyN') nuke();
+    else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    else if (e.code === 'KeyM') toggleMute();
   });
   window.addEventListener('keyup', function (e) {
     const m = KEYMAP[e.code]; if (m) keys[m] = false;
     const dg = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (dg) digits[+dg[1]] = false;
-    if (e.code === 'KeyB') digits.b = false;
   });
-  window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; mouse.down = false; digits[1] = digits[3] = digits[5] = digits.b = false; });
+  window.addEventListener('blur', function () { for (const k in keys) keys[k] = false; mouse.down = false; digits[1] = digits[3] = digits[5] = false; });
 
   function toLogical(e) {
     const r = canvas.getBoundingClientRect();

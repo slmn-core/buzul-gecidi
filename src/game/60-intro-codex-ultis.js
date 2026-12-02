@@ -28,7 +28,7 @@
     ctx.fillStyle = 'rgba(8,18,30,0.75)'; ctx.beginPath(); ctx.roundRect(INTRO_SKIP.x, INTRO_SKIP.y, INTRO_SKIP.w, INTRO_SKIP.h, 16); ctx.fill();
     ctx.strokeStyle = 'rgba(255,233,184,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
     text('ATLA ›', INTRO_SKIP.x + INTRO_SKIP.w / 2, INTRO_SKIP.y + 21, 13, '#ffe9b8', 'center', 700);
-    text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : IS_TOUCH ? 'dokun: sonraki' : 'dokun / Enter: sonraki · Esc: atla', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
+    text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : 'Sonraki panel için tıkla veya dokun', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
   }
   // ---- Koleksiyon (bestiyer): karşılaşılan her düşman kart olarak açılır
   const CODEX = [

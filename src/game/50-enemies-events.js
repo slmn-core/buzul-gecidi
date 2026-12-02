@@ -545,6 +545,6 @@
     ctx.strokeStyle = '#ffcf8a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.arc(ix, iy, 16, 0, 6.3); ctx.clip(); tipIcon(tp, ix, iy, 0.55); ctx.restore();
     ctx.restore();
-    button(TIP_BTN, IS_TOUCH ? 'DEVAM ET' : 'DEVAM ET  ·  ENTER', null, true, true);
+    button(TIP_BTN, 'DEVAM ET', null, true, true);
     ctx.restore();
   }

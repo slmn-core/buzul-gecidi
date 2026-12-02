@@ -67,7 +67,6 @@
     return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % 2 === 0;      // gün sayısı (1970'ten) çift/tek: yıl dönümünde de sırayla değişir
   }
   const fortDay = () => false;      // Buz Kalesi artık her gün ayrı şeritte; günün modu her gün GÜNÜN ETABI
-  function startDayMode() { if (fortDay()) openFort(); else startDaily(); }
 
   function ffmt(n) {
     if (window.FORT && typeof FORT.fmt === 'function') { try { return String(FORT.fmt(n)); } catch (_) { /* yedek biçim */ } }
@@ -818,7 +817,7 @@
     let x0 = b.x + b.w / 2, mw = b.w - 16;
     if (fd) { fortHexPath(b.x + 16, b.y + 21, 9); ctx.fillStyle = 'rgba(127,214,240,0.3)'; ctx.fill(); ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1.6; ctx.stroke(); x0 += 9; mw -= 20; }
     const name = fd ? FORT_TITLE : 'GÜNÜN ETABI', db = fd ? 0 : dailyBest();
-    fitText(name + (IS_TOUCH ? '' : '  ·  D'), x0, b.y + 20, 13.5, mw, fd ? '#e6fbff' : '#ffe9b8', 700);
+    fitText(name, x0, b.y + 20, 13.5, mw, fd ? '#e6fbff' : '#ffe9b8', 700);
     const sub = fd ? (F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SINIRSIZ OYNA') + ' · YARIN: ' + (tf ? 'KALE' : 'ETAP')
       : (db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HER GÜN YENİ');
     fitText(sub, x0, b.y + 34, 10, mw, fd ? '#9fe8ff' : '#ffd95a', 500);

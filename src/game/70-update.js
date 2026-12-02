@@ -295,7 +295,7 @@
   function update(dt) {
     G.t += dt;
     pollPad();
-    if ((digits[1] && digits[3] && digits[5]) || digits.b) { comboT += dt; if (comboT >= 3) { comboT = 0; digits[1] = digits[3] = digits[5] = digits.b = false; jumpToBoss(); } }
+    if (digits[1] && digits[3] && digits[5]) { comboT += dt; if (comboT >= 3) { comboT = 0; digits[1] = digits[3] = digits[5] = false; jumpToBoss(); } }
     else comboT = 0;
     const inPlay = G.mode === 'playing' || G.mode === 'dying' || G.mode === 'fort';
     if (inPlay !== sideHidden) { sideHidden = inPlay; document.body.classList.toggle('playing', inPlay); }

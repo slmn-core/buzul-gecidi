@@ -71,7 +71,7 @@
       const b = STORE_TAB[q], on = G.stTab === q;
       ctx.fillStyle = on ? '#f26a1b' : 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
       ctx.strokeStyle = on ? 'rgba(255,220,180,0.8)' : 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
-      text(['GEMİLER', 'PİLOTLAR'][q] + (IS_TOUCH ? '' : ['  ·  Q', '  ·  E'][q]), b.x + b.w / 2, b.y + 21, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
+      text(['GEMİLER', 'PİLOTLAR'][q], b.x + b.w / 2, b.y + 21, 15, on ? '#ffffff' : 'rgba(225,238,250,0.75)', 'center', 700);
     }
     const L = storeList(), cur = stCurId();
     if (!L.length) text('Yükleniyor…', W / 2, 320, 15, '#ffffff', 'center', 500);
@@ -157,16 +157,16 @@
     const fb = stFocusBuy();
     if (fb) {
       const lk = stLocked(G.stCur, fb), can = !lk && G.coins >= fb.price, sh = G.deny > 0 ? Math.sin(G.deny * 60) * 3 : 0;
-      button(BTN.storeBuy, lk ? 'KİLİTLİ' : IS_TOUCH ? 'SATIN AL' : 'SATIN AL · B', lk ? 'SV ' + stInfo(G.stCur).req : fb.price + ' altın', true, can, can ? 0 : sh);
+      button(BTN.storeBuy, lk ? 'KİLİTLİ' : 'SATIN AL', lk ? 'SV ' + stInfo(G.stCur).req : fb.price + ' altın', true, can, can ? 0 : sh);
       button(BTN.storeBack2, 'GERİ', null, false, true);
-    } else button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+    } else button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function drawStoreBtn() {      // ana menü sol üst: mağaza düğmesi + seçili avatar
     const b = BTN.store, pulse = 0.55 + 0.25 * Math.sin(G.t * 3);
     ctx.fillStyle = 'rgba(8,18,30,0.75)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 8); ctx.fill();
     ctx.strokeStyle = 'rgba(255,217,90,' + pulse + ')'; ctx.lineWidth = 1.4; ctx.stroke();
     if (window.COS) COS.drawAvatar(ctx, G.av, b.x + 17, b.y + b.h / 2, 13, G.t);
-    text(IS_TOUCH ? 'MAĞAZA' : 'MAĞAZA · T', b.x + 35, b.y + 23, 15, '#ffe9b8', 'left', 700);
+    text('MAĞAZA', b.x + 35, b.y + 23, 15, '#ffe9b8', 'left', 700);
     text('PİLOT SV ' + pilotLevel(), b.x + 2, b.y + b.h + 15, 11, '#ffe9b8', 'left', 700);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(b.x + 2, b.y + b.h + 20, b.w - 4, 3);
     ctx.fillStyle = '#ffd95a'; ctx.fillRect(b.x + 2, b.y + b.h + 20, (b.w - 4) * lvProgress(), 3);
@@ -224,8 +224,8 @@
       if (on) { ctx.beginPath(); ctx.moveTo(r.x + r.w - 32, r.y + 39); ctx.lineTo(r.x + r.w - 28, r.y + 44); ctx.lineTo(r.x + r.w - 21, r.y + 34); ctx.stroke(); }
     }
     const tot = dsTotal(), sh = G.deny > 0 ? Math.sin(G.deny * 60) * 3 : 0;
-    button(DS_GO, IS_TOUCH ? 'BAŞLA' : 'BAŞLA  ·  ENTER', tot ? tot + ' altın' : 'TAKVİYESİZ', true, true, sh);
-    button(DS_BACK, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+    button(DS_GO, 'BAŞLA', tot ? tot + ' altın' : 'TAKVİYESİZ', true, true, sh);
+    button(DS_BACK, 'GERİ', null, false, true);
   }
   function endDaily(done) {
     G.dailyDone = done; G.mode = 'gameover'; G.overT = 0; G.won = false;

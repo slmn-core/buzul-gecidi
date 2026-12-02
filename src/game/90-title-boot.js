@@ -53,12 +53,12 @@
     if (G.last > 0) {
       const ck = contK(G.last), cost = contCost(ck), can = G.coins >= cost;
       const sh = G.deny > 0 ? Math.sin(G.deny * 60) * 4 : 0;
-      button(BTN.titleCont, contLabel(ck), (IS_TOUCH ? '' : 'C  ·  ') + (cost ? cost + ' altın' : 'BEDAVA'), false, can, sh);
+      button(BTN.titleCont, contLabel(ck), (cost ? cost + ' altın' : 'BEDAVA'), false, can, sh);
     } else { const b = BTN.titleCont; ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.stroke(); ctx.setLineDash([]); text('DEVAM · ilk fenerden sonra açılır', W / 2, b.y + 25, 12.5, 'rgba(190,215,240,0.55)', 'center', 700); }
     // dört kare: mağaza, harita, görevler, liderlik
-    const tiles = [[BTN.titleStore, 'MAĞAZA', 'T', 0], [BTN.titleMap, 'HARİTA', 'V', 1], [BTN.titleQuests, 'GÖREVLER', 'G', 2], [BTN.titleLb, 'LİDERLİK', 'L', 3], [BTN.titleCodex, 'KARTLAR', 'K', 4]];
+    const tiles = [[BTN.titleStore, 'MAĞAZA', 0], [BTN.titleMap, 'HARİTA', 1], [BTN.titleQuests, 'GÖREVLER', 2], [BTN.titleLb, 'LİDERLİK', 3], [BTN.titleCodex, 'KARTLAR', 4]];
     for (let i = 0; i < tiles.length; i++) {
-      const b = tiles[i][0], cx = b.x + b.w / 2, cy = b.y + 24, k = tiles[i][3];
+      const b = tiles[i][0], cx = b.x + b.w / 2, cy = b.y + 24, k = tiles[i][2];
       if (k === 0) {      // mağaza: altın degrade, parıltı, kayan ışık şeridi
         const pk = 0.5 + 0.5 * Math.sin(G.t * 2.6);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, b.y + b.h / 2, 46, '255,190,80', 0.18 + 0.14 * pk); ctx.restore();
@@ -95,10 +95,8 @@
       ctx.lineCap = 'butt';
       if (k === 0) {      // altın zeminde gölgesiz, keskin koyu yazı
         ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1402'; ctx.fillText(tiles[i][1], cx, b.y + 54);
-        if (!IS_TOUCH) { ctx.font = '700 8.5px ' + FONT; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(42,20,2,0.7)'; ctx.fillText(tiles[i][2], b.x + b.w - 7, b.y + 11); }
       } else {
         fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, '#ffffff', 700);
-        if (!IS_TOUCH) text(tiles[i][2], b.x + b.w - 7, b.y + 11, 8.5, 'rgba(190,215,240,0.6)', 'right', 700);
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
@@ -132,13 +130,13 @@
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 132 + i * 19, 14, 'rgba(225,238,250,0.92)', 'center', 500);
     const rows = IS_TOUCH
       ? [['SÜRÜKLE', 'yön'], ['YUKARI / AŞAĞI', 'hızlan / yavaşla'], ['ATEŞ', 'otomatik'], ['PATLAMA', 'dokun: at · basılı tut: şarj'], ['BUZ FIRTINASI', 'ekrandaki her şeyi siler (60 sn)'], ['SAĞ ÜST', 'duraklat']]
-      : [['←  →', 'yön'], ['↑  ↓', 'hızlan / yavaşla'], ['BOŞLUK / TIK', 'ateş'], ['BASILI TUT', 'şarj et, bırak: patlama'], ['X / SAĞ TIK', 'buz fırtınası (60 sn)'], ['FARE', 'yön + hız'], ['1 – 9', 'hareket hassasiyeti: ' + mouse.level], ['P  ·  M', 'duraklat  ·  ses'], ['T', 'mağaza']];
+      : [['←  →', 'yön'], ['↑  ↓', 'hızlan / yavaşla'], ['BOŞLUK / TIK', 'ateş'], ['BASILI TUT', 'şarj et, bırak: patlama'], ['X / SAĞ TIK', 'buz fırtınası (60 sn)'], ['FARE', 'yön + hız'], ['1 – 9', 'hareket hassasiyeti: ' + mouse.level], ['P  ·  M', 'duraklat  ·  ses']];
     const y0 = 236;
     for (let i = 0; i < rows.length; i++) {
       text(rows[i][0], W / 2 - 12, y0 + i * 24, 14.5, '#ffe9b8', 'right', 700);
       text(rows[i][1], W / 2 + 12, y0 + i * 24, 14.5, 'rgba(225,238,250,0.92)', 'left', 500);
     }
-    text(IS_TOUCH ? 'kapatmak için dokun' : 'kapatmak için H ya da ESC', W / 2, H - 60, 13, '#ffcf8a', 'center', 500);
+    text('Kapatmak için tıkla veya dokun', W / 2, H - 60, 13, '#ffcf8a', 'center', 500);
   }
 
   function drawWeeklyOver() {      // haftalık bekçi sonucu: süre, haftanın en iyisi, bekçi adı
@@ -156,8 +154,8 @@
     text(G.newHi ? 'BU HAFTANIN REKORU!' : 'BU HAFTANIN EN İYİSİ  ' + (wb ? wkFmt(wb) : '—'), W / 2, 340, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
     text('silah 10 · 1 dron · 3 gemi · herkese aynı bekçi', W / 2, 366, 12, 'rgba(190,215,240,0.75)', 'center', 500);
     if (G.overT <= 0.8) return;
-    button(BTN.overA, IS_TOUCH ? 'YENİDEN DENE' : 'YENİDEN DENE  ·  ENTER', null, true, true);
-    button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+    button(BTN.overA, 'YENİDEN DENE', null, true, true);
+    button(BTN.overB, 'ANA MENÜ', null, false, true);
   }
   function drawCbHud() {      // renk körü: düşük yakıtta yakıt çubuğu çevresinde akan sarı-siyah tehlike şeridi
     if (!(G.heat < 25) || !(G.mode === 'playing' || G.mode === 'paused')) return;
@@ -180,27 +178,27 @@
     text('bu yolculukta +' + G.runCoins + '  ·  toplam ' + G.coins, W / 2 - 68, 366, 14, '#ffd95a', 'left', 700);
     if (G.overT <= 0.8) return;
     if (G.daily) {
-      button(BTN.overA, IS_TOUCH ? 'YENİDEN DENE' : 'YENİDEN DENE  ·  ENTER', null, true, true);
-      button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+      button(BTN.overA, 'YENİDEN DENE', null, true, true);
+      button(BTN.overB, 'ANA MENÜ', null, false, true);
       button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
     } else if (G.sec > 0 && !G.won) {
       const ck = contK(G.sec), cost = contCost(ck), can = G.coins >= cost;
       const sh = G.deny > 0 ? Math.sin(G.deny * 60) * 4 : 0;
-      button(BTN.overA, contLabel(ck), (IS_TOUCH ? '' : 'C  ·  ') + (cost ? cost + ' altın' : 'BEDAVA'), true, can, sh);
-      button(BTN.overB, IS_TOUCH ? 'BAŞTAN BAŞLA' : 'BAŞTAN BAŞLA  ·  ENTER', null, false, true);
-      button(BTN.overC, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+      button(BTN.overA, contLabel(ck), (cost ? cost + ' altın' : 'BEDAVA'), true, can, sh);
+      button(BTN.overB, 'BAŞTAN BAŞLA', null, false, true);
+      button(BTN.overC, 'ANA MENÜ', null, false, true);
       button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
       text(can ? 'Devam edince puan sıfırlanır, etabın başından başlarsın.' : 'Devam için ' + (cost - G.coins) + ' altın daha gerekli.',
         W / 2, BTN.overShare.y + BTN.overShare.h + 20, 12.5, can ? 'rgba(190,215,240,0.85)' : '#ff8f80', 'center', 500);
     } else if (G.won) {
       button(BTN.overA, 'SONSUZ MODA DEVAM', '∞', true, true);
       button(BTN.overB, 'BAŞTAN BAŞLA', null, false, true);
-      button(BTN.overC, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+      button(BTN.overC, 'ANA MENÜ', null, false, true);
       button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
       text('Sonsuz modda kanyon bitmez, her etap biraz daha zorlaşır.', W / 2, BTN.overShare.y + BTN.overShare.h + 20, 12, 'rgba(190,215,240,0.85)', 'center', 500);
     } else {
-      button(BTN.overA, IS_TOUCH ? 'YENİDEN BAŞLA' : 'YENİDEN BAŞLA  ·  ENTER', null, true, true);
-      button(BTN.overB, IS_TOUCH ? 'ANA MENÜ' : 'ANA MENÜ  ·  ESC', null, false, true);
+      button(BTN.overA, 'YENİDEN BAŞLA', null, true, true);
+      button(BTN.overB, 'ANA MENÜ', null, false, true);
       button(BTN.overShare, 'SKORU PAYLAŞ', null, false, true);
     }
   }
@@ -252,8 +250,8 @@
         dim(0.62); drawMuteBtn();
         text('DURAKLADI', W / 2, 186, 40, '#ffffff', 'center', 700);
         text('ETAP ' + (G.sec + 1) + ' · ' + LV.info(G.sec).name, W / 2, 212, 14, '#ffcf8a', 'center', 500);
-        button(BTN.pauseGo, IS_TOUCH ? 'DEVAM ET' : 'DEVAM ET  ·  P / ENTER', null, true, true);
-        button(BTN.pauseMenu, IS_TOUCH ? 'OYUNDAN ÇIK' : 'OYUNDAN ÇIK  ·  Q', null, false, true);
+        button(BTN.pauseGo, 'DEVAM ET', null, true, true);
+        button(BTN.pauseMenu, 'OYUNDAN ÇIK', null, false, true);
         text('Çıkınca bu etaptan altınla devam edebilirsin.', W / 2, BTN.pauseMenu.y + BTN.pauseMenu.h + 20, 12, 'rgba(190,215,240,0.8)', 'center', 500);
         // fare hassasiyeti ayarı
         text('HAREKET HASSASİYETİ', W / 2, 406, 13, '#ffcf8a', 'center', 500);
@@ -265,7 +263,7 @@
           ctx.fillStyle = i < mouse.level ? '#ffd95a' : 'rgba(190,215,240,0.3)';
           ctx.fillRect(bx0 + i * (bw0 / 9) + 1, by0 - (i === mouse.level - 1 ? 2 : 0), bw0 / 9 - 2, i === mouse.level - 1 ? 7 : 3);
         }
-        text(IS_TOUCH ? 'düğmelere dokun' : '1 – 9 tuşlarıyla ayarla (oyun sırasında da)', W / 2, 476, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
+        text('Hassasiyeti düğmelerle ayarla', W / 2, 476, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
       }
     }
     if (comboT > 0.3) text('BEKÇİYE ATLANIYOR  ' + Math.ceil(3 - comboT), W / 2, 140, 16, '#7dffb0', 'center', 700);

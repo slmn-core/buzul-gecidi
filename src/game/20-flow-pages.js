@@ -99,7 +99,7 @@
       }
     }
     if (window.__bgInstall) button({ x: 24, y: 548, w: 140, h: 36 }, 'ANA EKRANA EKLE', null, true, true);
-    button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+    button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function settingsTap(p) {
     const rows = setRows();
@@ -204,7 +204,7 @@
       }
     }
     if (cloudOn()) button(LB_BTN, u ? 'ÇIKIŞ YAP · ' + (u.name || '') : 'GOOGLE İLE GİRİŞ YAP', null, !u, true);
-    button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+    button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function lbTap(p) {
     for (let q = 0; q < 3; q++) if (inBtn(p, LB_TAB[q])) { LB.tab = q; lbLoad(); A.play('hit'); return; }
@@ -255,7 +255,7 @@
     }
     ctx.restore();
     if (cdxMax() > 0) { const f = (G.cdScroll || 0) / cdxMax(); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 10, 110, 3, 470); ctx.fillStyle = '#ffd95a'; ctx.fillRect(W - 10, 110 + f * 410, 3, 60); }
-    button(BTN.storeBack, IS_TOUCH ? 'GERİ' : 'GERİ  ·  ESC', null, false, true);
+    button(BTN.storeBack, 'GERİ', null, false, true);
     if (G.cdSel != null) drawCodexDetail(CODEX[G.cdSel]);
   }
   function drawCodexDetail(c) {
@@ -326,7 +326,7 @@
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 370, 60, '255,210,90', 0.3 + 0.1 * Math.sin(G.t * 3)); ctx.restore();
     coinIcon(W / 2 - 34, 368, 12, 0.4 + 0.6 * Math.abs(Math.cos(G.t * 2.5)));
     text('+' + g.reward, W / 2 - 14, 378, 30, '#ffd95a', 'left', 700);
-    button(GIFT_BTN, IS_TOUCH ? 'AL' : 'AL  ·  ENTER', null, true, true);
+    button(GIFT_BTN, 'AL', null, true, true);
     ctx.restore();
   }
   function toMenu() {      // oyun bittikten sonra ana menüye dön
@@ -379,9 +379,8 @@
     coinIcon(W / 2 - 34, 383, 5, 1); text(G.coins + ' altın', W / 2 - 24, 388, 13, '#ffd95a', 'left', 700);
     for (let i = 0; i < o.length; i++) {
       const can = G.coins >= o[i].c, sh = G.deny > 0 && !can ? Math.sin(G.deny * 60) * 2 : 0;
-      button(shopBtn(i), (IS_TOUCH ? '' : (i + 1) + '  ·  ') + o[i].label, o[i].sub, i === 0 && o.length > 1, can, sh);
+      button(shopBtn(i), o[i].label, o[i].sub, i === 0 && o.length > 1, can, sh);
     }
-    text(IS_TOUCH ? '' : 'ENTER: ' + (shopBest() === 0 && o.length > 1 ? 'silahlı' : 'silahsız') + ' devam', W / 2, shopBtn(o.length).y + 6, 11, 'rgba(190,215,240,0.7)', 'center', 500);
   }
   function contK(k) { return G.coins >= contCost(k) || G.bossCp < 1 ? k : Math.min(k, G.bossCp); }
   function tryContinue(k) {
