@@ -2631,8 +2631,7 @@
     if (t.cooldown > 0 || Math.abs(t.angle - angle) > 0.06 || F.shots.length >= FT.MAX_SHOTS) return;
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
-    const damage = Math.max(1, F.openingHp * (1 + level * 0.55));
-    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
+    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
     t.cooldown = fTurretInterval(level);
     t.recoil = FTURRET.RECOIL;
     A.play('fortCannon', { x });
@@ -2684,8 +2683,17 @@
     }
     if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
+  function fortTurretDamage(block, level) {
+    const elapsedWaves = block.wave - F.startWave;
+    const latePenalty = clamp((elapsedWaves - 14) * 0.015, 0, 0.18);
+    const fraction = 0.84 + (level - 1) * 0.04 - latePenalty;
+    const baseHp = block.boss ? fHpAt(block.wave) : block.maxHp;
+    return Math.max(1, baseHp * fraction);
+  }
+
   function fortTurretImpact(block, shot) {
-    fortDamage(block, fortDirectDamage(block, shot.dmg, shot.x), false, false);
+    const damage = fortTurretDamage(block, shot.turret);
+    fortDamage(block, fortDirectDamage(block, damage, shot.x), false, false);
     if (shot.turret >= 4) {
       const contact = clamp((block.x - shot.x) / (fBW(block) / 2), -1, 1);
       const dx = shot.vx / FTURRET.SPEED + contact * 1.7, dy = shot.vy / FTURRET.SPEED;
@@ -2694,7 +2702,7 @@
     } else fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
     if (shot.turret < 3) return;
     const radius = 86 + (shot.turret - 3) * 12;
-    const splash = shot.dmg * (0.35 + (shot.turret - 3) * 0.1);
+    const splash = damage * (0.35 + (shot.turret - 3) * 0.1);
     for (const other of F.blocks) {
       if (other !== block && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
         fortDamage(other, splash, false, true);
