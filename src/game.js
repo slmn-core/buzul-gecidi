@@ -2219,7 +2219,7 @@
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FGOLD = { goldShot: { name: 'ALTIN DARBE', mark: 'I', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', mark: 'II', color: '#fff0a1' } };
+  const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
   const FMOD_HUD = [...FMOD_KEYS, ...Object.keys(FGOLD)];
   const FMOD_FALLBACK = { dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
     multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
@@ -2680,8 +2680,7 @@
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
     auto: { x: 107, y: 10, w: 146, h: 34 },
-    mAuto: { x: 78, y: 540, w: 204, h: 36 },
-    mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 584, w: 140, h: 36 },
+    mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 548, w: 140, h: 36 },
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
     sBack: { x: 110, y: 550, w: 140, h: 52 }
@@ -2702,7 +2701,7 @@
   function fortPointer(p, e, isMouse) {
     const md = G.mode;
     if (md === 'fortIntro') { fortIntroTap(p); return; }
-    if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mAuto)) fortToggleAuto(); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
+    if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
     if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) {
       const row = fShopRow(i);
       if (inBtn(p, fPayButton(row, false))) { fortBuy(i); return; }
@@ -2821,39 +2820,15 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.3); ctx.fill();
     }
   }
-  const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
+  const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing', goldShot: 'goldShot', goldBoss: 'goldBoss' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc, dropAge) {
-    const gold = FGOLD[k];
-    if (gold) {
-      const width = window.PICK ? PICK.flipWidth(dropAge) : 1;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(sc * width, sc);
-      ctx.shadowColor = gold.color;
-      ctx.shadowBlur = 11;
-      const fill = ctx.createLinearGradient(-12, -16, 12, 16);
-      fill.addColorStop(0, '#fff5be');
-      fill.addColorStop(0.38, gold.color);
-      fill.addColorStop(1, '#ae560d');
-      ctx.beginPath();
-      ctx.roundRect(-12, -16, 24, 32, 5);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = '#ffefac';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      text(gold.mark, 0, 6, 20, '#4b2404', 'center', 700);
-      ctx.restore();
-      return;
-    }
     if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, sc, dropAge); return; }
     if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, sc, window.PICK ? PICK.flipWidth(dropAge) : 1); return; } catch (_) { /* yedek çizim */ } }
     const r = 13 * sc;
     ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = FMOD_COL[k]; ctx.lineWidth = 2; ctx.stroke();
-    const lbl = { dd: '×2', crit: '!', pierce: '↑', multi: '≡', chain: '~', freeze: '*' }[k];
-    text(lbl, x, y + 5 * sc, 14 * sc, FMOD_COL[k], 'center', 700);
+    ctx.strokeStyle = FGOLD[k]?.color || FMOD_COL[k]; ctx.lineWidth = 2; ctx.stroke();
+    const lbl = { dd: '×2', crit: '!', pierce: '↑', multi: '≡', chain: '~', freeze: '*', goldShot: '✦', goldBoss: '➚' }[k];
+    text(lbl, x, y + 5 * sc, 14 * sc, FGOLD[k]?.color || FMOD_COL[k], 'center', 700);
   }
   function fortCoin(x, y, r) {
     if (window.FORT && typeof FORT.drawCrystalCoin === 'function') { try { FORT.drawCrystalCoin(ctx, x, y, r, G.t); return; } catch (_) { /* yedek çizim */ } }
@@ -2931,7 +2906,7 @@
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    fortDrawAuto(FB.auto);
+    if (G.mode === 'fort') fortDrawAuto();
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -3057,9 +3032,9 @@
     text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : 'Sonraki panel için tıkla veya dokun', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
   }
 
-  function fortDrawAuto(b) {
+  function fortDrawAuto() {
     const palette = F.auto ? UI_ICE_STEEL : UI_ICE_NAVY;
-    button({ ...b, palette }, 'OTOMATİK PİLOT · ' + (F.auto ? 'AÇIK' : 'KAPALI'), null, false, true);
+    button({ ...FB.auto, palette }, 'OTOMATİK PİLOT · ' + (F.auto ? 'AÇIK' : 'KAPALI'), null, false, true);
   }
 
   function fortDrawMenu() {
@@ -3082,7 +3057,6 @@
     const sw = fStartAt(F.sv.levels.start);
     button(FB.mStart, 'BAŞLA', 'DALGA ' + sw, true, true);
     button({ ...FB.mShop, palette: UI_ICE_NAVY }, FORT_UPGRADES, null, false, true);
-    fortDrawAuto(FB.mAuto);
     button(FB.mBack, 'GERİ', null, false, true);
     iconBtn(BTN.mute, function () { icoSpeaker(!muted); }, false);
   }

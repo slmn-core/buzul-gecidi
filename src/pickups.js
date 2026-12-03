@@ -6,8 +6,8 @@
 (function () {
   'use strict';
 
-  const TILE = { pw: '#ff7a1f', sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', x2: '#d9a21b', dd: '#e0452b' };
-  const RGB = { pw: '255,140,50', sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '220,235,255', tm: '80,170,255', gh: '220,230,255', fu: '255,186,104', x2: '255,225,80', dd: '255,110,80' };
+  const TILE = { pw: '#ff7a1f', sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', x2: '#d9a21b', dd: '#e0452b', goldShot: '#9e6716', goldBoss: '#a35c0b' };
+  const RGB = { pw: '255,140,50', sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '220,235,255', tm: '80,170,255', gh: '220,230,255', fu: '255,186,104', x2: '255,225,80', dd: '255,110,80', goldShot: '255,214,94', goldBoss: '255,195,73' };
   const WHITE = '#ffffff';
 
   const circ = (x, y, r) => 'M' + (x - r) + ',' + y + ' a' + r + ',' + r + ' 0 1 0 ' + 2 * r + ',0 a' + r + ',' + r + ' 0 1 0 ' + -2 * r + ',0 Z ';
@@ -63,6 +63,16 @@
       { d: ell(-3, 2.5, 8, 5), f: WHITE, s: 'T', w: 1.4 },
       { d: ell(3, -3, 8, 5), f: WHITE, s: 'T', w: 1.4 },
       { txt: '2', x: 3, y: -0.5, size: 7, f: '#8a6408' }
+    ],
+    goldShot: [      // parçalanan buz kristali
+      { d: 'M0,-11 L8,-6 L8,5 L0,11 L-8,5 L-8,-6 Z', f: WHITE },
+      { d: 'M0,-10 L-2,-3 L3,0 L-2,4 L0,10', s: 'T', w: 2.2 },
+      { d: 'M-10,-8 L-13,-11 M11,-4 L14,-6 M10,8 L13,11', s: '#ffe093', w: 2 }
+    ],
+    goldBoss: [      // bekçi armasını delen mermi
+      { d: 'M0,-11 L9,-8 L9,-2 M8,5 Q5,9 0,12 Q-9,7 -9,0 L-9,-8 Z', s: WHITE, w: 2.2 },
+      { d: 'M-8,7 L5,-6 L12,-11 L9,-3 L-4,11 Z', f: WHITE, s: 'T', w: 1.5 },
+      { d: 'M10,3 L14,3 M9,-13 L9,-15 M-3,-3 L-1,-1', s: '#ffe093', w: 1.8 }
     ],
     dd: [      // çift hasar: nişangâh
       { d: circ(0, 0, 11) + circ(0, 0, 6), s: WHITE, w: 2.2 },
