@@ -2740,7 +2740,7 @@
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
-          if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
+          if (Math.abs(s.x - b.x) <= fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
             if (s.turret) {
               if (b.row <= frontRow || b.row < s.target.row) continue;
               fortTurretImpact(b, s, frontRow);
