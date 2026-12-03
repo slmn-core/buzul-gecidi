@@ -2290,7 +2290,7 @@
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
-    runCry: 0, reached: 0, startWave: 1, openingHp: FT.HP0, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
+    runCry: 0, reached: 0, startWave: 1, openingHp: FT.HP0, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
   };
   const saveFort = () => store('bg_fort', JSON.stringify(F.sv));
@@ -2413,6 +2413,7 @@
     const st = Math.floor((1 - Math.max(0, b.h) / b.maxHp) * 4); if (st > b.cs && b.h > 0) { b.cs = st; fortCrackBurst(b); }
     fortNum(b.x + rand(-b.r * 0.4, b.r * 0.4), b.y - b.r * 0.2, d, crit, chain);
     if (b.h <= 0) fortBreak(b, instantX);
+    else if (!chain) A.play('fortIceHit', { x: b.x });
   }
   function fortHit(b, base, sx) {
     const m = F.mods;
@@ -2431,7 +2432,6 @@
       const lim = (b.r + FT.R) * 1.35;
       for (let i = 0; i < F.blocks.length; i++) { const o = F.blocks[i]; if (o !== b && o.h > 0 && Math.hypot(o.x - b.x, o.y - b.y) < lim + (o.r - FT.R)) fortDamage(o, d * 0.3, false, true); }
     }
-    if ((F.hitSnd -= 1) <= 0) { F.hitSnd = 5; A.play('hit'); }
   }
   // ---- çatlak ağı: her blok için bir kez üretilir, hasar arttıkça açılır
   function fortCracks(w, h, seed, boss) {
@@ -2475,7 +2475,6 @@
         tl: life, max: life, life: 1, r: rand(0.65, 1.2), g: 65, drag: 2.7 });
     }
     F.parts.push({ k: 'mist', x: b.x + b.cr.cx, y: b.y + b.cr.cy, vx: 0, vy: 10, tl: 0.5, max: 0.5, life: 1, r: b.boss ? 30 : 16, g: 0 });
-    A.play('shatter');
   }
   function fortIceDust(x, y, width, strong) {
     const clouds = G.set.lowq ? 3 : 7;
@@ -2538,11 +2537,12 @@
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
-    if (b.boss) { F.shake = 9; F.flash = 0.25; A.play('explode'); A.setBossMode(false); vib(60); } else A.play('shatter');
+    A.play(b.boss ? 'fortIceHeavy' : 'fortIceBreak', { x: b.x });
+    if (b.boss) { F.shake = 9; F.flash = 0.25; A.setBossMode(false); vib(60); }
   }
   function fortLoseLife(b) {      // üsse değen her blok üs canından düşer (boss daha çok)
     b.h = 0; F.hp = Math.max(0, F.hp - (b.boss ? FT.BOSS_HIT : FT.HIT)); F.hpHit = 0.6; F.impactX = b.x;
-    F.shake = 10; F.flash = 0.3; A.play('explode'); vib(90);
+    F.shake = 10; F.flash = 0.3; A.play('fortIceHeavy', { x: b.x }); vib(90);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, sp = rand(80, 220); fortPart(b.x, FT.LINE_Y - 2, Math.cos(a) * sp, -Math.abs(Math.sin(a)) * sp, rand(0.4, 0.8), rand(3, 7), i % 3 ? '#b8eaff' : '#ffb270'); }
     fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
     if (b.boss) A.setBossMode(false);
@@ -2596,7 +2596,7 @@
     F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
     t.cooldown = FTURRET.INTERVAL;
     t.recoil = FTURRET.RECOIL;
-    A.play('hit');
+    A.play('fortCannon', { x });
     for (let i = 0; i < 7; i++) {
       fortPart(x, y, sx * 160 + rand(-55, 55), sy * 160 + rand(-55, 55), rand(0.12, 0.28), rand(1, 3), '#baeefb');
     }

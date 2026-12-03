@@ -452,6 +452,33 @@
           hiss(S, t, { buf: bufPink, type: 'lowpass', f: 400, f2: 120, fd: 1.4, g: 0.4, a: 0.1, dur: 0.8, r: 1.0 });
         }
       },
+      fortIceHit: {
+        cap: 1, dur: 0.16, interval: 0.14, lvl: 0.35, rev: 0.04, pri: 0,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'sine', f: 164 * k.r, f2: 86, gl: 0.055, g: 0.56, a: 0.004, dur: 0.035, r: 0.08 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 530, f2: 250, fd: 0.07, g: 0.38, a: 0.004, dur: 0.03, r: 0.08 });
+        }
+      },
+      fortIceBreak: {
+        cap: 2, dur: 0.28, interval: 0.13, lvl: 0.54, rev: 0.08, pri: 1,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'sine', f: 136 * k.r, f2: 59, gl: 0.11, g: 0.66, a: 0.006, dur: 0.075, r: 0.14 });
+          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 850, f2: 310, fd: 0.14, g: 0.54, a: 0.008, dur: 0.09, r: 0.16 });
+        }
+      },
+      fortIceHeavy: {
+        cap: 1, dur: 0.44, interval: 0.18, lvl: 0.58, rev: 0.11, pri: 2,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'sine', f: 104 * k.r, f2: 43, gl: 0.19, g: 0.8, a: 0.007, dur: 0.13, r: 0.22 });
+          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 690, f2: 190, fd: 0.24, g: 0.65, a: 0.01, dur: 0.15, r: 0.23 });
+        }
+      },
+      fortCannon: {
+        cap: 1, dur: 0.22, interval: 0.1, lvl: 0.32, rev: 0.04, pri: 0,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'triangle', f: 156 * k.r, f2: 68, gl: 0.075, lp: 410, g: 0.65, a: 0.004, dur: 0.06, r: 0.1 });
+        }
+      },
       shatter: {
         cap: 4, dur: 0.7, lvl: 0.7, rev: 0.5, pri: 1,
         fn: function (S, t, k) {
@@ -630,7 +657,7 @@
       const def = SFX[name];
       if (!def) return;
       const t = at != null ? at : ctx.currentTime + 0.01;
-      if (t - lastPlayed[name] < 0.03) return;      // same sound twice in 30 ms adds only loudness
+      if (t - lastPlayed[name] < (def.interval || 0.03)) return;      // same sound twice in 30 ms adds only loudness
       lastPlayed[name] = t;
       const pool = def.ui ? uiPool : sfxPool;
       const S = acquire(pool, name, def, t);
