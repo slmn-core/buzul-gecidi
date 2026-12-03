@@ -198,22 +198,19 @@
     const p = { x: x, y: y, vx: vx, vy: vy, tl: life, max: life, life: 1, r: r, size: r, rot: Math.random() * 6.28, vr: rand(-8, 8), c: c, tier: tier || 0 };
     if (F.parts.length < FT.MAX_PARTS) F.parts.push(p); else F.parts[F.pi++ % FT.MAX_PARTS] = p;
   }
-  function fortDamage(b, d, crit, chain) {
+  function fortDamage(b, d, crit, chain, instantX) {
     if (b.h <= 0) return;
     b.h -= d; b.hp = Math.max(0, Math.ceil(b.h)); b.flash = 1;
     const st = Math.floor((1 - Math.max(0, b.h) / b.maxHp) * 4); if (st > b.cs && b.h > 0) { b.cs = st; fortCrackBurst(b); }
     fortNum(b.x + rand(-b.r * 0.4, b.r * 0.4), b.y - b.r * 0.2, d, crit, chain);
-    if (b.h <= 0) fortBreak(b);
+    if (b.h <= 0) fortBreak(b, instantX);
   }
   function fortHit(b, base, sx) {
     const m = F.mods;
     const gold = !b.boss && fLv('goldShot') > 0 ? 'goldShot' : 'goldBoss';
     if (fLv(gold) > 0) {
       m[gold]--;
-      for (let i = 0; i < 16; i++) {
-        fortPart(b.x, b.y, rand(-160, 160), rand(-180, 100), rand(0.25, 0.55), rand(2, 5), FGOLD[gold].color);
-      }
-      fortDamage(b, b.h, true, false);
+      fortDamage(b, b.h, true, false, sx ?? b.x);
       return;
     }
     let d = base;
@@ -300,10 +297,42 @@
     F.parts.push({ k: 'ring', x: b.x, y: b.y, vx: 0, vy: 0, tl: 0.35, max: 0.35, life: 1, r: b.boss ? 150 : 44, g: 0 });
     fortIceDust(b.x, b.y, w, b.boss);
   }
-  function fortBreak(b) {
+  function fortPowderShatter(b, impactX) {
+    const w = fBW(b), h = fBH(b);
+    const x = clamp(impactX, b.x - w * 0.36, b.x + w * 0.36);
+    const clouds = G.set.lowq ? 5 : b.boss ? 15 : 10;
+    for (let i = 0; i < clouds; i++) {
+      const offset = (i + 0.5) / clouds - 0.5;
+      const life = rand(0.75, 1.24);
+      F.parts.push({ k: 'frostCloud', x: b.x + offset * w, y: b.y + rand(-7, 8),
+        vx: offset * rand(85, 165), vy: rand(-52, -14), tl: life, max: life, life: 1,
+        r: rand(14, 23) * (b.boss ? 1.28 : 1), g: -8, drag: 1.8, rot: rand(-0.5, 0.5), vr: rand(-0.8, 0.8) });
+    }
+    const grains = G.set.lowq ? 18 : b.boss ? 66 : 45;
+    for (let i = 0; i < grains; i++) {
+      const dx = rand(-w * 0.48, w * 0.48), dy = rand(-h * 0.42, h * 0.42);
+      const life = rand(0.28, 0.82);
+      F.parts.push({ k: 'powder', x: b.x + dx, y: b.y + dy,
+        vx: dx / w * rand(175, 310) + rand(-48, 48), vy: rand(-135, 42),
+        tl: life, max: life, life: 1, r: rand(0.55, 1.75), g: 108, drag: 2.6 });
+    }
+    const shards = G.set.lowq ? 6 : b.boss ? 20 : 12;
+    for (let i = 0; i < shards; i++) {
+      const px = b.x + rand(-w * 0.46, w * 0.46), dy = rand(-h * 0.42, h * 0.42);
+      const r = rand(1.8, 4.3), life = rand(0.33, 0.66);
+      F.parts.push({ k: 'shard', x: px, y: b.y + dy, vx: clamp((px - x) * 3, -170, 170) + rand(-55, 55), vy: rand(-178, 35),
+        tl: life, max: life, life: 1, rot: rand(0, 6.3), vr: rand(-13, 13),
+        pts: [[-r, -r * 0.45], [r * 0.26, -r], [r, r * 0.7]], c: i % 2 ? ICE_TOP : ICE_MID, edge: true });
+    }
+    F.parts.push({ k: 'frostFracture', x: b.x, y: b.y, vx: 0, vy: 0, g: 0,
+      tl: 0.16, max: 0.16, life: 1, w, h, impact: x - b.x, rays: b.cr.rays });
+    if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
+  }
+  function fortBreak(b, instantX) {
     const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
-    fortShatter(b);
+    if (instantX == null) fortShatter(b);
+    else fortPowderShatter(b, instantX);
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
@@ -635,7 +664,37 @@
   }
   function fortDrawPart(p) {
     const a = clamp(p.life, 0, 1);
-    if (p.k === 'dust') {
+    if (p.k === 'frostFracture') {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.beginPath(); ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 6); ctx.clip();
+      const r = p.w * (0.2 + (1 - a) * 0.5);
+      const light = ctx.createRadialGradient(p.impact, 3, 0, p.impact, 3, r);
+      light.addColorStop(0, 'rgba(255,248,219,' + a * 0.95 + ')');
+      light.addColorStop(0.36, 'rgba(195,237,255,' + a * 0.68 + ')');
+      light.addColorStop(1, 'rgba(99,187,239,0)');
+      ctx.fillStyle = light; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.globalAlpha = a;
+      ctx.lineJoin = 'round';
+      for (const ray of p.rays) {
+        ctx.beginPath();
+        const n = Math.max(2, Math.ceil(ray.p.length * (1 - a * 0.58)));
+        for (let i = 0; i < n; i++) ctx.lineTo(ray.p[i][0] + p.impact * 0.5, ray.p[i][1]);
+        ctx.strokeStyle = '#45749b'; ctx.lineWidth = ray.w + 1.9; ctx.stroke();
+        ctx.strokeStyle = '#edfaff'; ctx.lineWidth = ray.w; ctx.stroke();
+      }
+      ctx.restore();
+    } else if (p.k === 'frostCloud') {
+      const age = 1 - a, radius = p.r * (0.65 + Math.sqrt(age) * 1.8);
+      const opacity = Math.min(1, age * 18) * a ** 1.5;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = opacity * 0.85;
+      ctx.drawImage(fortDustSprite(), -radius, -radius * 0.68, radius * 2, radius * 1.36);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = opacity * 0.42;
+      ctx.drawImage(fortDustSprite(), -radius * 0.86, -radius * 0.79, radius * 1.55, radius * 1.05);
+      ctx.restore();
+    } else if (p.k === 'dust') {
       const r = p.r * (0.68 + 1.7 * (1 - a));
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
       ctx.globalAlpha = Math.sqrt(a) * 0.84;
