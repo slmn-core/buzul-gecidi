@@ -2220,6 +2220,7 @@
   };
   const FORT_PLAY_SPEED = 0.5625;
   const FORT_SHELL_DRAW_SCALE = 1.5;
+  const FORT_DRONE_FLIGHT = { launch: 190, cruise: 230, turn: 182.5, turnRate: 2.6, acceleration: 120, straightTime: 0.22, lifetime: 12 };
   const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
@@ -2668,7 +2669,7 @@
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
     const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -380 : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.launch : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
@@ -2715,7 +2716,7 @@
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
   function fortGuideDroneMissile(shot, dt) {
-    if (shot.flight < 0.11) return;
+    if (shot.flight < FORT_DRONE_FLIGHT.straightTime) return;
     if (!shot.target || shot.target.h <= 0) {
       shot.target = null;
       let best = Infinity;
@@ -2732,9 +2733,9 @@
     const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
     if (Math.abs(turn) < 0.28) shot.arc = 0;
     else if (!shot.arc && Math.abs(turn) > 0.72) shot.arc = Math.sign(turn);
-    const rate = 5.2;
+    const rate = FORT_DRONE_FLIGHT.turnRate;
     const angle = heading + (shot.arc ? shot.arc * rate * dt : clamp(turn, -rate * dt, rate * dt));
-    const speed = approach(Math.hypot(shot.vx, shot.vy), shot.arc ? 365 : 460, 480 * dt);
+    const speed = approach(Math.hypot(shot.vx, shot.vy), shot.arc ? FORT_DRONE_FLIGHT.turn : FORT_DRONE_FLIGHT.cruise, FORT_DRONE_FLIGHT.acceleration * dt);
     shot.vx = Math.cos(angle) * speed;
     shot.vy = Math.sin(angle) * speed;
   }
@@ -2788,7 +2789,7 @@
         fortGuideDroneMissile(s, dt);
         s.exhaust = (s.exhaust || 0) - dt;
         if (s.exhaust <= 0) {
-          s.exhaust = 0.08;
+          s.exhaust = 0.16;
           if (F.parts.length < FT.MAX_PARTS) {
             const speed = Math.hypot(s.vx, s.vy) || 1;
             const ux = s.vx / speed, uy = s.vy / speed;
@@ -2799,7 +2800,7 @@
       }
       s.x += s.vx * dt; s.y += s.vy * dt;
       let gone = s.homing
-        ? s.flight > 6 || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
+        ? s.flight > FORT_DRONE_FLIGHT.lifetime || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
         : s.y < -90 || s.x < 0 || s.x > W;
       if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
