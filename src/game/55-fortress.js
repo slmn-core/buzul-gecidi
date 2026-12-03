@@ -824,8 +824,7 @@
           ctx.fillStyle = canPay ? (withGold ? '#503b20' : '#1b5675') : '#283243';
           ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 7); ctx.fill();
           ctx.strokeStyle = canPay ? color : '#526176'; ctx.lineWidth = 1; ctx.stroke();
-          const cx = b.x + b.w / 2;
-          fitText(ffmt(price) + (withGold ? ' ALTIN' : ' KRİSTAL'), cx, b.y + 18, 12, b.w - 8, canPay ? color : '#aebdcd', 700);
+          buttonText(b, ffmt(price) + (withGold ? ' ALTIN' : ' KRİSTAL'), 12, canPay ? color : '#aebdcd');
         }
       }
     }

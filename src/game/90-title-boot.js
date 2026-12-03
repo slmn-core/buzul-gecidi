@@ -75,7 +75,7 @@
       const b = BTN.titleNew, k = 0.5 + 0.5 * Math.sin(G.t * 2.4);
       button(b, '', null, true, true);
       ctx.globalAlpha = 0.5 + 0.5 * k;
-      text('YENİ OYUN', b.x + b.w / 2, b.y + b.h / 2 + 7, 20, '#ffffff', 'center', 700);
+      buttonText(b, 'YENİ OYUN', 20, '#ffffff');
       ctx.globalAlpha = 1;
     }
     if (G.last > 0) {

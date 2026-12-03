@@ -396,17 +396,26 @@
 
   function dim(a) { ctx.fillStyle = 'rgba(4,10,18,' + a + ')'; ctx.fillRect(0, 0, W, H); }
 
+  function buttonText(b, label, size, color, offsetY = 0) {
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    fitText(label, b.x + b.w / 2, b.y + b.h / 2 + offsetY, size, b.w - 12, color, 700);
+    ctx.restore();
+  }
+
   function button(b, label, sub, primary, enabled, shakeX) {
     const x = b.x + (shakeX || 0);
     ctx.fillStyle = primary ? (enabled ? '#f26a1b' : 'rgba(120,130,145,0.55)') : 'rgba(8,18,30,0.8)';
     ctx.beginPath(); ctx.roundRect(x, b.y, b.w, b.h, 9); ctx.fill();
     ctx.strokeStyle = primary ? 'rgba(255,220,180,0.7)' : (enabled ? 'rgba(255,217,90,0.9)' : 'rgba(190,215,240,0.35)');
     ctx.lineWidth = 1.4; ctx.stroke();
-    const cy = b.y + b.h / 2 + 6;
+    const rect = { ...b, x };
     if (sub) {
-      text(label, x + 14, cy, 17, enabled ? '#ffffff' : 'rgba(225,238,250,0.6)', 'left', 700);
-      text(sub, x + b.w - 14, cy, 15, !enabled ? '#ff8f80' : primary ? '#fff3c4' : '#ffd95a', 'right', 700);
-    } else text(label, x + b.w / 2, cy, 17, '#ffffff', 'center', 700);
+      const gap = Math.min(9, b.h * 0.2);
+      const size = Math.min(16, b.h * 0.4 / txtScale());
+      buttonText(rect, label, size, enabled ? '#ffffff' : 'rgba(225,238,250,0.6)', -gap);
+      buttonText(rect, sub, size * 0.77, !enabled ? '#ff8f80' : primary ? '#fff3c4' : '#ffd95a', gap);
+    } else if (label) buttonText(rect, label, 17, '#ffffff');
   }
   function contLabel(k) {
     const loop = Math.floor(k / NSEC);
