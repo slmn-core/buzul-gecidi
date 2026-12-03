@@ -2224,7 +2224,7 @@
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
-  const FMOD_HUD = [...FMOD_KEYS, 'turret', ...Object.keys(FGOLD)];
+  const FMOD_HUD = [...FMOD_KEYS, 'turret', 'goldShot'];
   const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
     multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı ve atış sıklığını artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
@@ -2289,7 +2289,7 @@
     return d;
   }
   const F = {
-    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
+    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], goldArmed: false, drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
@@ -2325,6 +2325,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
+    F.goldArmed = false;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -2431,9 +2432,11 @@
   }
   function fortHit(b, base, sx) {
     const m = F.mods;
-    const gold = !b.boss && fLv('goldShot') > 0 ? 'goldShot' : 'goldBoss';
-    if (fLv(gold) > 0) {
+    const gold = F.goldArmed && fLv('goldBoss') > 0 ? 'goldBoss'
+      : !b.boss && fLv('goldShot') > 0 ? 'goldShot' : null;
+    if (gold) {
       m[gold]--;
+      if (gold === 'goldBoss') F.goldArmed = false;
       fortDamage(b, b.h, true, false, sx ?? b.x);
       return;
     }
@@ -2740,13 +2743,18 @@
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
       }
+      let turretDrop = null, turretDistance = Infinity;
       for (const d of F.drops) {
-        if (d.y < FT.SHIP_Y - 110 || d.y > FT.SHIP_Y + 20) continue;
+        const turret = d.k === 'turret';
+        if (turret && fTurretLevel(1) >= FTURRET.MAX) continue;
+        if (d.y < FT.SHIP_Y - (turret ? 190 : 110) || d.y > FT.SHIP_Y + 20) continue;
         const distance = Math.abs(d.x - F.x);
         if (distance / 360 > (FT.SHIP_Y + 22 - d.y) / 130) continue;
+        if (turret && distance < turretDistance) { turretDrop = d; turretDistance = distance; }
         const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
         if (score > best) { best = score; F.autoX = d.x; }
       }
+      if (turretDrop) F.autoX = turretDrop.x;
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
@@ -2915,6 +2923,7 @@
 
   // ---- girdi
   const FB = {
+    goldStock: { x: 213, y: 65, w: 127, h: 37 },
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
@@ -2951,6 +2960,11 @@
     if (md === 'fort') {
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
+      if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
+        F.goldArmed = !F.goldArmed;
+        A.play('hit');
+        return;
+      }
       if (F.auto) return;
       if (isMouse) { F.tx = p.x; return; }
       if (!F.drag) F.drag = { id: e.pointerId, lx: p.x };
@@ -3284,6 +3298,13 @@
       fortDrawModule(k, cx, cy, 0.75);
       text(k === 'turret' ? fTurretLevel(0) + ' / ' + fTurretLevel(1) : '×' + ffmt(lv), cx, cy + 25, 10, '#ffffff', 'center', 700);
       mx += 34;
+    }
+    const goldStock = fLv('goldBoss');
+    if (goldStock) {
+      const b = FB.goldStock;
+      const label = F.goldArmed ? 'HAZIR' : 'ALTIN DELİCİ';
+      button({ ...b, palette: F.goldArmed ? { fill: '#77521e', border: '#ffe18a' } : UI_ICE_NAVY },
+        label + ' ×' + ffmt(goldStock), null, false, true);
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
       const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
