@@ -421,23 +421,39 @@
     if (block.h <= 0) return;
     const mass = fBW(block) * fBH(block) / (FT.LANE_WIDTH * 32);
     const length = Math.hypot(dx, dy) || 1;
-    block.kickX = clamp((block.kickX || 0) + dx / length * strength / mass, -145, 145);
-    block.kickY = clamp((block.kickY || 0) + dy / length * strength / mass, -110, 38);
+    block.kickX = clamp((block.kickX || 0) + dx / length * strength / mass, -200, 200);
+    block.kickY = clamp((block.kickY || 0) + dy / length * strength / mass, -155, 48);
+  }
+  function fortKickDust(x, y, dx, dy, strong) {
+    const angle = Math.atan2(dy, dx);
+    const count = G.set.lowq ? 9 : strong ? 31 : 19;
+    for (let i = 0; i < count; i++) {
+      const cloud = i < (G.set.lowq ? 3 : 7);
+      const heading = angle + rand(-0.8, 0.8);
+      const speed = rand(45, cloud ? 165 : 245);
+      const life = cloud ? rand(0.55, 0.95) : rand(0.24, 0.61);
+      F.parts.push({ k: cloud ? 'frostCloud' : 'powder', x: x + rand(-5, 5), y: y + rand(-4, 4),
+        vx: Math.cos(heading) * speed, vy: Math.sin(heading) * speed,
+        tl: life, max: life, life: 1, r: cloud ? rand(8, 17) : rand(0.55, 1.5),
+        g: cloud ? 0 : 92, drag: cloud ? 2.9 : 3.7, rot: heading, vr: cloud ? rand(-0.7, 0.7) : 0 });
+    }
+    if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
   function fortTurretImpact(block, shot) {
     fortDamage(block, shot.dmg, false, false);
     if (shot.turret >= 4) {
       const contact = clamp((block.x - shot.x) / (fBW(block) / 2), -1, 1);
-      fortKnockback(block, shot.vx / FTURRET.SPEED + contact * 1.7, shot.vy / FTURRET.SPEED, shot.turret === 5 ? 113 : 91);
-    }
-    fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
+      const dx = shot.vx / FTURRET.SPEED + contact * 1.7, dy = shot.vy / FTURRET.SPEED;
+      fortKnockback(block, dx, dy, shot.turret === 5 ? 168 : 136);
+      fortKickDust(shot.x, shot.y, dx, dy, shot.turret === 5);
+    } else fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
     if (shot.turret < 3) return;
     const radius = 86 + (shot.turret - 3) * 12;
     const splash = shot.dmg * (0.35 + (shot.turret - 3) * 0.1);
     for (const other of F.blocks) {
       if (other !== block && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
         fortDamage(other, splash, false, true);
-        if (shot.turret >= 4) fortKnockback(other, other.x - block.x, other.y - block.y, 44);
+        if (shot.turret >= 4) fortKnockback(other, other.x - block.x, other.y - block.y, 66);
       }
     }
     if (F.parts.length < FT.MAX_PARTS) F.parts.push({ k: 'ring', x: block.x, y: block.y, vx: 0, vy: 0, tl: 0.28, max: 0.28, life: 1, r: radius, g: 0 });
@@ -446,7 +462,7 @@
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
     const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? (x < F.x ? -90 : 90) : vx, vy: drone ? -260 : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -380 : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
@@ -493,6 +509,7 @@
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
   function fortGuideDroneMissile(shot, dt) {
+    if (shot.flight < 0.11) return;
     if (!shot.target || shot.target.h <= 0) {
       shot.target = null;
       let best = Infinity;
@@ -507,9 +524,11 @@
     const heading = Math.atan2(shot.vy, shot.vx);
     const difference = Math.atan2(dy, dx) - heading;
     const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
-    const angle = heading + clamp(turn, -4.8 * dt, 4.8 * dt);
-    const tightTurn = Math.abs(turn) > 0.8 && Math.hypot(dx, dy) < 135;
-    const speed = approach(Math.hypot(shot.vx, shot.vy), tightTurn ? 265 : 460, 420 * dt);
+    if (Math.abs(turn) < 0.28) shot.arc = 0;
+    else if (!shot.arc && Math.abs(turn) > 0.72) shot.arc = Math.sign(turn);
+    const rate = 5.2;
+    const angle = heading + (shot.arc ? shot.arc * rate * dt : clamp(turn, -rate * dt, rate * dt));
+    const speed = approach(Math.hypot(shot.vx, shot.vy), shot.arc ? 365 : 460, 480 * dt);
     shot.vx = Math.cos(angle) * speed;
     shot.vy = Math.sin(angle) * speed;
   }
