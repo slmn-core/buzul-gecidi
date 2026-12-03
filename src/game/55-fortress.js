@@ -14,12 +14,13 @@
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FMOD_FALLBACK = { dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'ek dron, sonra daha güçlü dron ateşi'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
-  const fDroneSlots = () => F.sv.levels.drone + (fLv('drone2') ? fLv('drone2') + 1 : 0);
-  const fDrones = () => Math.min(5, fDroneSlots());
+  const fDroneLevel = () => F.sv.levels.drone + fLv('drone2');
+  const fDrones = () => fDroneLevel() > 0 ? 2 : 0;
+  const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
   const fWallStrength = () => 1 + 0.16 * FMOD_KEYS.reduce((total, key) => total + fLv(key), 0);
   const fortDrop = () => Math.random() < FT.MOD_P ? FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)] : null;
   // Kalıcı geliştirmeler: ilk beş alımdan sonra fiyat daha yavaş artar.
@@ -27,7 +28,7 @@
     { k: 'dmg', n: 'HASAR', d: 'her seviye ×1,25 hasar', c0: 20, cm: 1.5, max: 60 },
     { k: 'rate', n: 'ATIŞ HIZI', d: 'her seviye +%8 atış', c0: 25, cm: 1.5, max: 25 },
     { k: 'crit', n: 'KRİTİK ŞANSI', d: 'her seviye +%2 · kritik ×3', c0: 30, cm: 1.55, max: 20 },
-    { k: 'drone', n: 'DRON', d: 'yanında ateş eden yardımcı', c0: 150, cm: 4, max: 3 },
+    { k: 'drone', n: 'DRON', d: 'iki yardımcı · seviye başına hasar', c0: 150, cm: 4, max: 3 },
     { k: 'start', n: 'BAŞLANGIÇ DALGASI', d: 'her seviye 5 dalga ileriden', c0: 80, cm: 2, max: 10 },
     { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40, cm: 1.5, max: 20 }
   ];
@@ -307,7 +308,7 @@
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
   }
-  const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4], [0, 20], [-36, 15], [36, 15]];
+  const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4]];
   function fDronePos(i) {
     const [dx, dy] = FORT_DRONE_OFFSETS[i];
     return [clamp(F.x + dx, 10, W - 10), FT.SHIP_Y + dy + Math.sin(G.t * 4 + i * 2) * 1.5];
@@ -333,7 +334,7 @@
     if (F.fireCd <= 0) { F.fireCd += 1 / fRateAt(L.rate); if (F.fireCd < 0) F.fireCd = 0; fortFire(F.x, FT.SHIP_Y - 18, dmg, false); }
     if (fDrones() > 0) {
       F.droneCd -= dt;
-      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * (0.5 + 0.12 * Math.max(0, fDroneSlots() - fDrones())), true); } }
+      if (F.droneCd <= 0) { F.droneCd += 1 / (fRateAt(L.rate) * 0.6); if (F.droneCd < 0) F.droneCd = 0; for (let i = 0; i < fDrones(); i++) { const p = fDronePos(i); fortFire(p[0], p[1] - 8, dmg * fDroneDamage(fDroneLevel()), true); } }
     }
     // modüller
     // bloklar iner (dondurma: durur)
@@ -625,11 +626,11 @@
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
     if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
-    const lv = Math.min(3, Math.max(1, F.sv.levels.drone + fLv('drone2')));
+    const lv = Math.min(3, Math.max(1, fDroneLevel()));
     const fire = F.droneCd > 1 / (fRateAt(F.sv.levels.rate) * 0.6) - 0.08;
     for (let i = 0; i < fDrones(); i++) {
       const [dx, dy] = fDronePos(i), side = dx < x ? -1 : 1;
-      drawWingDrone(dx, dy, side * 0.10, lv, fire, side, i > 2 ? 0.82 : 0.96);
+      drawWingDrone(dx, dy, side * 0.10, lv, fire, side, 0.96);
     }
   }
   function fortHud() {
@@ -807,7 +808,7 @@
       if (u.k === 'dmg') eff = 'hasar ' + fdShow(fDmgAt(l)) + (st !== 'max' ? ' → ' + fdShow(fDmgAt(l + 1)) : '');
       else if (u.k === 'rate') eff = fRateAt(l).toFixed(1).replace('.', ',') + '/sn' + (st !== 'max' ? ' → ' + fRateAt(l + 1).toFixed(1).replace('.', ',') + '/sn' : '');
       else if (u.k === 'crit') eff = '%' + Math.round(fCritAt(l) * 100) + (st !== 'max' ? ' → %' + Math.round(fCritAt(l + 1) * 100) : '');
-      else if (u.k === 'drone') eff = l + ' dron' + (st !== 'max' ? ' → ' + (l + 1) : '');
+      else if (u.k === 'drone') eff = 'dron hasarı %' + Math.round(fDroneDamage(l) * 100) + (st !== 'max' ? ' → %' + Math.round(fDroneDamage(l + 1) * 100) : '');
       else if (u.k === 'hp') eff = fBaseHpAt(l) + ' can' + (st !== 'max' ? ' → ' + fBaseHpAt(l + 1) : '');
       else eff = 'dalga ' + fStartAt(l) + (st !== 'max' ? ' → ' + fStartAt(l + 1) : '');
       text(eff, x + 14, r.y + 57, 13, '#7dffb0', 'left', 700);
