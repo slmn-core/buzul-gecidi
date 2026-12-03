@@ -22,7 +22,7 @@
   const fDrones = () => Math.min(5, fDroneSlots());
   const fWallStrength = () => 1 + 0.16 * FMOD_KEYS.reduce((total, key) => total + fLv(key), 0);
   const fortDrop = () => Math.random() < FT.MOD_P ? FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)] : null;
-  // Kalıcı geliştirmeler: c0 · cm^sv kristal
+  // Kalıcı geliştirmeler: ilk beş alımdan sonra fiyat daha yavaş artar.
   const FUP = [
     { k: 'dmg', n: 'HASAR', d: 'her seviye ×1,25 hasar', c0: 20, cm: 1.5, max: 60 },
     { k: 'rate', n: 'ATIŞ HIZI', d: 'her seviye +%8 atış', c0: 25, cm: 1.5, max: 25 },
@@ -36,7 +36,11 @@
   const fCritAt = (l) => 0.05 + 0.02 * l;
   const fBaseHpAt = (level) => FT.BASE_HP + 15 * level;
   const fStartAt = (l) => 1 + 5 * l;
-  const fCost = (u, l) => 2 * Math.ceil(u.c0 * Math.pow(u.cm, l) / 2);
+  function fCost(upgrade, level) {
+    const early = Math.min(level, 4);
+    const lateGrowth = 1 + (upgrade.cm - 1) * 0.75;
+    return 2 * Math.ceil(upgrade.c0 * upgrade.cm ** early * lateGrowth ** (level - early) / 2);
+  }
   const fBW = (b) => b.boss ? 280 : FT.LANE_WIDTH, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
   const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1) * fWallStrength();
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
