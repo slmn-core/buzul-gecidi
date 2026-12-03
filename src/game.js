@@ -2213,7 +2213,7 @@
   const FORT_UPGRADES = 'ÜS GÜÇLENDİRMESİ';
   const FORT_MODES = { fortIntro: 1, fortMenu: 1, fortShop: 1, fort: 1, fortPause: 1, fortOver: 1 };
   const FT = {
-    LANES: [68, 124, 180, 236, 292], R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: -50, ROW_GAP: 80,
+    LANES: [75, 145, 215, 285], LANE_WIDTH: 70, R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: -50, ROW_GAP: 80,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
     HP0: 12, HP_GROW: 1.22, BOSS_EVERY: 10, BOSS_HP: 12, MOD_P: 0.15, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
@@ -2243,7 +2243,7 @@
   const fBaseHpAt = (level) => FT.BASE_HP + 15 * level;
   const fStartAt = (l) => 1 + 5 * l;
   const fCost = (u, l) => 2 * Math.ceil(u.c0 * Math.pow(u.cm, l) / 2);
-  const fBW = (b) => b.boss ? 280 : 56, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
+  const fBW = (b) => b.boss ? 280 : FT.LANE_WIDTH, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
   const fHpAt = (w) => FT.HP0 * Math.pow(FT.HP_GROW, w - 1) * fWallStrength();
   const fCryAt = (w) => Math.ceil(Math.pow(1.11, w - 1));
   const fSpeedAt = (w) => Math.min(110, 52 + 2 * w);      // hızlı akış
@@ -2359,7 +2359,7 @@
       for (let q = 0; q < n; q++) {
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.7, 1.3)));
         const mod = fortDrop();
-        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: FT.TOP_Y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(56, 32, F.id, false), cs: 0 });
+        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: FT.TOP_Y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = FT.TOP_Y; F.gap = FT.ROW_GAP; F.rowId = rid;
     }
@@ -2716,7 +2716,7 @@
     ctx.fillStyle = 'rgba(155,214,238,0.10)';      // akan su çizgileri
     for (let i = 0; i < 18; i++) { const x = 30 + hash(i * 3.7) * 300, y = ((hash(i * 1.9) * 700 + F.bg * (40 + hash(i) * 40)) % 700) - 30; ctx.fillRect(x, y, 1.5, 18 + hash(i * 5.1) * 26); }
     ctx.strokeStyle = 'rgba(190,230,255,0.06)'; ctx.lineWidth = 1;      // şerit çizgileri
-    for (let i = 0; i <= FT.LANES.length; i++) { const x = FT.LANES[0] - 28 + i * 56; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FT.LINE_Y); ctx.stroke(); }
+    for (let i = 0; i <= FT.LANES.length; i++) { const x = FT.LANES[0] + (i - 0.5) * FT.LANE_WIDTH; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FT.LINE_Y); ctx.stroke(); }
     for (let s = 0; s < 2; s++) {      // düz buz kıyıları
       const x0 = s ? W - 22 : 0, edge = s ? W - 22 : 22;
       const bg = ctx.createLinearGradient(s ? W : 0, 0, edge, 0); bg.addColorStop(0, '#eef4fa'); bg.addColorStop(1, '#bfe9f7');
