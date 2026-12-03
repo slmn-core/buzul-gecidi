@@ -24,6 +24,7 @@
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
+  const fTurretInterval = (level) => FTURRET.INTERVAL - (level - 1) * FTURRET.INTERVAL_STEP;
   const fTurretLevel = (index) => clamp(fLv('turret') - index * FTURRET.MAX, 0, FTURRET.MAX);
   const fDroneLevel = () => F.sv.levels.drone + fLv('drone2');
   const fDroneInterval = (level) => Math.max(3, 6 - 0.5 * (Math.max(1, level) - 1));
@@ -423,7 +424,7 @@
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
     const damage = Math.max(1, F.openingHp * (1 + level * 0.55));
     F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
-    t.cooldown = FTURRET.INTERVAL - (level - 1) * FTURRET.INTERVAL_STEP;
+    t.cooldown = fTurretInterval(level);
     t.recoil = FTURRET.RECOIL;
     A.play('fortCannon', { x });
     for (let i = 0; i < 7; i++) {
@@ -974,7 +975,8 @@
     if (!level) return;
     const width = 12 + level * 1.65, length = 21 + level * 2;
     const barrel = 3.6 + level * 0.52;
-    const accent = level === FTURRET.MAX ? '#ffd69b' : '#9cebf6';
+    const accent = ['#9cebf6', '#83d7ff', '#7ff2db', '#a4baff', '#ffd69b'][level - 1];
+    const charge = clamp(1 - t.cooldown / fTurretInterval(level), 0, 1);
     ctx.save();
     ctx.translate(t.x, FTURRET.Y);
     ctx.fillStyle = 'rgba(4,12,23,0.55)';
@@ -983,11 +985,11 @@
     mount.addColorStop(0, '#779bad'); mount.addColorStop(0.46, '#38596d'); mount.addColorStop(1, '#112638');
     ctx.fillStyle = mount;
     poly([-width - 4, 10, -width, 2, -width + 5, -5, width - 5, -5, width, 2, width + 4, 10, width + 1, 15, -width - 1, 15]);
-    ctx.fillStyle = '#101f2d'; ctx.fillRect(-width + 4, 9, width * 2 - 8, 4);
-    for (let i = 0; i < level; i++) {
-      ctx.fillStyle = accent;
-      ctx.fillRect(4 * (i - (level - 1) / 2) - 1, 10, 2, 2);
-    }
+    const meter = (width - 5) * 2;
+    ctx.fillStyle = '#0c1d2b'; ctx.fillRect(-meter / 2 - 1, 8, meter + 2, 5);
+    if (charge >= 0.99) glow(0, 10, 12, '157,238,250', 0.48);
+    ctx.fillStyle = accent; ctx.fillRect(-meter / 2, 9, meter * charge, 3);
+    ctx.fillStyle = '#eafaff'; ctx.fillRect(-meter / 2, 9, meter * charge, 0.8);
     ctx.fillStyle = '#a3b8c0';
     for (const side of [-1, 1]) {
       ctx.beginPath(); ctx.arc(side * (width - 1), 8, 1.35, 0, Math.PI * 2); ctx.fill();
@@ -1007,12 +1009,38 @@
       ctx.fillStyle = '#234356'; ctx.fillRect(-barrel - 1.1, -length + 9, 2 * barrel + 2.2, 4);
       ctx.fillStyle = accent; ctx.fillRect(-barrel + 0.4, -length + 10, 2 * barrel - 0.8, 1);
     }
+    if (level >= 2) {
+      ctx.fillStyle = '#1c374c';
+      ctx.fillRect(-barrel - 2, -length + 7, 2, length - 12);
+      ctx.fillRect(barrel, -length + 7, 2, length - 12);
+    }
+    if (level === FTURRET.MAX) {
+      ctx.fillStyle = '#926437';
+      poly([-barrel - 4, -length + 2, -barrel - 2, -length - 1, barrel + 2, -length - 1, barrel + 4, -length + 2, barrel + 3, -length + 6, -barrel - 3, -length + 6]);
+      ctx.fillStyle = accent; ctx.fillRect(-barrel - 3, -length + 2, 2 * barrel + 6, 1.5);
+      ctx.fillStyle = '#182831'; ctx.fillRect(-barrel + 1, -length, 2 * barrel - 2, 2);
+    }
     if (t.recoil > 0.15) glow(0, -length - 2, 18, '184,237,255', 0.85);
     ctx.translate(0, -recoil);
     const housing = ctx.createLinearGradient(-5, -11, 5, 10);
     housing.addColorStop(0, '#95b7c7'); housing.addColorStop(0.42, '#517c94'); housing.addColorStop(1, '#203a50');
     ctx.fillStyle = housing;
     poly([-width * 0.73, 1, -width * 0.51, -10, width * 0.51, -10, width * 0.73, 1, width * 0.45, 7, -width * 0.45, 7]);
+    if (level >= 3) {
+      for (const side of [-1, 1]) {
+        const x = side * width * 0.58;
+        ctx.fillStyle = '#122e41'; ctx.fillRect(x - 3, -8, 6, 13);
+        ctx.fillStyle = '#59889b'; ctx.fillRect(x - 2, -7, 4, 11);
+        ctx.fillStyle = accent; ctx.fillRect(x - 1, -3, 2, 5);
+      }
+    }
+    if (level >= 4) {
+      ctx.fillStyle = '#304d6b';
+      for (const side of [-1, 1]) {
+        poly([side * (width - 3), -8, side * (width + 2), -3, side * width, 7, side * (width - 6), 8, side * (width - 5), -3]);
+        ctx.fillStyle = side < 0 ? '#274158' : '#304d6b';
+      }
+    }
     ctx.fillStyle = '#182e3e'; ctx.beginPath(); ctx.arc(0, -1, 4.5 + level * 0.33, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(0, -1, 2.2 + level * 0.27, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
