@@ -2598,13 +2598,35 @@
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
     const damage = Math.max(1, F.openingHp * (0.55 + level * 0.35));
-    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, skipRow: frontRow, pierce: 0 });
+    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, skipRow: frontRow, pierce: 0 });
     t.cooldown = FTURRET.INTERVAL;
     t.recoil = FTURRET.RECOIL;
     A.play('hit');
     for (let i = 0; i < 7; i++) {
       fortPart(x, y, sx * 160 + rand(-55, 55), sy * 160 + rand(-55, 55), rand(0.12, 0.28), rand(1, 3), '#baeefb');
     }
+  }
+  function fortRetargetShell(shot, frontRow, blockSpeed, dt) {
+    const previous = shot.target;
+    if (previous.h <= 0 || previous.row <= frontRow) {
+      let next = null;
+      for (const block of F.blocks) {
+        if (block.h <= 0 || block.row <= Math.max(previous.row, frontRow) || block.y >= shot.y) continue;
+        if (!next || block.row < next.row ||
+            (block.row === next.row && Math.abs(block.x - shot.x) < Math.abs(next.x - shot.x))) next = block;
+      }
+      if (!next) return;
+      shot.target = next;
+      shot.retargeted = true;
+    }
+    if (!shot.retargeted || shot.target.y >= shot.y) return;
+
+    const dx = shot.target.x - shot.x;
+    const dy = shot.target.y - shot.y;
+    const lead = Math.hypot(dx, dy) * blockSpeed / FTURRET.SPEED;
+    const angle = approach(Math.atan2(shot.vx, -shot.vy), Math.atan2(dx, Math.max(8, -dy - lead)), dt * 12);
+    shot.vx = Math.sin(angle) * FTURRET.SPEED;
+    shot.vy = -Math.cos(angle) * FTURRET.SPEED;
   }
   function fortTurretImpact(block, shot, frontRow) {
     fortDamage(block, shot.dmg, false, false);
@@ -2703,6 +2725,8 @@
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
+      const frontRow = s.turret ? Math.max(s.skipRow, fortFrontRow()) : 0;
+      if (s.turret) fortRetargetShell(s, frontRow, v, dt);
       if (s.homing) {      // ana oyundaki gibi güdümlü füze: en yakın bloğa yönelir, duman bırakır
         let tg = null, bd = 1e9;
         for (let j = 0; j < F.blocks.length; j++) { const b = F.blocks[j]; if (b.h <= 0 || b.y > s.y) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; tg = b; } }
@@ -2718,8 +2742,7 @@
           if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
             if (s.turret) {
-              const frontRow = Math.max(s.skipRow, fortFrontRow());
-              if (b.row <= frontRow) continue;
+              if (b.row <= frontRow || b.row < s.target.row) continue;
               fortTurretImpact(b, s, frontRow);
             } else fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
