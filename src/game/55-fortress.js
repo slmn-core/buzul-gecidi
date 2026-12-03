@@ -12,6 +12,7 @@
     HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
+  const FORT_PLAY_SPEED = 0.75;
   const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
@@ -479,6 +480,7 @@
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
   function fortPlay(dt) {
+    dt *= FORT_PLAY_SPEED;
     const L = F.sv.levels;
     // hareket: klavye / kol hız verir, fare hedef verir, dokunmatik sürükleme doğrudan taşır
     let dir = (keys.left ? -1 : 0) + (keys.right ? 1 : 0) + (pad.ax || 0);
