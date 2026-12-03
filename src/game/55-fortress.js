@@ -15,7 +15,7 @@
   const FORT_PLAY_SPEED = 0.5625;
   const FORT_SHELL_DRAW_SCALE = 1.5;
   const FORT_DRONE_FLIGHT = { launch: 190, cruise: 230, turn: 182.5, turnRate: 2.6, acceleration: 120, straightTime: 0.22, lifetime: 12 };
-  const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
+  const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
   const FMOD_HUD = [...FMOD_KEYS, 'turret', ...Object.keys(FGOLD)];
@@ -347,6 +347,11 @@
     if (k === 'turret' && fTurretLevel(1) >= FTURRET.MAX) return;
     const previous = fWallStrength();
     F.mods[k] = fLv(k) + 1;
+    if (k === 'turret') {
+      const index = fTurretLevel(1) ? 1 : 0;
+      const turret = F.turrets[index];
+      if (fTurretLevel(index) > 1) turret.cooldown = Math.max(0, turret.cooldown - FTURRET.INTERVAL_STEP);
+    }
     const growth = fWallStrength() / previous;
     for (const block of F.blocks) {
       if (growth === 1 || block.h <= 0) continue;
@@ -370,7 +375,7 @@
   }
   function fortTurretTick(t, level, frontRow, dt) {
     if (!level) return;
-    t.cooldown = Math.max(0, t.cooldown - dt);
+    t.cooldown = Math.max(0, t.cooldown - dt / FORT_PLAY_SPEED);
     t.recoil = Math.max(0, t.recoil - dt);
     let target = null;
     for (const block of F.blocks) {
@@ -389,7 +394,7 @@
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
     const damage = Math.max(1, F.openingHp * (1 + level * 0.55));
     F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
-    t.cooldown = FTURRET.INTERVAL;
+    t.cooldown = FTURRET.INTERVAL - (level - 1) * FTURRET.INTERVAL_STEP;
     t.recoil = FTURRET.RECOIL;
     A.play('fortCannon', { x });
     for (let i = 0; i < 7; i++) {
