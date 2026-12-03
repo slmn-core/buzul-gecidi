@@ -9,7 +9,7 @@
   const FT = {
     LANES: [75, 145, 215, 285], LANE_WIDTH: 70, R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: 20, ROW_GAP: 108,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.15, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
@@ -24,11 +24,12 @@
   const fDrones = () => fDroneLevel() > 0 ? 2 : 0;
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
   const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), 0);
-  function fortDrop() {
+  function fortDrop(wave) {
     const roll = Math.random();
     if (roll < FT.GOLD_BOSS_P) return 'goldBoss';
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
-    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + FT.MOD_P) return FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)];
+    const normalChance = wave - F.startWave < FT.OPENING_DROP_WAVES ? FT.OPENING_MOD_P : FT.MOD_P;
+    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) return FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)];
     return null;
   }
   // Kalıcı geliştirmeler: ilk beş alımdan sonra fiyat daha yavaş artar.
@@ -166,7 +167,7 @@
     const rid = F.rowId + 1;
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: fortDrop(), boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: fortDrop(w), boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = y; F.gap = FT.ROW_GAP + 50;
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
@@ -174,7 +175,7 @@
       const n = NL;      // tam duvar: tüm şeritler dolu
       for (let q = 0; q < n; q++) {
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1)));
-        const mod = fortDrop();
+        const mod = fortDrop(w);
         F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = y; F.gap = FT.ROW_GAP; F.rowId = rid;
