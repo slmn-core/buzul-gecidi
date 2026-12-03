@@ -148,9 +148,32 @@
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
       rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
       G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
-    } else if (k === 7) {      // Kara Dul: mayın tarlası
-      const n = 8 + Math.round(c * 4), dm = 6 + Math.floor(G.power / 3);
-      for (let i = 0; i < n; i++) { const a = -0.7 + 1.4 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 8, wy: P.wy + 12, v: P.speed + 260 + rand(-30, 30), vx: Math.sin(a) * 160, dmg: dm, mine: true, life: 6, pellet: true, pierce: 0 }); }      // ileri saçılır, sonra hedefe süzülür
+    } else if (k === 7) {      // Kara Dul: hedefe gitmeyen yakınlık mayınları
+      const charge = clamp((c - BLAST_MIN) / (1 - BLAST_MIN), 0, 1);
+      const count = 3 + Math.round(charge * 6);
+      const rows = count > 5 ? 2 : 1;
+      const dmg = 6 + Math.floor(G.power / 3);
+      for (let row = 0; row < rows; row++) {
+        const rowCount = row === 0 ? Math.ceil(count / rows) : Math.floor(count / rows);
+        const wy = P.wy + 108 + row * 62;
+        const bank = terrain(wy, T2);
+        const left = bank.L + 10, right = bank.R - 10;
+        const hasIsland = bank.IR > bank.IL;
+        const spans = hasIsland ? [[left, bank.IL - 8], [bank.IR + 8, right]] : [[left, right]];
+        const water = spans.filter(([lo, hi]) => hi > lo);
+        const total = water.reduce((sum, [lo, hi]) => sum + hi - lo, 0);
+        if (!total) continue;
+        for (let i = 0; i < rowCount; i++) {
+          let offset = total * (i + (row === 0 ? 0.5 : 0.65)) / rowCount;
+          let x = left;
+          for (const [lo, hi] of water) {
+            if (offset <= hi - lo) { x = lo + offset; break; }
+            offset -= hi - lo;
+          }
+          shots.push({ x: P.x, wy: P.wy + 12, launchX: P.x, launchWY: P.wy + 12,
+            targetX: x, targetWY: wy, flight: 0, dmg, mine: true, life: 6 });
+        }
+      }
       G.fxFlash = 0.16; G.fxCol = BLAST_COLORS[k];
     } else if (k === 8) {      // Prizma: kesintisiz ışın
       G.beamT = Math.max(G.beamT || 0, 1.2 + 0.6 * c); G.beamAcc = 0;
@@ -160,7 +183,7 @@
   function fireBlast() {
     const c = P.charge;
     blastFx(c); if (window.META) metaNote(META.on('blast', { ship: G.sled })); vib(25);
-    if (G.power >= 5) G.blastEcho = { t: 0.16, c: c, n: G.power >= POWER_MAX ? 3 : G.power >= 10 ? 2 : 1 };      // yaylım 5'te çift, 10'da üçlü, 16'da dörtlü gider
+    if (G.sled !== 7 && G.power >= 5) G.blastEcho = { t: 0.16, c: c, n: G.power >= POWER_MAX ? 3 : G.power >= 10 ? 2 : 1 };      // yaylım 5'te çift, 10'da üçlü, 16'da dörtlü gider
     for (let i = 0; i < 16; i++) part(P.x + rand(-6, 6), P.wy + 14, rand(-110, 110), rand(40, 190), rand(0.2, 0.45), rand(1.5, 3), i % 2 ? '#fff6da' : '#ffcf8a', true);
     G.blastCd = blastCdMax(); G.shake = Math.max(G.shake, 3 + 3 * c);
     P.charge = 0; P.fireCd = 0.25;

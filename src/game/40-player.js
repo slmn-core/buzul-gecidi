@@ -169,6 +169,7 @@
         if (autoRelease && P.charge >= 1) fireBlast();
       } else shootNormal();
     } else {
+      if (G.sled === 7 && P.holdT > 0 && G.blastCd <= 0) P.charge = Math.max(P.charge, BLAST_MIN);
       if (P.charge >= BLAST_MIN) fireBlast();
       P.charge = 0; P.holdT = 0;
     }
