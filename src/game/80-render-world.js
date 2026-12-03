@@ -509,6 +509,7 @@
     ctx.lineCap = 'round';
     for (let i = 0; i < shots.length; i++) {
       const s = shots[i], y = sy(s.wy);
+      if (s.mine) continue;
       if (s.flame) { const k = s.life / 0.5; glow(s.x, y, 12 + (1 - k) * 34, k > 0.6 ? '224,255,196' : k > 0.3 ? BLAST_COLORS[4] : '39,160,113', 0.72 * k); continue; }
       const ux = s.vx || 0, uy = -(s.v - P.speed), ul = Math.hypot(ux, uy) || 1, tx = -ux / ul * 18, ty = -uy / ul * 18;
       glow(s.x, y, s.lance ? 24 : s.star ? 18 : s.gold ? 18 : s.pellet ? 8 : 9, s.lance ? '150,230,255' : s.star ? '255,160,240' : s.gold ? '255,210,90' : s.dmg > 1 ? '255,170,110' : '255,220,140', 0.7);
@@ -525,7 +526,7 @@
       const s = shots[i];
       if (s.flame) continue;
       if (s.mine) {      // yakınlık mayını
-        const y = sy(s.wy), bl = 0.5 + 0.5 * Math.sin(G.t * 8 + s.x);
+        const y = sy(s.wy), bl = s.flight < 1 ? 0.12 : 0.67 + 0.33 * Math.sin(G.t * 8 + s.x);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(s.x, y, 10 + 6 * bl, '255,70,70', 0.6 * bl); ctx.restore();
         ctx.fillStyle = '#2a1a1e'; ctx.beginPath(); ctx.arc(s.x, y, 5, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = bl > 0.5 ? '#ff6a6a' : '#7a2a2a'; ctx.beginPath(); ctx.arc(s.x, y, 1.8, 0, 6.3); ctx.fill();
@@ -728,7 +729,7 @@
     }
     for (let i = 0; i < rings.length; i++) {
       const r = rings[i], k = 1 - clamp(r.life / r.duration, 0, 1), rr = r.R * (0.08 + 0.92 * (1 - (1 - k) ** 2)), ry = sy(r.wy);
-      const color = r.arc ? BLAST_COLORS[6] : BLAST_COLORS[3];
+      const color = r.color || (r.arc ? BLAST_COLORS[6] : BLAST_COLORS[3]);
       const width = rr * 0.19 + 5, edge = rr + width;
       const band = ctx.createRadialGradient(r.x, ry, Math.max(0, rr - width), r.x, ry, edge);
       band.addColorStop(0, 'rgba(' + color + ',0)');

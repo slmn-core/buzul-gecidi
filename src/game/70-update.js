@@ -148,7 +148,7 @@
 
       for (let j = shots.length - 1; j >= 0; j--) {
         const s = shots[j];
-        if (!(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
+        if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
           e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
@@ -165,12 +165,41 @@
     }
   }
 
+  function updateMine(mine, dt) {
+    if ((mine.life -= dt) <= 0 || sy(mine.wy) > H + 20) return true;
+    if (mine.flight < 1) {
+      mine.flight = Math.min(1, mine.flight + dt / 0.22);
+      const p = 1 - (1 - mine.flight) ** 3;
+      mine.x = mine.launchX + (mine.targetX - mine.launchX) * p;
+      mine.wy = mine.launchWY + (mine.targetWY - mine.launchWY) * p;
+      return false;
+    }
+    const inRange = (e, radius) => !e.dead && !e.flee && e.type !== 'beam' &&
+      e.type !== 'whirl' && !(e.sub > 0.5) &&
+      Math.hypot(Math.max(0, Math.abs(e.x - mine.x) - e.hw), Math.max(0, Math.abs(e.wy - mine.wy) - e.hh)) < radius;
+    if (!ents.some(e => inRange(e, 19))) return false;
+    boom(mine.x, mine.wy, 14, ['#fff0dc', '#ff8b9b', '#a23050'], 135);
+    rings.push({ x: mine.x, wy: mine.wy, R: 38, life: 0.25, duration: 0.25, color: BLAST_COLORS[7] });
+    for (const e of ents) {
+      if (!inRange(e, 38)) continue;
+      e.hp -= mine.dmg * (e.armorOpen > 0 ? 1.65 : 1);
+      if (e.hp <= 0) kill(e, true);
+      else { e.flash = 0.18; G.st.hits++; }
+    }
+    A.play('hit', { x: mine.x });
+    return true;
+  }
+
   function updateShots(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].life -= dt) <= 0) bolts.splice(i, 1);
     for (let i = discharges.length - 1; i >= 0; i--) if ((discharges[i].age += dt) >= 0.62) discharges.splice(i, 1);
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].life -= dt) <= 0) rings.splice(i, 1);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
+      if (s.mine) {
+        if (updateMine(s, dt)) shots.splice(i, 1);
+        continue;
+      }
       if (s.homing && s.loiter > 0) {      // bekleyen misil: hedef yoksa gemi çevresinde tur atar
         s.loiter -= dt; s.orbA += 1.9 * dt;
         if (!s.tgt || s.tgt.dead) {
@@ -199,12 +228,6 @@
         } else s.v = approach(s.v, P.speed + 340, 900 * dt);
         if (Math.random() < 0.8) part(s.x + rand(-1, 1), s.wy - 4, rand(-10, 10), P.speed * 0.6 + rand(-20, 10), rand(0.25, 0.5), s.gold ? rand(1.8, 3.2) : rand(1.2, 2.4), s.gold ? (Math.random() < 0.5 ? '#ffd95a' : '#fff1b0') : Math.random() < 0.5 ? '#b8ffd8' : '#d9e6f2', true);      // duman izi
         if (sy(s.wy) > H + 20) { shots.splice(i, 1); continue; }
-      }
-      if (s.mine) {      // kara dul mayını: yavaşlar, en yakın düşmana doğru süzülür
-        let tg = null, bd = 190;
-        for (let k = 0; k < ents.length; k++) { const e = ents[k]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue; const d = Math.hypot(e.x - s.x, e.wy - s.wy); if (d < bd) { bd = d; tg = e; } }
-        if (tg) { const dx = tg.x - s.x, dy = tg.wy - s.wy, d = bd || 1; s.vx = approach(s.vx, dx / d * 150, 420 * dt); s.v = approach(s.v, P.speed + dy / d * 150, 420 * dt); }
-        else { s.vx = approach(s.vx, 0, 200 * dt); s.v = approach(s.v, P.speed + 60, 300 * dt); }
       }
       s.wy += s.v * dt;
       if (s.vx) s.x += s.vx * dt;

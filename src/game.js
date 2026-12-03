@@ -1513,6 +1513,7 @@
         if (autoRelease && P.charge >= 1) fireBlast();
       } else shootNormal();
     } else {
+      if (G.sled === 7 && P.holdT > 0 && G.blastCd <= 0) P.charge = Math.max(P.charge, BLAST_MIN);
       if (P.charge >= BLAST_MIN) fireBlast();
       P.charge = 0; P.holdT = 0;
     }
@@ -1780,9 +1781,32 @@
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
       rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
       G.fxFlash = 0.22; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 5);
-    } else if (k === 7) {      // Kara Dul: mayın tarlası
-      const n = 8 + Math.round(c * 4), dm = 6 + Math.floor(G.power / 3);
-      for (let i = 0; i < n; i++) { const a = -0.7 + 1.4 * i / Math.max(1, n - 1); shots.push({ x: P.x + Math.sin(a) * 8, wy: P.wy + 12, v: P.speed + 260 + rand(-30, 30), vx: Math.sin(a) * 160, dmg: dm, mine: true, life: 6, pellet: true, pierce: 0 }); }      // ileri saçılır, sonra hedefe süzülür
+    } else if (k === 7) {      // Kara Dul: hedefe gitmeyen yakınlık mayınları
+      const charge = clamp((c - BLAST_MIN) / (1 - BLAST_MIN), 0, 1);
+      const count = 3 + Math.round(charge * 6);
+      const rows = count > 5 ? 2 : 1;
+      const dmg = 6 + Math.floor(G.power / 3);
+      for (let row = 0; row < rows; row++) {
+        const rowCount = row === 0 ? Math.ceil(count / rows) : Math.floor(count / rows);
+        const wy = P.wy + 108 + row * 62;
+        const bank = terrain(wy, T2);
+        const left = bank.L + 10, right = bank.R - 10;
+        const hasIsland = bank.IR > bank.IL;
+        const spans = hasIsland ? [[left, bank.IL - 8], [bank.IR + 8, right]] : [[left, right]];
+        const water = spans.filter(([lo, hi]) => hi > lo);
+        const total = water.reduce((sum, [lo, hi]) => sum + hi - lo, 0);
+        if (!total) continue;
+        for (let i = 0; i < rowCount; i++) {
+          let offset = total * (i + (row === 0 ? 0.5 : 0.65)) / rowCount;
+          let x = left;
+          for (const [lo, hi] of water) {
+            if (offset <= hi - lo) { x = lo + offset; break; }
+            offset -= hi - lo;
+          }
+          shots.push({ x: P.x, wy: P.wy + 12, launchX: P.x, launchWY: P.wy + 12,
+            targetX: x, targetWY: wy, flight: 0, dmg, mine: true, life: 6 });
+        }
+      }
       G.fxFlash = 0.16; G.fxCol = BLAST_COLORS[k];
     } else if (k === 8) {      // Prizma: kesintisiz ışın
       G.beamT = Math.max(G.beamT || 0, 1.2 + 0.6 * c); G.beamAcc = 0;
@@ -1792,7 +1816,7 @@
   function fireBlast() {
     const c = P.charge;
     blastFx(c); if (window.META) metaNote(META.on('blast', { ship: G.sled })); vib(25);
-    if (G.power >= 5) G.blastEcho = { t: 0.16, c: c, n: G.power >= POWER_MAX ? 3 : G.power >= 10 ? 2 : 1 };      // yaylım 5'te çift, 10'da üçlü, 16'da dörtlü gider
+    if (G.sled !== 7 && G.power >= 5) G.blastEcho = { t: 0.16, c: c, n: G.power >= POWER_MAX ? 3 : G.power >= 10 ? 2 : 1 };      // yaylım 5'te çift, 10'da üçlü, 16'da dörtlü gider
     for (let i = 0; i < 16; i++) part(P.x + rand(-6, 6), P.wy + 14, rand(-110, 110), rand(40, 190), rand(0.2, 0.45), rand(1.5, 3), i % 2 ? '#fff6da' : '#ffcf8a', true);
     G.blastCd = blastCdMax(); G.shake = Math.max(G.shake, 3 + 3 * c);
     P.charge = 0; P.fireCd = 0.25;
@@ -3501,7 +3525,7 @@
 
       for (let j = shots.length - 1; j >= 0; j--) {
         const s = shots[j];
-        if (!(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
+        if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
           e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
@@ -3518,12 +3542,41 @@
     }
   }
 
+  function updateMine(mine, dt) {
+    if ((mine.life -= dt) <= 0 || sy(mine.wy) > H + 20) return true;
+    if (mine.flight < 1) {
+      mine.flight = Math.min(1, mine.flight + dt / 0.22);
+      const p = 1 - (1 - mine.flight) ** 3;
+      mine.x = mine.launchX + (mine.targetX - mine.launchX) * p;
+      mine.wy = mine.launchWY + (mine.targetWY - mine.launchWY) * p;
+      return false;
+    }
+    const inRange = (e, radius) => !e.dead && !e.flee && e.type !== 'beam' &&
+      e.type !== 'whirl' && !(e.sub > 0.5) &&
+      Math.hypot(Math.max(0, Math.abs(e.x - mine.x) - e.hw), Math.max(0, Math.abs(e.wy - mine.wy) - e.hh)) < radius;
+    if (!ents.some(e => inRange(e, 19))) return false;
+    boom(mine.x, mine.wy, 14, ['#fff0dc', '#ff8b9b', '#a23050'], 135);
+    rings.push({ x: mine.x, wy: mine.wy, R: 38, life: 0.25, duration: 0.25, color: BLAST_COLORS[7] });
+    for (const e of ents) {
+      if (!inRange(e, 38)) continue;
+      e.hp -= mine.dmg * (e.armorOpen > 0 ? 1.65 : 1);
+      if (e.hp <= 0) kill(e, true);
+      else { e.flash = 0.18; G.st.hits++; }
+    }
+    A.play('hit', { x: mine.x });
+    return true;
+  }
+
   function updateShots(dt) {
     for (let i = bolts.length - 1; i >= 0; i--) if ((bolts[i].life -= dt) <= 0) bolts.splice(i, 1);
     for (let i = discharges.length - 1; i >= 0; i--) if ((discharges[i].age += dt) >= 0.62) discharges.splice(i, 1);
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].life -= dt) <= 0) rings.splice(i, 1);
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i];
+      if (s.mine) {
+        if (updateMine(s, dt)) shots.splice(i, 1);
+        continue;
+      }
       if (s.homing && s.loiter > 0) {      // bekleyen misil: hedef yoksa gemi çevresinde tur atar
         s.loiter -= dt; s.orbA += 1.9 * dt;
         if (!s.tgt || s.tgt.dead) {
@@ -3552,12 +3605,6 @@
         } else s.v = approach(s.v, P.speed + 340, 900 * dt);
         if (Math.random() < 0.8) part(s.x + rand(-1, 1), s.wy - 4, rand(-10, 10), P.speed * 0.6 + rand(-20, 10), rand(0.25, 0.5), s.gold ? rand(1.8, 3.2) : rand(1.2, 2.4), s.gold ? (Math.random() < 0.5 ? '#ffd95a' : '#fff1b0') : Math.random() < 0.5 ? '#b8ffd8' : '#d9e6f2', true);      // duman izi
         if (sy(s.wy) > H + 20) { shots.splice(i, 1); continue; }
-      }
-      if (s.mine) {      // kara dul mayını: yavaşlar, en yakın düşmana doğru süzülür
-        let tg = null, bd = 190;
-        for (let k = 0; k < ents.length; k++) { const e = ents[k]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue; const d = Math.hypot(e.x - s.x, e.wy - s.wy); if (d < bd) { bd = d; tg = e; } }
-        if (tg) { const dx = tg.x - s.x, dy = tg.wy - s.wy, d = bd || 1; s.vx = approach(s.vx, dx / d * 150, 420 * dt); s.v = approach(s.v, P.speed + dy / d * 150, 420 * dt); }
-        else { s.vx = approach(s.vx, 0, 200 * dt); s.v = approach(s.v, P.speed + 60, 300 * dt); }
       }
       s.wy += s.v * dt;
       if (s.vx) s.x += s.vx * dt;
@@ -4236,6 +4283,7 @@
     ctx.lineCap = 'round';
     for (let i = 0; i < shots.length; i++) {
       const s = shots[i], y = sy(s.wy);
+      if (s.mine) continue;
       if (s.flame) { const k = s.life / 0.5; glow(s.x, y, 12 + (1 - k) * 34, k > 0.6 ? '224,255,196' : k > 0.3 ? BLAST_COLORS[4] : '39,160,113', 0.72 * k); continue; }
       const ux = s.vx || 0, uy = -(s.v - P.speed), ul = Math.hypot(ux, uy) || 1, tx = -ux / ul * 18, ty = -uy / ul * 18;
       glow(s.x, y, s.lance ? 24 : s.star ? 18 : s.gold ? 18 : s.pellet ? 8 : 9, s.lance ? '150,230,255' : s.star ? '255,160,240' : s.gold ? '255,210,90' : s.dmg > 1 ? '255,170,110' : '255,220,140', 0.7);
@@ -4252,7 +4300,7 @@
       const s = shots[i];
       if (s.flame) continue;
       if (s.mine) {      // yakınlık mayını
-        const y = sy(s.wy), bl = 0.5 + 0.5 * Math.sin(G.t * 8 + s.x);
+        const y = sy(s.wy), bl = s.flight < 1 ? 0.12 : 0.67 + 0.33 * Math.sin(G.t * 8 + s.x);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(s.x, y, 10 + 6 * bl, '255,70,70', 0.6 * bl); ctx.restore();
         ctx.fillStyle = '#2a1a1e'; ctx.beginPath(); ctx.arc(s.x, y, 5, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = bl > 0.5 ? '#ff6a6a' : '#7a2a2a'; ctx.beginPath(); ctx.arc(s.x, y, 1.8, 0, 6.3); ctx.fill();
@@ -4455,7 +4503,7 @@
     }
     for (let i = 0; i < rings.length; i++) {
       const r = rings[i], k = 1 - clamp(r.life / r.duration, 0, 1), rr = r.R * (0.08 + 0.92 * (1 - (1 - k) ** 2)), ry = sy(r.wy);
-      const color = r.arc ? BLAST_COLORS[6] : BLAST_COLORS[3];
+      const color = r.color || (r.arc ? BLAST_COLORS[6] : BLAST_COLORS[3]);
       const width = rr * 0.19 + 5, edge = rr + width;
       const band = ctx.createRadialGradient(r.x, ry, Math.max(0, rr - width), r.x, ry, edge);
       band.addColorStop(0, 'rgba(' + color + ',0)');
