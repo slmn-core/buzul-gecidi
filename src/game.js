@@ -2218,7 +2218,7 @@
     HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
-  const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 8 };
+  const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
   const FMOD_HUD = [...FMOD_KEYS, 'turret', ...Object.keys(FGOLD)];
@@ -2227,6 +2227,7 @@
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
+  const fTurretLevel = (index) => clamp(fLv('turret') - index * FTURRET.MAX, 0, FTURRET.MAX);
   const fDroneLevel = () => F.sv.levels.drone + fLv('drone2');
   const fDrones = () => fDroneLevel() > 0 ? 2 : 0;
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
@@ -2237,7 +2238,7 @@
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
     const normalChance = wave - F.startWave < FT.OPENING_DROP_WAVES ? FT.OPENING_MOD_P : FT.MOD_P;
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) {
-      const slots = FMOD_KEYS.length + (fLv('turret') < FTURRET.MAX ? 1 : 0);
+      const slots = FMOD_KEYS.length + (fTurretLevel(1) < FTURRET.MAX ? 1 : 0);
       return FMOD_KEYS[Math.floor(Math.random() * slots)] || 'turret';
     }
     return null;
@@ -2285,7 +2286,7 @@
   const F = {
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
-    turret: { angle: 0, cooldown: 0, recoil: 0 },
+    turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
     runCry: 0, reached: 0, startWave: 1, openingHp: FT.HP0, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
@@ -2319,7 +2320,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
-    F.turret.angle = 0; F.turret.cooldown = FTURRET.INTERVAL; F.turret.recoil = 0;
+    for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
@@ -2553,7 +2554,7 @@
     if (F.hp <= 0) fortEnd();
   }
   function fortActivate(k) {
-    if (k === 'turret' && fLv(k) >= FTURRET.MAX) return;
+    if (k === 'turret' && fTurretLevel(1) >= FTURRET.MAX) return;
     const previous = fWallStrength();
     F.mods[k] = fLv(k) + 1;
     const growth = fWallStrength() / previous;
@@ -2564,32 +2565,40 @@
       block.hp = Math.ceil(block.h);
     }
     A.play('powerUp');
-    const o = { x: clamp(F.x, 80, W - 80), y: FT.SHIP_Y - 50, t: 0, s: fmodName(k) + ' ×' + F.mods[k], mod: k };
+    const label = k === 'turret'
+      ? (fTurretLevel(1) ? 'SAĞ TARET · SV ' + fTurretLevel(1) : 'SOL TARET · SV ' + fTurretLevel(0))
+      : fmodName(k) + ' ×' + F.mods[k];
+    const o = { x: clamp(F.x, 80, W - 80), y: FT.SHIP_Y - 50, t: 0, s: label, mod: k };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
   }
 
   // ---- güncelleme
-  function fortTurretTick(dt) {
-    const level = fLv('turret');
+  function fortFrontRow() {
+    let row = Infinity;
+    for (const block of F.blocks) if (block.h > 0 && block.row < row) row = block.row;
+    return row;
+  }
+  function fortTurretTick(t, level, frontRow, dt) {
     if (!level) return;
-    const t = F.turret;
     t.cooldown = Math.max(0, t.cooldown - dt);
     t.recoil = Math.max(0, t.recoil - dt);
     let target = null;
     for (const block of F.blocks) {
-      if (block.h > 0 && block.y < FTURRET.Y - 24 && (!target || block.y > target.y)) target = block;
+      if (block.h <= 0 || block.row <= frontRow || block.y >= FTURRET.Y - 24) continue;
+      if (!target || block.row < target.row ||
+          (block.row === target.row && Math.abs(block.x - t.x) < Math.abs(target.x - t.x))) target = block;
     }
     if (!target) return;
-    const dx = target.x - W / 2;
+    const dx = target.x - t.x;
     const dy = target.y - FTURRET.Y;
     const lead = Math.hypot(dx, dy) * fSpeedAt(F.curWave) / FTURRET.SPEED;
     const angle = Math.atan2(dx, Math.max(20, -dy - lead));
     t.angle = approach(t.angle, angle, dt * 5);
     if (t.cooldown > 0 || Math.abs(t.angle - angle) > 0.06 || F.shots.length >= FT.MAX_SHOTS) return;
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
-    const x = W / 2 + sx * length, y = FTURRET.Y + sy * length;
+    const x = t.x + sx * length, y = FTURRET.Y + sy * length;
     const damage = Math.max(1, F.openingHp * (0.55 + level * 0.35));
-    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, pierce: 0 });
+    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, skipRow: frontRow, pierce: 0 });
     t.cooldown = FTURRET.INTERVAL;
     t.recoil = FTURRET.RECOIL;
     A.play('hit');
@@ -2597,14 +2606,14 @@
       fortPart(x, y, sx * 160 + rand(-55, 55), sy * 160 + rand(-55, 55), rand(0.12, 0.28), rand(1, 3), '#baeefb');
     }
   }
-  function fortTurretImpact(block, shot) {
+  function fortTurretImpact(block, shot, frontRow) {
     fortDamage(block, shot.dmg, false, false);
     fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
     if (shot.turret < 3) return;
     const radius = 86 + (shot.turret - 3) * 12;
     const splash = shot.dmg * (0.35 + (shot.turret - 3) * 0.1);
     for (const other of F.blocks) {
-      if (other !== block && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
+      if (other !== block && other.row > frontRow && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
         fortDamage(other, splash, false, true);
       }
     }
@@ -2687,7 +2696,10 @@
     }
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
-    fortTurretTick(dt);
+    if (fLv('turret')) {
+      const frontRow = fortFrontRow();
+      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), frontRow, dt);
+    }
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
@@ -2705,8 +2717,11 @@
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            if (s.turret) fortTurretImpact(b, s);
-            else fortHit(b, s.dmg, s.x);
+            if (s.turret) {
+              const frontRow = Math.max(s.skipRow, fortFrontRow());
+              if (b.row <= frontRow) continue;
+              fortTurretImpact(b, s, frontRow);
+            } else fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
             break;
@@ -2962,7 +2977,9 @@
       for (let y = -40; y < H + 40; y += 40) { const yy = y + ((F.bg * 20) % 40); ctx.beginPath(); ctx.moveTo(edge, yy); ctx.lineTo(edge + (s ? -7 : 7), yy + 14); ctx.lineTo(edge, yy + 28); ctx.closePath(); ctx.fill(); }
     }
     fortDrawBase();
-    if (G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver') fortDrawTurret();
+    if (G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver') {
+      for (let i = 0; i < F.turrets.length; i++) fortDrawTurret(F.turrets[i], fTurretLevel(i));
+    }
   }
 
   function fortDrawBase() {
@@ -2995,41 +3012,51 @@
     }
   }
 
-  function fortDrawTurret() {
-    const level = fLv('turret');
+  function fortDrawTurret(t, level) {
     if (!level) return;
-    const t = F.turret;
-    const width = 10 + level * 2;
-    const length = 21 + level * 2;
+    const width = 12 + level * 1.65, length = 21 + level * 2;
+    const barrel = 3.6 + level * 0.52;
+    const accent = level === FTURRET.MAX ? '#ffd69b' : '#9cebf6';
     ctx.save();
-    ctx.translate(W / 2, FTURRET.Y);
-    ctx.fillStyle = '#10293e';
-    poly([-width, 10, -width + 4, 3, width - 4, 3, width, 10, width, 14, -width, 14]);
-    ctx.fillStyle = '#6799ad';
-    ctx.fillRect(-width + 3, 7, 2 * width - 6, 2);
+    ctx.translate(t.x, FTURRET.Y);
+    ctx.fillStyle = 'rgba(4,12,23,0.55)';
+    ctx.beginPath(); ctx.ellipse(2, 11, width + 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+    const mount = ctx.createLinearGradient(0, -8, 0, 16);
+    mount.addColorStop(0, '#779bad'); mount.addColorStop(0.46, '#38596d'); mount.addColorStop(1, '#112638');
+    ctx.fillStyle = mount;
+    poly([-width - 4, 10, -width, 2, -width + 5, -5, width - 5, -5, width, 2, width + 4, 10, width + 1, 15, -width - 1, 15]);
+    ctx.fillStyle = '#101f2d'; ctx.fillRect(-width + 4, 9, width * 2 - 8, 4);
     for (let i = 0; i < level; i++) {
-      ctx.fillStyle = level === FTURRET.MAX ? '#ffda91' : '#9ae5f1';
-      ctx.fillRect(5 * (i - (level - 1) / 2) - 1, 10, 2, 2);
+      ctx.fillStyle = accent;
+      ctx.fillRect(4 * (i - (level - 1) / 2) - 1, 10, 2, 2);
+    }
+    ctx.fillStyle = '#a3b8c0';
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(side * (width - 1), 8, 1.35, 0, Math.PI * 2); ctx.fill();
     }
     ctx.rotate(t.angle);
     const recoil = 7 * (t.recoil / FTURRET.RECOIL) ** 2;
-    const barrel = 3 + level * 0.55;
     ctx.translate(0, recoil);
-    ctx.fillStyle = '#19384d';
-    ctx.fillRect(-barrel - 1.5, -length, 2 * barrel + 3, length);
-    ctx.fillStyle = '#9cc5d5';
-    ctx.fillRect(-barrel, -length, 2 * barrel, length);
-    ctx.fillStyle = '#426f85';
-    ctx.fillRect(0, -length, barrel, length);
-    ctx.fillStyle = level === FTURRET.MAX ? '#ffda91' : '#d5f6ff';
-    ctx.fillRect(-barrel - 1.5, -length, 2 * barrel + 3, 3);
-    if (level >= 3) ctx.fillRect(-barrel - 1, -length + 8, 2 * barrel + 2, 2);
-    if (t.recoil > 0.15) glow(0, -length - 3, 15, '184,237,255', 0.85);
+    const steel = ctx.createLinearGradient(-barrel - 2, 0, barrel + 2, 0);
+    steel.addColorStop(0, '#193344'); steel.addColorStop(0.25, '#9eb8c5');
+    steel.addColorStop(0.46, '#c3d8e1'); steel.addColorStop(0.59, '#55798e'); steel.addColorStop(1, '#1e3c50');
+    ctx.fillStyle = steel;
+    poly([-barrel - 2, 1, -barrel, -length + 4, barrel, -length + 4, barrel + 2, 1]);
+    ctx.fillRect(-barrel - 1.6, -length, 2 * barrel + 3.2, 6);
+    ctx.fillStyle = '#142b3e'; ctx.fillRect(-barrel + 0.4, -length + 1, 2 * barrel - 0.8, 2);
+    ctx.fillStyle = accent; ctx.fillRect(-barrel - 1.1, -length + 5, 2 * barrel + 2.2, 1.4);
+    if (level >= 3) {
+      ctx.fillStyle = '#234356'; ctx.fillRect(-barrel - 1.1, -length + 9, 2 * barrel + 2.2, 4);
+      ctx.fillStyle = accent; ctx.fillRect(-barrel + 0.4, -length + 10, 2 * barrel - 0.8, 1);
+    }
+    if (t.recoil > 0.15) glow(0, -length - 2, 18, '184,237,255', 0.85);
     ctx.translate(0, -recoil);
-    ctx.fillStyle = '#284d65';
-    poly([-width * 0.65, 1, -width * 0.48, -8, width * 0.48, -8, width * 0.65, 1, width * 0.48, 6, -width * 0.48, 6]);
-    ctx.fillStyle = '#a9e9f3';
-    ctx.beginPath(); ctx.arc(0, -1, 2 + level * 0.45, 0, Math.PI * 2); ctx.fill();
+    const housing = ctx.createLinearGradient(-5, -11, 5, 10);
+    housing.addColorStop(0, '#95b7c7'); housing.addColorStop(0.42, '#517c94'); housing.addColorStop(1, '#203a50');
+    ctx.fillStyle = housing;
+    poly([-width * 0.73, 1, -width * 0.51, -10, width * 0.51, -10, width * 0.73, 1, width * 0.45, 7, -width * 0.45, 7]);
+    ctx.fillStyle = '#182e3e'; ctx.beginPath(); ctx.arc(0, -1, 4.5 + level * 0.33, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(0, -1, 2.2 + level * 0.27, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -3063,7 +3090,7 @@
       const lv = fLv(k); if (!lv) continue;
       const cx = mx + 13, cy = 82;
       fortDrawModule(k, cx, cy, 0.75);
-      text('×' + ffmt(lv), cx, cy + 25, 10, '#ffffff', 'center', 700);
+      text(k === 'turret' ? fTurretLevel(0) + ' / ' + fTurretLevel(1) : '×' + ffmt(lv), cx, cy + 25, 10, '#ffffff', 'center', 700);
       mx += 34;
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
