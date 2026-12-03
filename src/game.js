@@ -2284,7 +2284,7 @@
     return d;
   }
   const F = {
-    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
+    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
@@ -2322,7 +2322,7 @@
     F.mods = {};
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
-    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
+    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.openingHp = fOpeningHp(L, F.startWave);
     F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = 0.5; F.runCry = 0; F.reached = 0; F.kills = 0;
@@ -2497,7 +2497,7 @@
       const tri = Math.random() < 0.5 ? [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] : [[quad[0], quad[1], quad[3]], [quad[1], quad[2], quad[3]]];
       for (let t = 0; t < 2; t++) {
         const P = tri[t], mx = (P[0][0] + P[1][0] + P[2][0]) / 3, my = (P[0][1] + P[1][1] + P[2][1]) / 3, d = Math.hypot(mx, my) || 1, sp = rand(70, b.boss ? 230 : 160);
-        F.parts.push({ k: 'shard', x: b.x + mx, y: b.y + my, vx: mx / d * sp + rand(-20, 20), vy: my / d * sp * 0.6 - rand(40, 120), tl: rand(0.6, 1), max: 1, life: 1, rot: 0, vr: rand(-7, 7), pts: P.map((q) => [q[0] - mx, q[1] - my]), c: my < 0 ? ICE_TOP : ICE_MID, edge: true });
+        F.parts.push({ k: 'shard', x: b.x + mx, y: b.y + my, vx: mx / d * sp + rand(-20, 20), vy: my / d * sp * 0.6 - rand(40, 120), tl: rand(0.6, 1), max: 1, life: 1, rot: 0, vr: rand(-9, 9), tumble: rand(4, 11), pts: P.map((q) => [q[0] - mx, q[1] - my]), c: my < 0 ? ICE_TOP : ICE_MID, edge: true });
       }
     }
     for (let i = 0; i < (b.boss ? 18 : 8); i++) F.parts.push({ k: 'chip', x: b.x + rand(-w / 2, w / 2), y: b.y + rand(-h / 2, h / 2), vx: rand(-150, 150), vy: rand(-160, 40), tl: rand(0.35, 0.7), max: 0.7, life: 1, r: rand(1.2, 2.6), rot: 0, vr: rand(-14, 14), c: '#ffffff' });
@@ -2535,11 +2535,21 @@
       tl: 0.16, max: 0.16, life: 1, w, h, impact: x - b.x, rays: b.cr.rays });
     if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
+  function fortSnowfall(block) {
+    const count = G.set.lowq ? 3 : block.boss ? 10 : 5;
+    for (let i = 0; i < count; i++) {
+      const x = clamp(block.x + rand(-fBW(block) * 0.4, fBW(block) * 0.4), 30, W - 30);
+      F.snow.push({ x, y: block.y, vy: rand(78, 155), phase: rand(0, Math.PI * 2),
+        r: rand(0.9, 1.8), roof: FT.LINE_Y + rand(0, 7), melt: rand(2, 3), landed: 0 });
+    }
+    if (F.snow.length > 110) F.snow.splice(0, F.snow.length - 110);
+  }
   function fortBreak(b, instantX) {
     const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
     if (instantX == null) fortShatter(b);
     else fortPowderShatter(b, instantX);
+    fortSnowfall(b);
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
@@ -2786,6 +2796,19 @@
     if (G.mode === 'fort') fortPlay(dt);
     else if (G.mode === 'fortOver') F.overT += dt;
     else if (G.mode === 'fortMenu' || G.mode === 'fortShop') { F.x += (W / 2 + Math.sin(G.t * 0.8) * 60 - F.x) * Math.min(1, dt * 2); }
+    for (let i = F.snow.length - 1; i >= 0; i--) {
+      const flake = F.snow[i];
+      if (flake.landed) {
+        flake.landed += dt;
+        if (flake.landed >= flake.melt) { F.snow[i] = F.snow[F.snow.length - 1]; F.snow.pop(); }
+      } else {
+        flake.phase += dt * 4;
+        flake.x = clamp(flake.x + Math.sin(flake.phase) * dt * 19, 30, W - 30);
+        flake.vy += dt * 310;
+        flake.y = Math.min(flake.roof, flake.y + flake.vy * dt);
+        if (flake.y >= flake.roof) flake.landed = dt;
+      }
+    }
     for (let i = F.parts.length - 1; i >= 0; i--) {
       const p = F.parts[i]; p.tl -= dt;
       if (p.tl <= 0) { F.parts[i] = F.parts[F.parts.length - 1]; F.parts.pop(); continue; }
@@ -2958,12 +2981,22 @@
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
     } else if (p.k === 'shard') {
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, a * 1.6);
+      const tilt = p.tumble ? Math.cos((p.max - p.tl) * p.tumble) : 1;
+      const shine = Math.abs(tilt);
+      ctx.scale(Math.max(0.24, shine), 1);
       ctx.beginPath(); for (let i = 0; i < p.pts.length; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]); ctx.closePath();
       const edge = p.edge ? p.pts[0] : [-4, -4], far = p.edge ? p.pts[2] : [4, 4];
       const facet = ctx.createLinearGradient(edge[0], edge[1], far[0], far[1]);
-      facet.addColorStop(0, '#eefbff'); facet.addColorStop(0.48, p.c); facet.addColorStop(1, '#477da6');
+      facet.addColorStop(0, tilt >= 0 ? '#eefbff' : '#abcde1');
+      facet.addColorStop(0.35, p.c);
+      facet.addColorStop(1, tilt >= 0 ? '#477da6' : '#315775');
       ctx.fillStyle = facet; ctx.fill(); ctx.strokeStyle = 'rgba(40,90,140,0.85)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.pts[0][0], p.pts[0][1]); ctx.lineTo(p.pts[1][0], p.pts[1][1]); ctx.stroke();      // kesik kenar parlaması
+      if (p.tumble && shine > 0.84) {
+        ctx.fillStyle = 'rgba(240,252,255,' + (shine - 0.84) * 2.6 + ')';
+        const [corner, side, tip] = p.pts;
+        poly([corner[0], corner[1], side[0], side[1], (tip[0] + corner[0]) * 0.5, (tip[1] + corner[1]) * 0.5]);
+      }
       ctx.restore();
     } else if (p.k === 'chip') {
       ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2); ctx.restore(); ctx.globalAlpha = 1;
@@ -3042,6 +3075,23 @@
       glow(F.impactX, y, 30, '231,163,113', F.hpHit * 0.95);
       ctx.restore();
     }
+  }
+
+  function fortDrawSnow() {
+    ctx.save();
+    for (const flake of F.snow) {
+      const remaining = 1 - flake.landed / flake.melt;
+      const r = flake.r * (0.48 + 0.52 * remaining);
+      ctx.globalAlpha = remaining * 0.84;
+      ctx.fillStyle = '#eefaff';
+      ctx.beginPath(); ctx.ellipse(flake.x, flake.y, r, r * (flake.landed ? 0.48 : 0.92), 0, 0, Math.PI * 2); ctx.fill();
+      if (flake.landed) {
+        ctx.globalAlpha = remaining * 0.22;
+        ctx.fillStyle = '#80c9ea';
+        ctx.beginPath(); ctx.ellipse(flake.x, flake.y + 1, r + 0.8, r * 0.57, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   function fortDrawTurret(t, level) {
@@ -3188,6 +3238,7 @@
     fortBackdrop();
     const playing = G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver';
     if (playing) {
+      fortDrawSnow();
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
