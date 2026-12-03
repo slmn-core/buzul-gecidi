@@ -840,23 +840,3 @@
     button(FB.oShop, FORT_UPGRADES, null, false, true);
     button(FB.oMenu, 'MENÜ', null, false, true);
   }
-  // Başlık ekranındaki günün modu şeridi: bugünün modu, yarının ipucu
-  function drawDayStrip(b) {
-    const fd = fortDay(), tf = fortDayAt(1), a = 0.6 + 0.3 * Math.sin(G.t * 3);
-    ctx.fillStyle = fd ? 'rgba(8,30,48,0.9)' : 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-    ctx.strokeStyle = fd ? 'rgba(127,214,240,' + a + ')' : 'rgba(255,217,90,' + a + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-    {      // üst kenarda küçük etiket
-      ctx.font = '700 8.5px ' + FONT; const tw = ctx.measureText('GÜNLÜK').width + 12, tx = b.x + b.w / 2 - tw / 2;
-      ctx.fillStyle = fd ? '#0d3550' : '#3a2c0a'; ctx.beginPath(); ctx.roundRect(tx, b.y - 6, tw, 12, 6); ctx.fill();
-      ctx.strokeStyle = fd ? 'rgba(127,214,240,0.7)' : 'rgba(255,217,90,0.7)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.fillStyle = fd ? '#bfe9ff' : '#ffe9b8'; ctx.fillText('GÜNLÜK', b.x + b.w / 2, b.y + 3);
-    }
-    let x0 = b.x + b.w / 2, mw = b.w - 16;
-    if (fd) { fortHexPath(b.x + 16, b.y + 21, 9); ctx.fillStyle = 'rgba(127,214,240,0.3)'; ctx.fill(); ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1.6; ctx.stroke(); x0 += 9; mw -= 20; }
-    const name = fd ? FORT_TITLE : 'GÜNÜN ETABI', db = fd ? 0 : dailyBest();
-    fitText(name, x0, b.y + 20, 13.5, mw, fd ? '#e6fbff' : '#ffe9b8', 700);
-    const sub = fd ? (F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SINIRSIZ OYNA') + ' · YARIN: ' + (tf ? 'KALE' : 'ETAP')
-      : (db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HER GÜN YENİ');
-    fitText(sub, x0, b.y + 34, 10, mw, fd ? '#9fe8ff' : '#ffd95a', 500);
-  }
-

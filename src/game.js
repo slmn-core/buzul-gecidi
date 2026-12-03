@@ -603,7 +603,7 @@
 
   // Menü düğmeleri (mantıksal koordinat)
   const BTN = {
-    titleNew: { x: 24, y: 466, w: 312, h: 48 }, titleCont: { x: 24, y: 418, w: 312, h: 40 }, titleStore: { x: 24, y: 524, w: 58, h: 64 }, titleMap: { x: 87.5, y: 524, w: 58, h: 64 }, titleQuests: { x: 151, y: 524, w: 58, h: 64 }, titleLb: { x: 214.5, y: 524, w: 58, h: 64 }, titleCodex: { x: 278, y: 524, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 370, w: 154, h: 40 }, titleWeekly: { x: 182, y: 370, w: 154, h: 40 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
+    titleNew: { x: 24, y: 365, w: 312, h: 43 }, titleCont: { x: 24, y: 414, w: 312, h: 39 }, titleStore: { x: 24, y: 563, w: 58, h: 64 }, titleMap: { x: 87.5, y: 563, w: 58, h: 64 }, titleQuests: { x: 151, y: 563, w: 58, h: 64 }, titleLb: { x: 214.5, y: 563, w: 58, h: 64 }, titleCodex: { x: 278, y: 563, w: 58, h: 64 }, titleHelp: { x: 54, y: 10, w: 38, h: 38 }, gear: { x: 10, y: 10, w: 38, h: 38 }, titleDaily: { x: 24, y: 460, w: 312, h: 43 }, titleWeekly: { x: 24, y: 510, w: 312, h: 43 }, overShare: { x: 40, y: 540, w: 280, h: 34 },
     overA: { x: 40, y: 398, w: 280, h: 38 }, overB: { x: 40, y: 446, w: 280, h: 38 }, overC: { x: 40, y: 494, w: 280, h: 36 }, pauseGo: { x: 40, y: 246, w: 280, h: 46 }, pauseMenu: { x: 40, y: 302, w: 280, h: 40 },
     mute: { x: W - 48, y: 10, w: 38, h: 38 }, store: { x: 10, y: 10, w: 112, h: 34 }, storeBack: { x: 110, y: 596, w: 140, h: 36 }, storeBuy: { x: 24, y: 596, w: 196, h: 36 }, storeBack2: { x: 230, y: 596, w: 106, h: 36 },
     sensMinus: { x: 76, y: 418, w: 46, h: 36 }, sensPlus: { x: 238, y: 418, w: 46, h: 36 }
@@ -3046,26 +3046,6 @@
     button(FB.oShop, FORT_UPGRADES, null, false, true);
     button(FB.oMenu, 'MENÜ', null, false, true);
   }
-  // Başlık ekranındaki günün modu şeridi: bugünün modu, yarının ipucu
-  function drawDayStrip(b) {
-    const fd = fortDay(), tf = fortDayAt(1), a = 0.6 + 0.3 * Math.sin(G.t * 3);
-    ctx.fillStyle = fd ? 'rgba(8,30,48,0.9)' : 'rgba(40,30,8,0.85)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-    ctx.strokeStyle = fd ? 'rgba(127,214,240,' + a + ')' : 'rgba(255,217,90,' + a + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-    {      // üst kenarda küçük etiket
-      ctx.font = '700 8.5px ' + FONT; const tw = ctx.measureText('GÜNLÜK').width + 12, tx = b.x + b.w / 2 - tw / 2;
-      ctx.fillStyle = fd ? '#0d3550' : '#3a2c0a'; ctx.beginPath(); ctx.roundRect(tx, b.y - 6, tw, 12, 6); ctx.fill();
-      ctx.strokeStyle = fd ? 'rgba(127,214,240,0.7)' : 'rgba(255,217,90,0.7)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.textAlign = 'center'; ctx.fillStyle = fd ? '#bfe9ff' : '#ffe9b8'; ctx.fillText('GÜNLÜK', b.x + b.w / 2, b.y + 3);
-    }
-    let x0 = b.x + b.w / 2, mw = b.w - 16;
-    if (fd) { fortHexPath(b.x + 16, b.y + 21, 9); ctx.fillStyle = 'rgba(127,214,240,0.3)'; ctx.fill(); ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1.6; ctx.stroke(); x0 += 9; mw -= 20; }
-    const name = fd ? FORT_TITLE : 'GÜNÜN ETABI', db = fd ? 0 : dailyBest();
-    fitText(name, x0, b.y + 20, 13.5, mw, fd ? '#e6fbff' : '#ffe9b8', 700);
-    const sub = fd ? (F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'SINIRSIZ OYNA') + ' · YARIN: ' + (tf ? 'KALE' : 'ETAP')
-      : (db ? 'EN İYİ ' + db : DAILY_LEN + ' ETAP · HER GÜN YENİ');
-    fitText(sub, x0, b.y + 34, 10, mw, fd ? '#9fe8ff' : '#ffd95a', 500);
-  }
-
   // ---- Açılış: çizgi roman, ilk açılışta bir kez; ardından eğitim uçuşu
   const INTRO_SKIP = { x: W - 86, y: H - 46, w: 76, h: 32 };
   // çizgi roman ses efektleri: [zaman (sn), ses]
@@ -5070,6 +5050,36 @@
   function drawMuteBtn() { iconBtn(BTN.mute, function () { icoSpeaker(!muted); }, false); }
   const TITLE_SHIP = { x: 27, y: 265, w: 91, h: 88 };
   const TITLE_PILOT = { x: 260, y: 265, w: 73, h: 88 };
+  let titleFrostPattern;
+  function drawFrozenTitle(label, y, colors) {
+    if (!titleFrostPattern) {
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 96;
+      const brush = tile.getContext('2d');
+      brush.lineWidth = 0.9;
+      for (let i = 0; i < 10; i++) {
+        const x = hash(i * 17 + 3) * 90, h = hash(i * 23 + 4) * 90;
+        brush.strokeStyle = i % 2 ? 'rgba(255,255,255,0.34)' : 'rgba(17,53,81,0.36)';
+        brush.beginPath(); brush.moveTo(x - 12, h - 8); brush.lineTo(x, h);
+        brush.lineTo(x - 3, h + 10); brush.lineTo(x + 12, h + 16);
+        brush.moveTo(x - 3, h + 10); brush.lineTo(x - 13, h + 14); brush.stroke();
+        brush.fillStyle = 'rgba(255,255,255,0.45)';
+        brush.fillRect(x + 4, h - 3, 1.5, 1.5);
+      }
+      titleFrostPattern = ctx.createPattern(tile, 'repeat');
+    }
+    ctx.save();
+    const size = 60 * Math.min(1.08, txtScale());
+    ctx.font = '700 ' + size + 'px ' + FONT;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#07131f'; ctx.lineWidth = 5; ctx.strokeText(label, W / 2, y + 2);
+    const frost = ctx.createLinearGradient(0, y - size, 0, y);
+    frost.addColorStop(0, colors[0]); frost.addColorStop(0.48, colors[1]); frost.addColorStop(1, colors[2]);
+    ctx.fillStyle = frost; ctx.fillText(label, W / 2, y);
+    if (titleFrostPattern) { ctx.fillStyle = titleFrostPattern; ctx.fillText(label, W / 2, y); }
+    ctx.restore();
+  }
+
   function drawTitle() {
     dim(0.7);
     for (let q = 0; q < 30; q++) {      // yıldızlar
@@ -5086,8 +5096,8 @@
       ctx.strokeStyle = 'rgba(200,230,255,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(gx, gy, 38, 10, -0.35, 0, Math.PI); ctx.stroke();
     }
     text('KRİYO-7 · YAKIT KURYESİ', W / 2, 112, 12, '#ffcf8a', 'center', 500);
-    text('BUZUL', W / 2, 176, 68, '#ffffff', 'center', 700);
-    text('GEÇİDİ', W / 2, 236, 68, '#ff9a4d', 'center', 700);
+    drawFrozenTitle('BUZUL', 176, ['#ffffff', '#e7faff', '#79b6d9']);
+    drawFrozenTitle('GEÇİDİ', 230, ['#fff2dc', '#ffc982', '#f17c3e']);
 
     // hangar kartı: seçili gemi, pilot, pilot seviyesi
     const cy0 = 262, ch = 94;
@@ -5170,14 +5180,8 @@
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    {      // günün modu ve haftalık bekçi: yan yana iki şerit
-      drawDayStrip(BTN.titleDaily);      // günün modu: çift günler Buz Kalesi, tek günler günün etabı
-      const w = BTN.titleWeekly;      // sağ yarı: Buz Kalesi (her zaman açık)
-      ctx.fillStyle = 'rgba(8,30,48,0.9)'; ctx.beginPath(); ctx.roundRect(w.x, w.y, w.w, w.h, 9); ctx.fill();
-      ctx.strokeStyle = 'rgba(127,214,240,' + (0.55 + 0.3 * Math.sin(G.t * 3 + 1.5)) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
-      fitText(FORT_TITLE, w.x + w.w / 2, w.y + 18, 13.5, w.w - 16, '#e6fbff', 700);
-      fitText(F.sv.best ? 'EN İYİ DALGA ' + F.sv.best : 'İKMAL ÜSSÜNÜ KORU', w.x + w.w / 2, w.y + 33, 10.5, w.w - 16, '#9fe8ff', 500);
-    }
+    button(BTN.titleDaily, 'GÜNÜN ETABI', null, true, true);
+    button(BTN.titleWeekly, FORT_TITLE, null, true, true);
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
     iconBtn(BTN.titleHelp, icoBook, false);
