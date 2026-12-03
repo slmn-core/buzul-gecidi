@@ -713,18 +713,16 @@
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
       const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
-      const bw = 220, bh = 10, bx = W / 2 - bw / 2 + 10, by = 617, fr = F.hp / F.hpMax, sf = F.hpShow / F.hpMax;
+      const bw = 112, bh = 5, bx = (W - bw) / 2, by = 626;
+      const fr = F.hp / F.hpMax, sf = F.hpShow / F.hpMax;
       F.hpShow += (F.hp - F.hpShow) * 0.06;
-      ctx.fillStyle = 'rgba(3,9,16,0.55)'; rr(bx - 34, by - 5, bw + 72, bh + 10, 10); ctx.fill();
-      text('ÜS', bx - 8, by + 9, 11, '#ffe9b8', 'right', 800);
-      ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(bx, by, bw, bh, 5); ctx.fill();
-      ctx.fillStyle = 'rgba(255,240,220,0.55)'; rr(bx, by, bw * sf, bh, 5); ctx.fill();      // geride kalan hasar izi
+      ctx.fillStyle = 'rgba(3,9,16,0.62)'; rr(bx - 7, by - 22, bw + 14, 32, 8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(bx, by, bw, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,220,0.55)'; rr(bx, by, bw * sf, bh, bh / 2); ctx.fill();
       const col = fr > 0.5 ? '#5ee08a' : fr > 0.25 ? '#ffc04d' : '#ff5a4d';
-      if (fr > 0) { ctx.fillStyle = col; rr(bx, by, Math.max(bh, bw * fr), bh, 5); ctx.fill(); }
-      if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 7); ctx.fill(); }
-      ctx.strokeStyle = 'rgba(255,233,184,0.7)'; ctx.lineWidth = 1.2; rr(bx, by, bw, bh, 5); ctx.stroke();
-      text(F.hp + ' / ' + F.hpMax, bx + bw / 2, by + 8.5, 9.5, '#ffffff', 'center', 800);
-      text(String(Math.ceil(F.hp)), bx + bw + 6, by + 9, 11, '#ffe9b8', 'left', 800);
+      if (fr > 0) { ctx.fillStyle = col; rr(bx, by, bw * fr, bh, bh / 2); ctx.fill(); }
+      if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill(); }
+      text('ÜS ' + F.hp + ' / ' + F.hpMax, W / 2, by - 6, 16, '#ffffff', 'center', 800);
     }
     if (F.bannerT < 1.8) {
       const a = F.bannerT < 0.25 ? F.bannerT / 0.25 : F.bannerT > 1.3 ? (1.8 - F.bannerT) / 0.5 : 1;
