@@ -2218,7 +2218,8 @@
     HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
-  const FORT_PLAY_SPEED = 0.75;
+  const FORT_PLAY_SPEED = 0.5625;
+  const FORT_SHELL_DRAW_SCALE = 1.5;
   const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
@@ -3188,7 +3189,7 @@
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i]; if (s.homing) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
-        glow(s.x, s.y, s.turret ? 13 : 9, s.turret ? '140,220,255' : dd ? '255,170,110' : '255,220,140', 0.7);
+        glow(s.x, s.y, s.turret ? 13 * FORT_SHELL_DRAW_SCALE : 9, s.turret ? '140,220,255' : dd ? '255,170,110' : '255,220,140', 0.7);
         const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, s.turret ? '#c7f5ff' : 'rgba(255,240,200,0.9)'); g.addColorStop(1, s.turret ? 'rgba(110,212,255,0)' : 'rgba(255,170,80,0)');
         ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + tx, s.y + ty); ctx.stroke();
       }
@@ -3196,7 +3197,7 @@
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
-        if (s.turret) { ctx.beginPath(); ctx.arc(s.x, s.y, 3.2 + s.turret * 0.35, 0, Math.PI * 2); ctx.fill(); continue; }
+        if (s.turret) { ctx.beginPath(); ctx.arc(s.x, s.y, (3.2 + s.turret * 0.35) * FORT_SHELL_DRAW_SCALE, 0, Math.PI * 2); ctx.fill(); continue; }
         if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
         fortDrawDroneMissile(s);
       }
