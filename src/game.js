@@ -2732,7 +2732,16 @@
         for (let j = 0; j < F.blocks.length; j++) { const b = F.blocks[j]; if (b.h <= 0 || b.y > s.y) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; tg = b; } }
         const tx = tg ? tg.x - s.x : 0, ty = tg ? tg.y - s.y : -1, dl = Math.hypot(tx, ty) || 1;
         s.vx = approach(s.vx, tx / dl * 460, 1300 * dt); s.vy = approach(s.vy, ty / dl * 460, 1300 * dt);
-        if (Math.random() < 0.7) fortPart(s.x + rand(-1, 1), s.y + 6, rand(-14, 14), rand(30, 70), 0.35, rand(1.2, 2.2), Math.random() < 0.5 ? '#b8ffd8' : '#d9e6f2', 0);
+        s.exhaust = (s.exhaust || 0) - dt;
+        if (s.exhaust <= 0) {
+          s.exhaust = 0.044;
+          if (F.parts.length < FT.MAX_PARTS) {
+            const speed = Math.hypot(s.vx, s.vy) || 1;
+            const ux = s.vx / speed, uy = s.vy / speed;
+            F.parts.push({ k: 'dust', x: s.x - ux * 12, y: s.y - uy * 12, vx: -ux * 21, vy: -uy * 21,
+              tl: 0.21, max: 0.21, life: 1, r: 3.3, rot: 0, g: 0 });
+          }
+        }
       }
       s.x += s.vx * dt; s.y += s.vy * dt;
       let gone = s.y < -90 || s.x < 0 || s.x > W;
@@ -3136,6 +3145,42 @@
       ctx.globalAlpha = 1;
     }
   }
+  function fortDrawDroneMissile(shot) {
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(Math.atan2(shot.vy, shot.vx) + Math.PI / 2);
+    const flame = 17 + Math.sin(G.t * 67 + shot.x * 0.4) * 2.3;
+    glow(0, 12, 10, '255,161,73', 0.38);
+    const exhaust = ctx.createLinearGradient(0, 8, 0, flame);
+    exhaust.addColorStop(0, '#fff4ba');
+    exhaust.addColorStop(0.34, '#ffa94a');
+    exhaust.addColorStop(1, 'rgba(244,104,37,0)');
+    ctx.fillStyle = exhaust;
+    poly([-2.7, 8, 2.7, 8, 2.1, 12, 0, flame, -2.1, 12]);
+
+    ctx.fillStyle = '#102638';
+    poly([-3, 2, -7.6, 8.8, -5.5, 10.5, 5.5, 10.5, 7.6, 8.8, 3, 2]);
+    ctx.fillStyle = '#578c96';
+    poly([-3, 4, -6.5, 8.8, -2.7, 8.2]);
+    poly([3, 4, 6.5, 8.8, 2.7, 8.2]);
+    const metal = ctx.createLinearGradient(-4.5, 0, 4.5, 0);
+    metal.addColorStop(0, '#5c7d92');
+    metal.addColorStop(0.34, '#f3faff');
+    metal.addColorStop(0.64, '#c4dbe9');
+    metal.addColorStop(1, '#496981');
+    ctx.beginPath();
+    ctx.moveTo(0, -13); ctx.quadraticCurveTo(4.5, -9, 4.5, -4);
+    ctx.lineTo(3.5, 7); ctx.lineTo(2.2, 9); ctx.lineTo(-2.2, 9); ctx.lineTo(-3.5, 7);
+    ctx.lineTo(-4.5, -4); ctx.quadraticCurveTo(-4.5, -9, 0, -13);
+    ctx.closePath();
+    ctx.fillStyle = metal; ctx.fill();
+    ctx.strokeStyle = '#102638'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#28616c'; ctx.fillRect(-4.1, -2.3, 8.2, 2.6);
+    ctx.fillStyle = '#a8eef2'; ctx.fillRect(-2.8, -2, 1.4, 1.8);
+    ctx.fillStyle = '#263d4c'; ctx.fillRect(-2.6, 7.2, 5.2, 2);
+    ctx.restore();
+  }
+
   function fortRender() {
     if (G.mode === 'fortIntro') { fortDrawIntro(); return; }
     ctx.save();
@@ -3161,13 +3206,7 @@
         const s = F.shots[i];
         if (s.turret) { ctx.beginPath(); ctx.arc(s.x, s.y, 3.2 + s.turret * 0.35, 0, Math.PI * 2); ctx.fill(); continue; }
         if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
-        const a = Math.atan2(s.vy, s.vx) + Math.PI / 2;      // güdümlü füze: gövde, burun, kanatçık, alev
-        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, 6, 8, '120,255,190', 0.7); ctx.fillStyle = '#fff6da'; poly([-1.6, 4, 1.6, 4, 0, 9 + Math.random() * 4]); ctx.restore();
-        ctx.fillStyle = '#e8f3ff'; ctx.fillRect(-1.6, -4, 3.2, 8);
-        ctx.fillStyle = '#3cc98d'; poly([-1.6, -4, 1.6, -4, 0, -7.5]);
-        ctx.fillStyle = '#1f6b52'; poly([-1.6, 1.5, -4, 4.5, -1.6, 4]); poly([1.6, 1.5, 4, 4.5, 1.6, 4]);
-        ctx.restore(); ctx.fillStyle = '#fffbe8';
+        fortDrawDroneMissile(s);
       }
     }
     if (G.mode !== 'fortOver' || F.overT < 0.6) fortDrawShip();
