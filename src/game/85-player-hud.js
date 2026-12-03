@@ -403,11 +403,14 @@
     ctx.restore();
   }
 
+  const UI_ICE_STEEL = { fill: '#304f66', border: '#86a9bf' };
+  const UI_ICE_NAVY = { fill: '#223b55', border: '#7696b4' };
   function button(b, label, sub, primary, enabled, shakeX) {
     const x = b.x + (shakeX || 0);
-    ctx.fillStyle = primary ? (enabled ? '#f26a1b' : 'rgba(120,130,145,0.55)') : 'rgba(8,18,30,0.8)';
+    const palette = enabled && b.palette;
+    ctx.fillStyle = palette ? palette.fill : primary ? (enabled ? '#f26a1b' : 'rgba(120,130,145,0.55)') : 'rgba(8,18,30,0.8)';
     ctx.beginPath(); ctx.roundRect(x, b.y, b.w, b.h, 9); ctx.fill();
-    ctx.strokeStyle = primary ? 'rgba(255,220,180,0.7)' : (enabled ? 'rgba(255,217,90,0.9)' : 'rgba(190,215,240,0.35)');
+    ctx.strokeStyle = palette ? palette.border : primary ? 'rgba(255,220,180,0.7)' : (enabled ? 'rgba(255,217,90,0.9)' : 'rgba(190,215,240,0.35)');
     ctx.lineWidth = 1.4; ctx.stroke();
     const rect = { ...b, x };
     if (sub) {

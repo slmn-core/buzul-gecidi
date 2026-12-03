@@ -128,8 +128,8 @@
       }
     }
     if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    button(BTN.titleDaily, 'GÜNÜN ETABI', null, true, true);
-    button(BTN.titleWeekly, FORT_TITLE, null, true, true);
+    button({ ...BTN.titleDaily, palette: UI_ICE_STEEL }, 'GÜNÜN ETABI', null, true, true);
+    button({ ...BTN.titleWeekly, palette: UI_ICE_NAVY }, FORT_TITLE, null, true, true);
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
     iconBtn(BTN.titleHelp, icoBook, false);

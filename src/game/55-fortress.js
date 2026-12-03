@@ -74,6 +74,7 @@
   const F = {
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
+    auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
     runCry: 0, reached: 0, startWave: 1, openingHp: FT.HP0, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
   };
@@ -106,6 +107,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
+    F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.openingHp = fOpeningHp(L, F.startWave);
@@ -345,11 +347,40 @@
     }
     return false;
   }
+  function fortToggleAuto() {
+    F.auto = !F.auto;
+    F.autoX = F.x; F.autoCd = 0; F.tx = null; F.drag = null;
+    store('bg_fort_auto', F.auto ? '1' : '0');
+    A.play('hit');
+  }
+  function fortAutoMove(dt) {
+    F.autoCd -= dt;
+    if (F.autoCd <= 0) {
+      F.autoCd = 0.14;
+      let best = -Infinity;
+      F.autoX = F.x;
+      for (const b of F.blocks) {
+        if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
+        const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x;
+        const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
+        if (score > best) { best = score; F.autoX = x; }
+      }
+      for (const d of F.drops) {
+        if (d.y < FT.SHIP_Y - 110 || d.y > FT.SHIP_Y + 20) continue;
+        const distance = Math.abs(d.x - F.x);
+        if (distance / 360 > (FT.SHIP_Y + 22 - d.y) / 130) continue;
+        const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
+        if (score > best) { best = score; F.autoX = d.x; }
+      }
+    }
+    F.x = approach(F.x, F.autoX, 360 * dt);
+  }
   function fortPlay(dt) {
     const L = F.sv.levels;
     // hareket: klavye / kol hız verir, fare hedef verir, dokunmatik sürükleme doğrudan taşır
     let dir = (keys.left ? -1 : 0) + (keys.right ? 1 : 0) + (pad.ax || 0);
     if (dir) { F.tx = null; F.x += clamp(dir, -1, 1) * 330 * dt; }
+    else if (F.auto) fortAutoMove(dt);
     else if (F.tx != null) F.x = approach(F.x, F.tx, 900 * dt);
     F.x = clamp(F.x, 36, W - 36);
     // ateş
@@ -442,7 +473,9 @@
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
-    mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 548, w: 140, h: 36 },
+    auto: { x: 107, y: 10, w: 146, h: 34 },
+    mAuto: { x: 78, y: 540, w: 204, h: 36 },
+    mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 584, w: 140, h: 36 },
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
     sBack: { x: 110, y: 550, w: 140, h: 52 }
@@ -463,7 +496,7 @@
   function fortPointer(p, e, isMouse) {
     const md = G.mode;
     if (md === 'fortIntro') { fortIntroTap(p); return; }
-    if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
+    if (md === 'fortMenu') { if (inBtn(p, FB.mStart)) fortStart(); else if (inBtn(p, FB.mShop)) fortOpenShop('fortMenu'); else if (inBtn(p, FB.mAuto)) fortToggleAuto(); else if (inBtn(p, FB.mBack)) fortToTitle(); else if (inBtn(p, BTN.mute)) toggleMute(); return; }
     if (md === 'fortShop') { for (let i = 0; i < FUP.length; i++) {
       const row = fShopRow(i);
       if (inBtn(p, fPayButton(row, false))) { fortBuy(i); return; }
@@ -472,13 +505,15 @@
     if (md === 'fortPause') { if (inBtn(p, FB.pGo)) fortPauseToggle(); else if (inBtn(p, FB.pEnd)) fortEnd(); else if (inBtn(p, FB.mute)) toggleMute(); return; }
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) fortStart(); else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
-      if (p.x > W - 56 && p.y < 56) { fortPauseToggle(); return; }
+      if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
+      if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
+      if (F.auto) return;
       if (isMouse) { F.tx = p.x; return; }
       if (!F.drag) F.drag = { id: e.pointerId, lx: p.x };
     }
   }
   function fortMove(p, e) {
-    if (G.mode !== 'fort') return;
+    if (G.mode !== 'fort' || F.auto) return;
     if (e.pointerType === 'mouse') { F.tx = p.x; return; }
     if (F.drag && e.pointerId === F.drag.id) { F.tx = null; F.x = clamp(F.x + (p.x - F.drag.lx) * 1.2, 36, W - 36); F.drag.lx = p.x; }
   }
@@ -690,6 +725,7 @@
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
+    fortDrawAuto(FB.auto);
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -815,6 +851,11 @@
     text(!G.gestured ? (IS_TOUCH ? 'sesi açmak için dokun' : 'sesi açmak için tıkla') : 'Sonraki panel için tıkla veya dokun', 16, H - 25, 11, 'rgba(255,233,184,0.6)', 'left', 500);
   }
 
+  function fortDrawAuto(b) {
+    const palette = F.auto ? UI_ICE_STEEL : UI_ICE_NAVY;
+    button({ ...b, palette }, 'OTOMATİK PİLOT · ' + (F.auto ? 'AÇIK' : 'KAPALI'), null, false, true);
+  }
+
   function fortDrawMenu() {
     dim(0.55);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 120, 120, '127,214,240', 0.16); ctx.restore();
@@ -834,7 +875,8 @@
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const sw = fStartAt(F.sv.levels.start);
     button(FB.mStart, 'BAŞLA', 'DALGA ' + sw, true, true);
-    button(FB.mShop, FORT_UPGRADES, null, false, true);
+    button({ ...FB.mShop, palette: UI_ICE_NAVY }, FORT_UPGRADES, null, false, true);
+    fortDrawAuto(FB.mAuto);
     button(FB.mBack, 'GERİ', null, false, true);
     iconBtn(BTN.mute, function () { icoSpeaker(!muted); }, false);
   }
