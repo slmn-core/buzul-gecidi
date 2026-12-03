@@ -2509,7 +2509,19 @@
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
   }
-  const fDronePos = (i) => [[F.x - 36, FT.SHIP_Y + 6], [F.x + 36, FT.SHIP_Y + 6], [F.x, FT.SHIP_Y + 30], [F.x - 62, FT.SHIP_Y + 18], [F.x + 62, FT.SHIP_Y + 18]][i] || [F.x, FT.SHIP_Y + 30];
+  const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4], [0, 20], [-36, 15], [36, 15]];
+  function fDronePos(i) {
+    const [dx, dy] = FORT_DRONE_OFFSETS[i];
+    return [clamp(F.x + dx, 10, W - 10), FT.SHIP_Y + dy + Math.sin(G.t * 4 + i * 2) * 1.5];
+  }
+  function fortCollectsDrop(drop) {
+    if (Math.abs(drop.x - F.x) < 30 && Math.abs(drop.y - FT.SHIP_Y) < 28) return true;
+    for (let i = 0; i < fDrones(); i++) {
+      const [x, y] = fDronePos(i);
+      if (Math.hypot(drop.x - x, drop.y - y) < 17) return true;
+    }
+    return false;
+  }
   function fortPlay(dt) {
     const L = F.sv.levels;
     // hareket: klavye / kol hız verir, fare hedef verir, dokunmatik sürükleme doğrudan taşır
@@ -2570,7 +2582,7 @@
     for (let i = F.drops.length - 1; i >= 0; i--) {
       const d = F.drops[i]; d.t += dt;
       d.y += (d.t < 0.25 ? d.vy : 130) * dt; d.x += Math.sin(d.t * 3 + d.k.length) * 12 * dt;      // aşağı süzülür; yakalamak için altına gir
-      if (Math.abs(d.x - F.x) < 30 && Math.abs(d.y - FT.SHIP_Y) < 28) { fortActivate(d.k); F.drops.splice(i, 1); }
+      if (fortCollectsDrop(d)) { fortActivate(d.k); F.drops.splice(i, 1); }
       else if (d.y > 680) F.drops.splice(i, 1);      // kaçırıldı
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
@@ -2815,13 +2827,11 @@
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
     if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
-    const [hull, shade, light] = droneColors(G.sled);
-    for (let i = 0; i < fDrones(); i++) {      // dronlar
-      const p = fDronePos(i), bob = Math.sin(G.t * 4 + i * 2) * 2;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p[0], p[1] + bob, 14, light, 0.3); ctx.restore();
-      ctx.fillStyle = hull; ctx.beginPath(); ctx.arc(p[0], p[1] + bob, 6, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = shade; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob - 1.5, 2.4, 0, 6.3); ctx.fill();
+    const lv = Math.min(3, Math.max(1, F.sv.levels.drone + fLv('drone2')));
+    const fire = F.droneCd > 1 / (fRateAt(F.sv.levels.rate) * 0.6) - 0.08;
+    for (let i = 0; i < fDrones(); i++) {
+      const [dx, dy] = fDronePos(i), side = dx < x ? -1 : 1;
+      drawWingDrone(dx, dy, side * 0.10, lv, fire, side, i > 2 ? 0.82 : 0.96);
     }
   }
   function fortHud() {
@@ -2970,7 +2980,7 @@
     ctx.font = '700 ' + (26 * txtScale()) + 'px ' + FONT; const cw = ctx.measureText(ffmt(F.sv.crystals)).width;
     fortCoin(264 - cw / 2 - 12, 261, 7); text(ffmt(F.sv.crystals), 264 + 6, 270, 26, '#9fe8ff', 'center', 700);
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
-    const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları geminle topla. Etkileri tur boyu sürer.'];
+    const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları gemin veya dronların toplayabilir.'];
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const sw = fStartAt(F.sv.levels.start);
@@ -4612,6 +4622,39 @@
     }
   }
 
+  function drawWingDrone(x, y, angle, lv, fire, q, scale = 1) {
+    const [hull, shade, light] = droneColors(G.sled);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(5, 9, 6, 4, 0, 0, 6.3); ctx.fill();      // gölge
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    glow(0, 0, 13, light, 0.35);
+    for (let s2 = -1; s2 <= 1; s2 += 2) { const fl = 4 + Math.random() * 3; ctx.fillStyle = 'rgba(' + light + ',0.85)'; poly([s2 * 3 - 1.3, 5, s2 * 3 + 1.3, 5, s2 * 3, 5 + fl]); }
+    if (fire) glow(0, -9, 9, '255,255,220', 0.9);
+    ctx.restore();
+    const g = ctx.createLinearGradient(-6, -6, 6, 6);
+    g.addColorStop(0, hull); g.addColorStop(1, shade);
+    ctx.fillStyle = g; poly([0, -9, 5, -4, 6.5, 3, 3.5, 6, -3.5, 6, -6.5, 3, -5, -4]);      // gövde
+    ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 1.2; ctx.stroke();
+    for (let s2 = -1; s2 <= 1; s2 += 2) {      // yan füze kapsülleri
+      ctx.fillStyle = '#1b2a33'; ctx.fillRect(s2 * 6.5 - 1.6, -4, 3.2, 8);
+      ctx.fillStyle = lv >= 2 ? '#ff6a5a' : '#cfe9ff'; ctx.fillRect(s2 * 6.5 - 1.6, -5.5, 3.2, 2);
+      if (lv >= 2) { ctx.fillStyle = shade; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
+    }
+    if (lv >= 3) {
+      ctx.fillStyle = '#243848';
+      ctx.fillRect(-11, -3, 3, 7); ctx.fillRect(8, -3, 3, 7);
+      ctx.fillStyle = '#ffe0a0';
+      ctx.fillRect(-11, -4, 3, 2); ctx.fillRect(8, -4, 3, 2);
+    }
+    ctx.fillStyle = '#dff7ff'; ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 3, 0, 0, 6.3); ctx.fill();      // göz
+    ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();
+    if (lv >= 3) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(0, -7); ctx.lineTo(4, 4); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(' + light + ',' + (0.5 + 0.3 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1;      // dönen tarama halkası
+    ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q, G.t * 3 * q + 1.6); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q + 3.14, G.t * 3 * q + 4.7); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawPlayer() {
     // gemi kademesi (silah gücü 0..16 → 0..3); oyun sırasında kademe artarsa "gelişme" anı
     const tier = G.power >= 13 ? 3 : G.power >= 9 ? 2 : G.power >= 4 ? 1 : 0;
@@ -4636,41 +4679,12 @@
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
     if (G.wing) {
-      const [hull, shade, light] = droneColors(G.sled);
       for (let q = -1; q <= 1; q += 2) {
         const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
         const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
         const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
-        ctx.save(); ctx.translate(wx, wy2); ctx.rotate(rk + t * 0.15 + aim);
-        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(5, 9, 6, 4, 0, 0, 6.3); ctx.fill();      // gölge
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        glow(0, 0, 13, light, 0.35);
-        for (let s2 = -1; s2 <= 1; s2 += 2) { const fl = 4 + Math.random() * 3; ctx.fillStyle = 'rgba(' + light + ',0.85)'; poly([s2 * 3 - 1.3, 5, s2 * 3 + 1.3, 5, s2 * 3, 5 + fl]); }
-        if (fire) glow(0, -9, 9, '255,255,220', 0.9);
-        ctx.restore();
-        const g = ctx.createLinearGradient(-6, -6, 6, 6);
-        g.addColorStop(0, hull); g.addColorStop(1, shade);
-        ctx.fillStyle = g; poly([0, -9, 5, -4, 6.5, 3, 3.5, 6, -3.5, 6, -6.5, 3, -5, -4]);      // gövde
-        ctx.strokeStyle = '#0b111b'; ctx.lineWidth = 1.2; ctx.stroke();
-        for (let s2 = -1; s2 <= 1; s2 += 2) {      // yan füze kapsülleri
-          ctx.fillStyle = '#1b2a33'; ctx.fillRect(s2 * 6.5 - 1.6, -4, 3.2, 8);
-          ctx.fillStyle = lv >= 2 ? '#ff6a5a' : '#cfe9ff'; ctx.fillRect(s2 * 6.5 - 1.6, -5.5, 3.2, 2);
-          if (lv >= 2) { ctx.fillStyle = shade; poly([s2 * 8, 0, s2 * 12, 5, s2 * 8, 5]); }      // kanatçık
-        }
-        if (lv >= 3) {
-          ctx.fillStyle = '#243848';
-          ctx.fillRect(-11, -3, 3, 7); ctx.fillRect(8, -3, 3, 7);
-          ctx.fillStyle = '#ffe0a0';
-          ctx.fillRect(-11, -4, 3, 2); ctx.fillRect(8, -4, 3, 2);
-        }
-        ctx.fillStyle = '#dff7ff'; ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 3, 0, 0, 6.3); ctx.fill();      // göz
-        ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(0, -2.4, 1.2, 0, 6.3); ctx.fill();
-        if (lv >= 3) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4, 4); ctx.lineTo(0, -7); ctx.lineTo(4, 4); ctx.stroke(); }
-        ctx.strokeStyle = 'rgba(' + light + ',' + (0.5 + 0.3 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1;      // dönen tarama halkası
-        ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q, G.t * 3 * q + 1.6); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, 10, G.t * 3 * q + 3.14, G.t * 3 * q + 4.7); ctx.stroke();
-        ctx.restore();
+        drawWingDrone(wx, wy2, rk + t * 0.15 + aim, lv, fire, q);
       }
     }
     if (G.bossMagT > 0) {      // bekçi ödülü: büyük mıknatıs

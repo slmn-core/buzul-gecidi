@@ -303,7 +303,19 @@
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
   }
-  const fDronePos = (i) => [[F.x - 36, FT.SHIP_Y + 6], [F.x + 36, FT.SHIP_Y + 6], [F.x, FT.SHIP_Y + 30], [F.x - 62, FT.SHIP_Y + 18], [F.x + 62, FT.SHIP_Y + 18]][i] || [F.x, FT.SHIP_Y + 30];
+  const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4], [0, 20], [-36, 15], [36, 15]];
+  function fDronePos(i) {
+    const [dx, dy] = FORT_DRONE_OFFSETS[i];
+    return [clamp(F.x + dx, 10, W - 10), FT.SHIP_Y + dy + Math.sin(G.t * 4 + i * 2) * 1.5];
+  }
+  function fortCollectsDrop(drop) {
+    if (Math.abs(drop.x - F.x) < 30 && Math.abs(drop.y - FT.SHIP_Y) < 28) return true;
+    for (let i = 0; i < fDrones(); i++) {
+      const [x, y] = fDronePos(i);
+      if (Math.hypot(drop.x - x, drop.y - y) < 17) return true;
+    }
+    return false;
+  }
   function fortPlay(dt) {
     const L = F.sv.levels;
     // hareket: klavye / kol hız verir, fare hedef verir, dokunmatik sürükleme doğrudan taşır
@@ -364,7 +376,7 @@
     for (let i = F.drops.length - 1; i >= 0; i--) {
       const d = F.drops[i]; d.t += dt;
       d.y += (d.t < 0.25 ? d.vy : 130) * dt; d.x += Math.sin(d.t * 3 + d.k.length) * 12 * dt;      // aşağı süzülür; yakalamak için altına gir
-      if (Math.abs(d.x - F.x) < 30 && Math.abs(d.y - FT.SHIP_Y) < 28) { fortActivate(d.k); F.drops.splice(i, 1); }
+      if (fortCollectsDrop(d)) { fortActivate(d.k); F.drops.splice(i, 1); }
       else if (d.y > 680) F.drops.splice(i, 1);      // kaçırıldı
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
@@ -609,13 +621,11 @@
     ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
     if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
-    const [hull, shade, light] = droneColors(G.sled);
-    for (let i = 0; i < fDrones(); i++) {      // dronlar
-      const p = fDronePos(i), bob = Math.sin(G.t * 4 + i * 2) * 2;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p[0], p[1] + bob, 14, light, 0.3); ctx.restore();
-      ctx.fillStyle = hull; ctx.beginPath(); ctx.arc(p[0], p[1] + bob, 6, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = shade; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = 'rgb(' + light + ')'; ctx.beginPath(); ctx.arc(p[0], p[1] + bob - 1.5, 2.4, 0, 6.3); ctx.fill();
+    const lv = Math.min(3, Math.max(1, F.sv.levels.drone + fLv('drone2')));
+    const fire = F.droneCd > 1 / (fRateAt(F.sv.levels.rate) * 0.6) - 0.08;
+    for (let i = 0; i < fDrones(); i++) {
+      const [dx, dy] = fDronePos(i), side = dx < x ? -1 : 1;
+      drawWingDrone(dx, dy, side * 0.10, lv, fire, side, i > 2 ? 0.82 : 0.96);
     }
   }
   function fortHud() {
@@ -764,7 +774,7 @@
     ctx.font = '700 ' + (26 * txtScale()) + 'px ' + FONT; const cw = ctx.measureText(ffmt(F.sv.crystals)).width;
     fortCoin(264 - cw / 2 - 12, 261, 7); text(ffmt(F.sv.crystals), 264 + 6, 270, 26, '#9fe8ff', 'center', 700);
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
-    const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları geminle topla. Etkileri tur boyu sürer.'];
+    const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları gemin veya dronların toplayabilir.'];
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const sw = fStartAt(F.sv.levels.start);
