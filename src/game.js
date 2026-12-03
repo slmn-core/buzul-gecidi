@@ -2389,11 +2389,17 @@
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
       for (let i = NL - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
+      const variant = w > F.startWave && F.rowInWave % 2
+        ? (F.rowInWave === 1 ? 'fragile' : 'armored')
+        : null;
       const n = NL;      // tam duvar: tüm şeritler dolu
       for (let q = 0; q < n; q++) {
-        const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1)));
+        const kind = q === 0 ? variant : null;
+        const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : 1;
+        const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
+        const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
         const mod = fortDrop(w);
-        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
+        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, kind, weakOffset, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = y; F.gap = FT.ROW_GAP; F.rowId = rid;
     }
@@ -2417,6 +2423,11 @@
     if (b.h <= 0) fortBreak(b, instantX);
     else if (!chain) A.play('fortIceHit', { x: b.x });
   }
+  function fortDirectDamage(block, damage, impactX) {
+    if (block.kind !== 'armored') return damage;
+    const weakHit = impactX != null && Math.abs(impactX - block.x - block.weakOffset) <= 8;
+    return damage * (weakHit ? 2.1 : 0.75);
+  }
   function fortHit(b, base, sx) {
     const m = F.mods;
     const gold = !b.boss && fLv('goldShot') > 0 ? 'goldShot' : 'goldBoss';
@@ -2425,7 +2436,7 @@
       fortDamage(b, b.h, true, false, sx ?? b.x);
       return;
     }
-    let d = base;
+    let d = fortDirectDamage(b, base, sx);
     if (sx != null) fortChips(b, sx);
     const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
     if (crit) d *= m.crit > 0 ? 5 : 3;
@@ -2536,6 +2547,16 @@
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
     fortPowderShatter(b, instantX);
     fortSnowfall(b);
+    if (b.kind === 'fragile') {
+      for (const other of F.blocks) {
+        if (other === b || other.h <= 0) continue;
+        const dx = other.x - b.x, dy = other.y - b.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance >= 98) continue;
+        fortKnockback(other, dx, dy - 21, 225 * (1 - distance / 120));
+        fortKickDust(b.x + dx * 0.35, b.y + dy * 0.35, dx, dy - 21, false);
+      }
+    }
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
@@ -2660,7 +2681,7 @@
     if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
   function fortTurretImpact(block, shot) {
-    fortDamage(block, shot.dmg, false, false);
+    fortDamage(block, fortDirectDamage(block, shot.dmg, shot.x), false, false);
     if (shot.turret >= 4) {
       const contact = clamp((block.x - shot.x) / (fBW(block) / 2), -1, 1);
       const dx = shot.vx / FTURRET.SPEED + contact * 1.7, dy = shot.vy / FTURRET.SPEED;
@@ -2982,6 +3003,22 @@
       ctx.restore();
     }
     if (b.boss) { ctx.strokeStyle = '#ffd95a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(b.x - w / 2 - 3, b.y - h / 2 - 3, w + 6, h + 6, 7); ctx.stroke(); text('BEKÇİ', b.x, b.y - h / 2 - 7, 11, '#ffd95a', 'center', 700); }
+    if (b.kind === 'fragile') {
+      ctx.save(); ctx.translate(b.x, b.y);
+      ctx.strokeStyle = '#e0fbff'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-25, -11); ctx.lineTo(-17, -4); ctx.lineTo(-24, 1); ctx.lineTo(-15, 10);
+      ctx.moveTo(15, -9); ctx.lineTo(23, -3); ctx.lineTo(16, 2); ctx.lineTo(25, 10);
+      ctx.stroke(); ctx.restore();
+    } else if (b.kind === 'armored') {
+      ctx.save(); ctx.translate(b.x, b.y);
+      ctx.beginPath(); ctx.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 5);
+      ctx.strokeStyle = '#284961'; ctx.lineWidth = 3.5; ctx.stroke();
+      glow(b.weakOffset, 3, 13, '255,190,70', 0.6);
+      ctx.fillStyle = '#ffc764'; poly([b.weakOffset, -3, b.weakOffset + 6, 3, b.weakOffset, 9, b.weakOffset - 6, 3]);
+      ctx.fillStyle = '#fff3ba'; ctx.fillRect(b.weakOffset - 1, 2, 2, 2);
+      ctx.restore();
+    }
     if (b.mod) { ctx.save(); ctx.globalAlpha = 0.9; fortDrawModule(b.mod, b.x + w / 2 - 9, b.y - h / 2 + 9, 0.45); ctx.restore(); }      // içindeki donmuş modül
     const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
