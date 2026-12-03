@@ -12,24 +12,28 @@
     HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
+  const FTURRET = { MAX: 5, INTERVAL: 3, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 8 };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
-  const FMOD_HUD = [...FMOD_KEYS, ...Object.keys(FGOLD)];
-  const FMOD_FALLBACK = { dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
+  const FMOD_HUD = [...FMOD_KEYS, 'turret', ...Object.keys(FGOLD)];
+  const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
     multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
-  const FMOD_COL = { drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
+  const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
   const fDroneLevel = () => F.sv.levels.drone + fLv('drone2');
   const fDrones = () => fDroneLevel() > 0 ? 2 : 0;
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
-  const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), 0);
+  const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), fLv('turret'));
   function fortDrop(wave) {
     const roll = Math.random();
     if (roll < FT.GOLD_BOSS_P) return 'goldBoss';
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
     const normalChance = wave - F.startWave < FT.OPENING_DROP_WAVES ? FT.OPENING_MOD_P : FT.MOD_P;
-    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) return FMOD_KEYS[Math.floor(Math.random() * FMOD_KEYS.length)];
+    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) {
+      const slots = FMOD_KEYS.length + (fLv('turret') < FTURRET.MAX ? 1 : 0);
+      return FMOD_KEYS[Math.floor(Math.random() * slots)] || 'turret';
+    }
     return null;
   }
   // Kalıcı geliştirmeler: ilk beş alımdan sonra fiyat daha yavaş artar.
@@ -75,6 +79,7 @@
   const F = {
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
+    turret: { angle: 0, cooldown: 0, recoil: 0 },
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
     runCry: 0, reached: 0, startWave: 1, openingHp: FT.HP0, overT: 0, gold: 0, newBest: false, flash: 0, shake: 0, hitSnd: 0, id: 0,
     bannerT: 9, banner: '', bg: 0, ni: 0, pi: 0, saveT: 0, drag: null, shopFrom: 'fortMenu', rowId: 0, lostRow: -1, deny: 0, deny2: -1, cryPulse: 0, kills: 0
@@ -108,6 +113,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
+    F.turret.angle = 0; F.turret.cooldown = FTURRET.INTERVAL; F.turret.recoil = 0;
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
@@ -312,6 +318,7 @@
     if (F.hp <= 0) fortEnd();
   }
   function fortActivate(k) {
+    if (k === 'turret' && fLv(k) >= FTURRET.MAX) return;
     const previous = fWallStrength();
     F.mods[k] = fLv(k) + 1;
     const growth = fWallStrength() / previous;
@@ -327,6 +334,48 @@
   }
 
   // ---- güncelleme
+  function fortTurretTick(dt) {
+    const level = fLv('turret');
+    if (!level) return;
+    const t = F.turret;
+    t.cooldown = Math.max(0, t.cooldown - dt);
+    t.recoil = Math.max(0, t.recoil - dt);
+    let target = null;
+    for (const block of F.blocks) {
+      if (block.h > 0 && block.y < FTURRET.Y - 24 && (!target || block.y > target.y)) target = block;
+    }
+    if (!target) return;
+    const dx = target.x - W / 2;
+    const dy = target.y - FTURRET.Y;
+    const lead = Math.hypot(dx, dy) * fSpeedAt(F.curWave) / FTURRET.SPEED;
+    const angle = Math.atan2(dx, Math.max(20, -dy - lead));
+    t.angle = approach(t.angle, angle, dt * 5);
+    if (t.cooldown > 0 || Math.abs(t.angle - angle) > 0.06 || F.shots.length >= FT.MAX_SHOTS) return;
+    const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
+    const x = W / 2 + sx * length, y = FTURRET.Y + sy * length;
+    const damage = Math.max(1, F.openingHp * (0.55 + level * 0.35));
+    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, pierce: 0 });
+    t.cooldown = FTURRET.INTERVAL;
+    t.recoil = FTURRET.RECOIL;
+    A.play('hit');
+    for (let i = 0; i < 7; i++) {
+      fortPart(x, y, sx * 160 + rand(-55, 55), sy * 160 + rand(-55, 55), rand(0.12, 0.28), rand(1, 3), '#baeefb');
+    }
+  }
+  function fortTurretImpact(block, shot) {
+    fortDamage(block, shot.dmg, false, false);
+    fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
+    if (shot.turret < 3) return;
+    const radius = 86 + (shot.turret - 3) * 12;
+    const splash = shot.dmg * (0.35 + (shot.turret - 3) * 0.1);
+    for (const other of F.blocks) {
+      if (other !== block && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
+        fortDamage(other, splash, false, true);
+      }
+    }
+    if (F.parts.length < FT.MAX_PARTS) F.parts.push({ k: 'ring', x: block.x, y: block.y, vx: 0, vy: 0, tl: 0.28, max: 0.28, life: 1, r: radius, g: 0 });
+  }
+
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
     const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
@@ -403,6 +452,7 @@
     }
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
+    fortTurretTick(dt);
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
@@ -420,7 +470,8 @@
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) < fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            fortHit(b, s.dmg, s.x);
+            if (s.turret) fortTurretImpact(b, s);
+            else fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
             break;
@@ -615,14 +666,14 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.3); ctx.fill();
     }
   }
-  const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing', goldShot: 'goldShot', goldBoss: 'goldBoss' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
+  const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing', turret: 'turret', goldShot: 'goldShot', goldBoss: 'goldBoss' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc, dropAge) {
     if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, sc, dropAge); return; }
     if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, sc, window.PICK ? PICK.flipWidth(dropAge) : 1); return; } catch (_) { /* yedek çizim */ } }
     const r = 13 * sc;
     ctx.fillStyle = 'rgba(8,18,30,0.9)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
     ctx.strokeStyle = FGOLD[k]?.color || FMOD_COL[k]; ctx.lineWidth = 2; ctx.stroke();
-    const lbl = { dd: '×2', crit: '!', pierce: '↑', multi: '≡', chain: '~', freeze: '*', goldShot: '✦', goldBoss: '➚' }[k];
+    const lbl = { dd: '×2', crit: '!', pierce: '↑', multi: '≡', chain: '~', freeze: '*', turret: '↑', goldShot: '✦', goldBoss: '➚' }[k];
     text(lbl, x, y + 5 * sc, 14 * sc, FGOLD[k]?.color || FMOD_COL[k], 'center', 700);
   }
   function fortCoin(x, y, r) {
@@ -646,6 +697,7 @@
       for (let y = -40; y < H + 40; y += 40) { const yy = y + ((F.bg * 20) % 40); ctx.beginPath(); ctx.moveTo(edge, yy); ctx.lineTo(edge + (s ? -7 : 7), yy + 14); ctx.lineTo(edge, yy + 28); ctx.closePath(); ctx.fill(); }
     }
     fortDrawBase();
+    if (G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver') fortDrawTurret();
   }
 
   function fortDrawBase() {
@@ -676,6 +728,44 @@
       glow(F.impactX, y, 30, '231,163,113', F.hpHit * 0.95);
       ctx.restore();
     }
+  }
+
+  function fortDrawTurret() {
+    const level = fLv('turret');
+    if (!level) return;
+    const t = F.turret;
+    const width = 10 + level * 2;
+    const length = 21 + level * 2;
+    ctx.save();
+    ctx.translate(W / 2, FTURRET.Y);
+    ctx.fillStyle = '#10293e';
+    poly([-width, 10, -width + 4, 3, width - 4, 3, width, 10, width, 14, -width, 14]);
+    ctx.fillStyle = '#6799ad';
+    ctx.fillRect(-width + 3, 7, 2 * width - 6, 2);
+    for (let i = 0; i < level; i++) {
+      ctx.fillStyle = level === FTURRET.MAX ? '#ffda91' : '#9ae5f1';
+      ctx.fillRect(5 * (i - (level - 1) / 2) - 1, 10, 2, 2);
+    }
+    ctx.rotate(t.angle);
+    const recoil = 7 * (t.recoil / FTURRET.RECOIL) ** 2;
+    const barrel = 3 + level * 0.55;
+    ctx.translate(0, recoil);
+    ctx.fillStyle = '#19384d';
+    ctx.fillRect(-barrel - 1.5, -length, 2 * barrel + 3, length);
+    ctx.fillStyle = '#9cc5d5';
+    ctx.fillRect(-barrel, -length, 2 * barrel, length);
+    ctx.fillStyle = '#426f85';
+    ctx.fillRect(0, -length, barrel, length);
+    ctx.fillStyle = level === FTURRET.MAX ? '#ffda91' : '#d5f6ff';
+    ctx.fillRect(-barrel - 1.5, -length, 2 * barrel + 3, 3);
+    if (level >= 3) ctx.fillRect(-barrel - 1, -length + 8, 2 * barrel + 2, 2);
+    if (t.recoil > 0.15) glow(0, -length - 3, 15, '184,237,255', 0.85);
+    ctx.translate(0, -recoil);
+    ctx.fillStyle = '#284d65';
+    poly([-width * 0.65, 1, -width * 0.48, -8, width * 0.48, -8, width * 0.65, 1, width * 0.48, 6, -width * 0.48, 6]);
+    ctx.fillStyle = '#a9e9f3';
+    ctx.beginPath(); ctx.arc(0, -1, 2 + level * 0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   function fortDrawShip() {
@@ -746,14 +836,15 @@
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i]; if (s.homing) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
-        glow(s.x, s.y, 9, dd ? '255,170,110' : '255,220,140', 0.7);
-        const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+        glow(s.x, s.y, s.turret ? 13 : 9, s.turret ? '140,220,255' : dd ? '255,170,110' : '255,220,140', 0.7);
+        const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, s.turret ? '#c7f5ff' : 'rgba(255,240,200,0.9)'); g.addColorStop(1, s.turret ? 'rgba(110,212,255,0)' : 'rgba(255,170,80,0)');
         ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + tx, s.y + ty); ctx.stroke();
       }
       ctx.restore(); ctx.lineCap = 'butt';
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
+        if (s.turret) { ctx.beginPath(); ctx.arc(s.x, s.y, 3.2 + s.turret * 0.35, 0, Math.PI * 2); ctx.fill(); continue; }
         if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
         const a = Math.atan2(s.vy, s.vx) + Math.PI / 2;      // güdümlü füze: gövde, burun, kanatçık, alev
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);

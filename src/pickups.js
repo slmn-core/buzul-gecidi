@@ -6,8 +6,8 @@
 (function () {
   'use strict';
 
-  const TILE = { pw: '#ff7a1f', sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', x2: '#d9a21b', dd: '#e0452b', goldShot: '#9e6716', goldBoss: '#a35c0b' };
-  const RGB = { pw: '255,140,50', sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '220,235,255', tm: '80,170,255', gh: '220,230,255', fu: '255,186,104', x2: '255,225,80', dd: '255,110,80', goldShot: '255,214,94', goldBoss: '255,195,73' };
+  const TILE = { pw: '#ff7a1f', sh: '#2f8fe8', wing: '#1fae6a', mag: '#d0369a', wd: '#17a594', sk: '#5a6f8c', tm: '#2a6fd0', gh: '#8a9bc4', fu: '#d26a1a', x2: '#d9a21b', dd: '#e0452b', goldShot: '#9e6716', goldBoss: '#a35c0b', turret: '#2d667e' };
+  const RGB = { pw: '255,140,50', sh: '80,170,255', wing: '80,240,150', mag: '255,90,200', wd: '120,255,230', sk: '220,235,255', tm: '80,170,255', gh: '220,230,255', fu: '255,186,104', x2: '255,225,80', dd: '255,110,80', goldShot: '255,214,94', goldBoss: '255,195,73', turret: '136,231,248' };
   const WHITE = '#ffffff';
 
   const circ = (x, y, r) => 'M' + (x - r) + ',' + y + ' a' + r + ',' + r + ' 0 1 0 ' + 2 * r + ',0 a' + r + ',' + r + ' 0 1 0 ' + -2 * r + ',0 Z ';
@@ -63,6 +63,11 @@
       { d: ell(-3, 2.5, 8, 5), f: WHITE, s: 'T', w: 1.4 },
       { d: ell(3, -3, 8, 5), f: WHITE, s: 'T', w: 1.4 },
       { txt: '2', x: 3, y: -0.5, size: 7, f: '#8a6408' }
+    ],
+    turret: [
+      { d: 'M-5,2 L-5,-3 L1,-3 L6,-12 L11,-9 L6,1 L8,5 L-8,5 Z M-11,7 L11,7 L13,11 L-13,11 Z', f: WHITE },
+      { d: circ(0, 1, 2), f: 'T' },
+      { d: 'M8,-5 L4,-7', s: 'T', w: 1.5 }
     ],
     goldShot: [      // parçalanan buz kristali
       { d: 'M0,-11 L8,-6 L8,5 L0,11 L-8,5 L-8,-6 Z', f: WHITE },
