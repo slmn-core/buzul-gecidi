@@ -2593,7 +2593,7 @@
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
     const damage = Math.max(1, F.openingHp * (1 + level * 0.55));
-    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, pierce: 0 });
+    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, dmg: damage, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
     t.cooldown = FTURRET.INTERVAL;
     t.recoil = FTURRET.RECOIL;
     A.play('hit');
@@ -2623,8 +2623,19 @@
     shot.vx = Math.sin(angle) * FTURRET.SPEED;
     shot.vy = -Math.cos(angle) * FTURRET.SPEED;
   }
+  function fortKnockback(block, dx, dy, strength) {
+    if (block.h <= 0) return;
+    const mass = fBW(block) * fBH(block) / (FT.LANE_WIDTH * 32);
+    const length = Math.hypot(dx, dy) || 1;
+    block.kickX = clamp((block.kickX || 0) + dx / length * strength / mass, -145, 145);
+    block.kickY = clamp((block.kickY || 0) + dy / length * strength / mass, -110, 38);
+  }
   function fortTurretImpact(block, shot) {
     fortDamage(block, shot.dmg, false, false);
+    if (shot.turret >= 4) {
+      const contact = clamp((block.x - shot.x) / (fBW(block) / 2), -1, 1);
+      fortKnockback(block, shot.vx / FTURRET.SPEED + contact * 1.7, shot.vy / FTURRET.SPEED, shot.turret === 5 ? 113 : 91);
+    }
     fortIceDust(shot.x, shot.y, 24 + shot.turret * 6, false);
     if (shot.turret < 3) return;
     const radius = 86 + (shot.turret - 3) * 12;
@@ -2632,6 +2643,7 @@
     for (const other of F.blocks) {
       if (other !== block && other.h > 0 && Math.hypot(other.x - block.x, other.y - block.y) < radius) {
         fortDamage(other, splash, false, true);
+        if (shot.turret >= 4) fortKnockback(other, other.x - block.x, other.y - block.y, 44);
       }
     }
     if (F.parts.length < FT.MAX_PARTS) F.parts.push({ k: 'ring', x: block.x, y: block.y, vx: 0, vy: 0, tl: 0.28, max: 0.28, life: 1, r: radius, g: 0 });
@@ -2686,6 +2698,28 @@
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
+  function fortGuideDroneMissile(shot, dt) {
+    if (!shot.target || shot.target.h <= 0) {
+      shot.target = null;
+      let best = Infinity;
+      for (const block of F.blocks) {
+        if (block.h <= 0) continue;
+        const distance = Math.hypot(block.x - shot.x, block.y - shot.y);
+        if (distance < best) { best = distance; shot.target = block; }
+      }
+    }
+    if (!shot.target) return;
+    const dx = shot.target.x - shot.x, dy = shot.target.y - shot.y;
+    const heading = Math.atan2(shot.vy, shot.vx);
+    const difference = Math.atan2(dy, dx) - heading;
+    const turn = Math.atan2(Math.sin(difference), Math.cos(difference));
+    const angle = heading + clamp(turn, -4.8 * dt, 4.8 * dt);
+    const tightTurn = Math.abs(turn) > 0.8 && Math.hypot(dx, dy) < 135;
+    const speed = approach(Math.hypot(shot.vx, shot.vy), tightTurn ? 265 : 460, 420 * dt);
+    shot.vx = Math.cos(angle) * speed;
+    shot.vy = Math.sin(angle) * speed;
+  }
+
   function fortPlay(dt) {
     dt *= FORT_PLAY_SPEED;
     const L = F.sv.levels;
@@ -2710,6 +2744,14 @@
       const b = F.blocks[i];
       if (b.flash > 0) b.flash -= dt * 8;
       b.y += v * dt;
+      if (b.kickX || b.kickY) {
+        b.x = clamp(b.x + b.kickX * dt, fBW(b) / 2, W - fBW(b) / 2);
+        b.y += b.kickY * dt;
+        const damping = Math.exp(-4.4 * dt);
+        b.kickX *= damping;
+        b.kickY *= damping;
+        if (Math.abs(b.kickX) + Math.abs(b.kickY) < 0.5) b.kickX = b.kickY = 0;
+      }
       if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
     if (G.mode !== 'fort') return;
@@ -2722,11 +2764,9 @@
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
       if (s.turret) fortRetargetShell(s, v, dt);
-      if (s.homing) {      // ana oyundaki gibi güdümlü füze: en yakın bloğa yönelir, duman bırakır
-        let tg = null, bd = 1e9;
-        for (let j = 0; j < F.blocks.length; j++) { const b = F.blocks[j]; if (b.h <= 0 || b.y > s.y) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (d < bd) { bd = d; tg = b; } }
-        const tx = tg ? tg.x - s.x : 0, ty = tg ? tg.y - s.y : -1, dl = Math.hypot(tx, ty) || 1;
-        s.vx = approach(s.vx, tx / dl * 460, 1300 * dt); s.vy = approach(s.vy, ty / dl * 460, 1300 * dt);
+      if (s.homing) {
+        s.flight = (s.flight || 0) + dt;
+        fortGuideDroneMissile(s, dt);
         s.exhaust = (s.exhaust || 0) - dt;
         if (s.exhaust <= 0) {
           s.exhaust = 0.08;
@@ -2739,13 +2779,15 @@
         }
       }
       s.x += s.vx * dt; s.y += s.vy * dt;
-      let gone = s.y < -90 || s.x < 0 || s.x > W;
+      let gone = s.homing
+        ? s.flight > 6 || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
+        : s.y < -90 || s.x < 0 || s.x > W;
       if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
-          if (b.h <= 0 || b.id === s.last) continue;
+          if (b.h <= 0 || b.id === s.last || s.hits?.has(b.id)) continue;
           if (Math.abs(s.x - b.x) <= fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            if (s.turret) fortTurretImpact(b, s);
+            if (s.turret) { s.hits.add(b.id); fortTurretImpact(b, s); }
             else fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
