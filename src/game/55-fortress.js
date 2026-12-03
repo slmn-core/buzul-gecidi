@@ -247,18 +247,24 @@
     }
     return { cx: cx, cy: cy, rays: rays, web: web };
   }
-  const ICE_TOP = '#d8f1ff', ICE_MID = '#9fd6f7', ICE_LOW = '#6fb6e6';
   function fortChips(b, sx) {      // her vuruşta alt kenardan buz kırıntısı + kıvılcım
     if (F.parts.length > FT.MAX_PARTS - 30) return;
     const y = b.y + fBH(b) / 2 - 2;
-    for (let i = 0; i < 2; i++) F.parts.push({ k: 'chip', x: sx + rand(-4, 4), y: y, vx: rand(-90, 90), vy: rand(20, 120), tl: rand(0.25, 0.45), max: 0.45, life: 1, r: rand(1.4, 2.6), rot: rand(0, 6.3), vr: rand(-14, 14), c: Math.random() < 0.5 ? '#ffffff' : ICE_MID });
+    for (let i = 0; i < 2; i++) {
+      const life = rand(0.16, 0.32);
+      F.parts.push({ k: 'powder', x: sx + rand(-4, 4), y, vx: rand(-55, 55), vy: rand(15, 65),
+        tl: life, max: life, life: 1, r: rand(0.55, 1.05), g: 70, drag: 2 });
+    }
     F.parts.push({ k: 'spark', x: sx, y: y, vx: 0, vy: 0, tl: 0.12, max: 0.12, life: 1, r: 7, g: 0 });
   }
   function fortCrackBurst(b) {      // çatlak büyüdükçe bloktan parça kopar
     const w = fBW(b), h = fBH(b), n = b.boss ? 8 : 4;
     for (let i = 0; i < n && F.parts.length < FT.MAX_PARTS; i++) {
-      const x = b.x + b.cr.cx + rand(-w * 0.25, w * 0.25), y = b.y + b.cr.cy + rand(-h * 0.2, h * 0.3), s = rand(2.5, 4.5);
-      F.parts.push({ k: 'shard', x: x, y: y, vx: rand(-70, 70), vy: rand(-40, 80), tl: rand(0.45, 0.7), max: 0.7, life: 1, rot: rand(0, 6.3), vr: rand(-10, 10), pts: [[-s, -s * 0.6], [s * 0.9, -s * 0.4], [s * 0.3, s * 0.8], [-s * 0.7, s * 0.5]], c: Math.random() < 0.5 ? ICE_TOP : ICE_MID });
+      const x = b.x + b.cr.cx + rand(-w * 0.25, w * 0.25);
+      const y = b.y + b.cr.cy + rand(-h * 0.2, h * 0.3);
+      const life = rand(0.22, 0.5);
+      F.parts.push({ k: 'powder', x, y, vx: rand(-60, 60), vy: rand(-34, 40),
+        tl: life, max: life, life: 1, r: rand(0.65, 1.2), g: 65, drag: 2.7 });
     }
     F.parts.push({ k: 'mist', x: b.x + b.cr.cx, y: b.y + b.cr.cy, vx: 0, vy: 10, tl: 0.5, max: 0.5, life: 1, r: b.boss ? 30 : 16, g: 0 });
     A.play('shatter');
@@ -281,35 +287,18 @@
     }
     if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
-  function fortShatter(b) {      // blok gerçek parçalara bölünür: döner, düşer; halka + buz sisi
-    const w = fBW(b), h = fBH(b), cols = b.boss ? 7 : 3, rows = 2, gx = [], gy = [];
-    for (let i = 0; i <= cols; i++) { gx.push([]); for (let j = 0; j <= rows; j++) { const ex = i === 0 || i === cols, ey = j === 0 || j === rows; gx[i].push(-w / 2 + w * i / cols + (ex ? 0 : rand(-w / cols * 0.3, w / cols * 0.3))); if (i === 0) gy.push(-h / 2 + h * j / rows); } }
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const yj = (q) => gy[q] + (q === 0 || q === rows ? 0 : rand(-h * 0.12, h * 0.12));
-      const y0 = yj(j), y1 = yj(j + 1);
-      const quad = [[gx[i][j], y0], [gx[i + 1][j], y0], [gx[i + 1][j + 1], y1], [gx[i][j + 1], y1]];
-      const tri = Math.random() < 0.5 ? [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]] : [[quad[0], quad[1], quad[3]], [quad[1], quad[2], quad[3]]];
-      for (let t = 0; t < 2; t++) {
-        const P = tri[t], mx = (P[0][0] + P[1][0] + P[2][0]) / 3, my = (P[0][1] + P[1][1] + P[2][1]) / 3, d = Math.hypot(mx, my) || 1, sp = rand(70, b.boss ? 230 : 160);
-        F.parts.push({ k: 'shard', x: b.x + mx, y: b.y + my, vx: mx / d * sp + rand(-20, 20), vy: my / d * sp * 0.6 - rand(40, 120), tl: rand(0.6, 1), max: 1, life: 1, rot: 0, vr: rand(-9, 9), tumble: rand(4, 11), pts: P.map((q) => [q[0] - mx, q[1] - my]), c: my < 0 ? ICE_TOP : ICE_MID, edge: true });
-      }
-    }
-    for (let i = 0; i < (b.boss ? 18 : 8); i++) F.parts.push({ k: 'chip', x: b.x + rand(-w / 2, w / 2), y: b.y + rand(-h / 2, h / 2), vx: rand(-150, 150), vy: rand(-160, 40), tl: rand(0.35, 0.7), max: 0.7, life: 1, r: rand(1.2, 2.6), rot: 0, vr: rand(-14, 14), c: '#ffffff' });
-    F.parts.push({ k: 'ring', x: b.x, y: b.y, vx: 0, vy: 0, tl: 0.35, max: 0.35, life: 1, r: b.boss ? 150 : 44, g: 0 });
-    fortIceDust(b.x, b.y, w, b.boss);
-  }
   function fortPowderShatter(b, impactX) {
     const w = fBW(b), h = fBH(b);
-    const x = clamp(impactX, b.x - w * 0.36, b.x + w * 0.36);
-    const clouds = G.set.lowq ? 5 : b.boss ? 15 : 10;
+    const instant = impactX != null;
+    const clouds = G.set.lowq ? 5 : b.boss ? 15 : instant ? 10 : 8;
     for (let i = 0; i < clouds; i++) {
       const offset = (i + 0.5) / clouds - 0.5;
-      const life = rand(0.75, 1.24);
+      const life = instant ? rand(0.75, 1.24) : rand(0.56, 0.98);
       F.parts.push({ k: 'frostCloud', x: b.x + offset * w, y: b.y + rand(-7, 8),
         vx: offset * rand(85, 165), vy: rand(-52, -14), tl: life, max: life, life: 1,
         r: rand(14, 23) * (b.boss ? 1.28 : 1), g: -8, drag: 1.8, rot: rand(-0.5, 0.5), vr: rand(-0.8, 0.8) });
     }
-    const grains = G.set.lowq ? 18 : b.boss ? 66 : 45;
+    const grains = G.set.lowq ? 18 : b.boss ? 66 : instant ? 45 : 32;
     for (let i = 0; i < grains; i++) {
       const dx = rand(-w * 0.48, w * 0.48), dy = rand(-h * 0.42, h * 0.42);
       const life = rand(0.28, 0.82);
@@ -317,16 +306,11 @@
         vx: dx / w * rand(175, 310) + rand(-48, 48), vy: rand(-135, 42),
         tl: life, max: life, life: 1, r: rand(0.55, 1.75), g: 108, drag: 2.6 });
     }
-    const shards = G.set.lowq ? 6 : b.boss ? 20 : 12;
-    for (let i = 0; i < shards; i++) {
-      const px = b.x + rand(-w * 0.46, w * 0.46), dy = rand(-h * 0.42, h * 0.42);
-      const r = rand(1.8, 4.3), life = rand(0.33, 0.66);
-      F.parts.push({ k: 'shard', x: px, y: b.y + dy, vx: clamp((px - x) * 3, -170, 170) + rand(-55, 55), vy: rand(-178, 35),
-        tl: life, max: life, life: 1, rot: rand(0, 6.3), vr: rand(-13, 13),
-        pts: [[-r, -r * 0.45], [r * 0.26, -r], [r, r * 0.7]], c: i % 2 ? ICE_TOP : ICE_MID, edge: true });
+    if (instant) {
+      const impact = clamp(impactX - b.x, -w * 0.36, w * 0.36);
+      F.parts.push({ k: 'frostFracture', x: b.x, y: b.y, vx: 0, vy: 0, g: 0,
+        tl: 0.16, max: 0.16, life: 1, w, h, impact, rays: b.cr.rays });
     }
-    F.parts.push({ k: 'frostFracture', x: b.x, y: b.y, vx: 0, vy: 0, g: 0,
-      tl: 0.16, max: 0.16, life: 1, w, h, impact: x - b.x, rays: b.cr.rays });
     if (F.parts.length > FT.MAX_PARTS) F.parts.splice(0, F.parts.length - FT.MAX_PARTS);
   }
   function fortSnowfall(block) {
@@ -341,8 +325,7 @@
   function fortBreak(b, instantX) {
     const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
-    if (instantX == null) fortShatter(b);
-    else fortPowderShatter(b, instantX);
+    fortPowderShatter(b, instantX);
     fortSnowfall(b);
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
@@ -773,27 +756,6 @@
     } else if (p.k === 'powder') {
       ctx.fillStyle = 'rgba(225,246,255,' + a * 0.88 + ')';
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r, p.r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-    } else if (p.k === 'shard') {
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, a * 1.6);
-      const tilt = p.tumble ? Math.cos((p.max - p.tl) * p.tumble) : 1;
-      const shine = Math.abs(tilt);
-      ctx.scale(Math.max(0.24, shine), 1);
-      ctx.beginPath(); for (let i = 0; i < p.pts.length; i++) ctx.lineTo(p.pts[i][0], p.pts[i][1]); ctx.closePath();
-      const edge = p.edge ? p.pts[0] : [-4, -4], far = p.edge ? p.pts[2] : [4, 4];
-      const facet = ctx.createLinearGradient(edge[0], edge[1], far[0], far[1]);
-      facet.addColorStop(0, tilt >= 0 ? '#eefbff' : '#abcde1');
-      facet.addColorStop(0.35, p.c);
-      facet.addColorStop(1, tilt >= 0 ? '#477da6' : '#315775');
-      ctx.fillStyle = facet; ctx.fill(); ctx.strokeStyle = 'rgba(40,90,140,0.85)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.pts[0][0], p.pts[0][1]); ctx.lineTo(p.pts[1][0], p.pts[1][1]); ctx.stroke();      // kesik kenar parlaması
-      if (p.tumble && shine > 0.84) {
-        ctx.fillStyle = 'rgba(240,252,255,' + (shine - 0.84) * 2.6 + ')';
-        const [corner, side, tip] = p.pts;
-        poly([corner[0], corner[1], side[0], side[1], (tip[0] + corner[0]) * 0.5, (tip[1] + corner[1]) * 0.5]);
-      }
-      ctx.restore();
-    } else if (p.k === 'chip') {
-      ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r * 0.6, p.r * 2, p.r * 1.2); ctx.restore(); ctx.globalAlpha = 1;
     } else if (p.k === 'spark') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p.x, p.y, p.r * (1.4 - a * 0.4), '220,245,255', a); ctx.restore();
     } else if (p.k === 'ring') {
