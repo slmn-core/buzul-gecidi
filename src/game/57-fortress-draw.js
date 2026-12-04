@@ -145,26 +145,98 @@
     if (age < 0.24) glow(0, 0, 21 + age * 85, '255,215,136', (1 - age / 0.24) * 0.7);
     ctx.restore();
   }
+  function fortBoltPoints(from, to, seed, depth) {      // orta nokta kaydırmalı kırık yol
+    let pts = [[from.x, from.y], [to.x, to.y]];
+    const len = Math.hypot(to.x - from.x, to.y - from.y) || 1, nx = -(to.y - from.y) / len, ny = (to.x - from.x) / len;
+    let amp = len * 0.2;
+    for (let g = 0; g < (depth || 4); g++) {
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const o = pts[i - 1], n = pts[i], off = (hash(seed + g * 17.3 + i * 3.7) - 0.5) * amp;
+        next.push([(o[0] + n[0]) / 2 + nx * off, (o[1] + n[1]) / 2 + ny * off], n);
+      }
+      pts = next; amp *= 0.55;
+    }
+    return pts;
+  }
+  function fortDrawMine(mine) {      // deniz mayını: çelik küre, boynuzlar, perçin kuşağı, yanıp sönen ışık
+    const x = mine.x, y = mine.y + Math.sin(G.t * 2.2 + mine.x) * 1.5, R = 9;
+    const ping = (G.t * 0.9 + mine.x * 0.01) % 1;      // yakınlık taraması
+    ctx.strokeStyle = 'rgba(255,90,90,' + (0.3 * (1 - ping)) + ')'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, R + ping * (FORT_ASSIST_MINE_RADIUS - R), 0, 6.3); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x + 2, y + R + 3, R, 3, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#2b2f3a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const ang = i * 0.785 + 0.39; ctx.moveTo(x + Math.cos(ang) * (R - 1), y + Math.sin(ang) * (R - 1)); ctx.lineTo(x + Math.cos(ang) * (R + 4.5), y + Math.sin(ang) * (R + 4.5)); }
+    ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = '#8b93a3';
+    for (let i = 0; i < 8; i++) { const ang = i * 0.785 + 0.39; ctx.beginPath(); ctx.arc(x + Math.cos(ang) * (R + 4.5), y + Math.sin(ang) * (R + 4.5), 1.5, 0, 6.3); ctx.fill(); }
+    const body = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, R);
+    body.addColorStop(0, '#7b8494'); body.addColorStop(0.45, '#3a3f4c'); body.addColorStop(1, '#12141b');
+    ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#0a0b10'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(160,170,185,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, y + 1, R - 0.5, 2.6, 0, 0, Math.PI); ctx.stroke();      // kuşak
+    ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.ellipse(x - 3.5, y - 4.5, 2.4, 1.3, -0.6, 0, 6.3); ctx.fill();
+    const on = (G.t * 3 + mine.y * 0.05) % 1 < 0.35;      // uyarı ışığı
+    if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x, y, 9, '255,60,50', 0.8); ctx.restore(); }
+    ctx.fillStyle = on ? '#ff5a4a' : '#5a1512'; ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.3); ctx.fill();
+  }
   function fortDrawPart(p) {
     const a = clamp(p.life, 0, 1);
-    if (p.k === 'assistBolt') {
+    if (p.k === 'assistBolt') {      // gerçekçi şimşek: kırık dallanan yol, beyaz çekirdek, kızıl hale, titreşim
+      const age = 1 - a, frame = Math.floor(age * 7);      // ömür boyunca birkaç kez yeniden çakar
+      const flick = age < 0.12 ? 1 : (0.45 + 0.55 * hash(frame * 5.7)) * a;
       ctx.save();
-      ctx.globalAlpha = a;
-      ctx.globalCompositeOperation = 'screen';
-      ctx.beginPath();
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (age < 0.14) { ctx.fillStyle = 'rgba(255,225,215,' + (0.22 * (1 - age / 0.14)) + ')'; ctx.fillRect(0, 0, W, H); }      // çakma anı
+      const main = new Path2D(), twigs = new Path2D();
       for (const [index, [from, to]] of p.paths.entries()) {
-        const dx = to.x - from.x, dy = to.y - from.y;
-        const salt = index * 17 + Math.floor((1 - a) * 9);
-        ctx.moveTo(from.x, from.y);
-        for (let i = 1; i < 6; i++) {
-          const wiggle = (hash(salt + i * 2.3) - 0.5) * 0.23;
-          ctx.lineTo(from.x + dx * i / 6 - dy * wiggle, from.y + dy * i / 6 + dx * wiggle);
+        const pts = fortBoltPoints(from, to, index * 31 + frame * 13);
+        main.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) main.lineTo(pts[i][0], pts[i][1]);
+        for (let t = 0; t < 2; t++) {      // yan dallar: ana yoldan ayrılıp söner
+          const at = 2 + Math.floor(hash(index * 9.1 + t * 3.3 + frame) * (pts.length - 4)), o = pts[at], n = pts[at + 1];
+          const ang = Math.atan2(n[1] - o[1], n[0] - o[0]) + (hash(index + t * 7.7 + frame * 2.1) - 0.5) * 1.9, len = 16 + hash(index * 2.3 + t) * 26;
+          const twig = fortBoltPoints({ x: o[0], y: o[1] }, { x: o[0] + Math.cos(ang) * len, y: o[1] + Math.sin(ang) * len }, index * 53 + t * 11 + frame, 3);
+          twigs.moveTo(twig[0][0], twig[0][1]);
+          for (let i = 1; i < twig.length; i++) twigs.lineTo(twig[i][0], twig[i][1]);
         }
-        ctx.lineTo(to.x, to.y);
+        glow(to.x, to.y, 26, '255,150,120', 0.55 * flick);      // isabet noktası
       }
-      ctx.strokeStyle = 'rgba(255,111,44,0.48)'; ctx.lineWidth = 14; ctx.stroke();
-      ctx.strokeStyle = '#ffb258'; ctx.lineWidth = 5; ctx.stroke();
-      ctx.strokeStyle = '#fff5d2'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.globalAlpha = flick;
+      ctx.strokeStyle = 'rgba(255,60,40,0.16)'; ctx.lineWidth = 18; ctx.stroke(main);
+      ctx.strokeStyle = 'rgba(255,110,90,0.5)'; ctx.lineWidth = 6; ctx.stroke(main);
+      ctx.strokeStyle = 'rgba(255,120,100,0.4)'; ctx.lineWidth = 3; ctx.stroke(twigs);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke(main);
+      ctx.strokeStyle = 'rgba(255,240,235,0.85)'; ctx.lineWidth = 1; ctx.stroke(twigs);
+      ctx.restore();
+    } else if (p.k === 'assistBlast') {      // mayın patlaması: beyaz çakma, ateş topu, şok halkası, duman, şarapnel
+      const age = 1 - a, r = p.r;
+      ctx.save(); ctx.translate(p.x, p.y);
+      ctx.globalCompositeOperation = 'lighter';
+      if (age < 0.25) { const k = 1 - age / 0.25; glow(0, 0, r * (0.5 + age * 2.4), '255,250,235', 0.95 * k); }
+      const fr = r * (0.25 + 0.75 * Math.min(1, age * 2.6)), fa = Math.max(0, 1 - age * 1.9);
+      if (fa > 0) {
+        const fire = ctx.createRadialGradient(0, 0, 0, 0, 0, fr);
+        fire.addColorStop(0, 'rgba(255,245,200,' + fa + ')'); fire.addColorStop(0.35, 'rgba(255,170,60,' + fa * 0.9 + ')');
+        fire.addColorStop(0.75, 'rgba(210,60,20,' + fa * 0.55 + ')'); fire.addColorStop(1, 'rgba(120,20,10,0)');
+        ctx.fillStyle = fire; ctx.beginPath(); ctx.arc(0, 0, fr, 0, 6.3); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,235,210,' + Math.max(0, 0.8 - age * 1.4) + ')'; ctx.lineWidth = 3 * a + 0.5;
+      ctx.beginPath(); ctx.arc(0, 0, r * (0.3 + age * 1.25), 0, 6.3); ctx.stroke();      // şok halkası
+      ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,200,120,' + a + ')'; ctx.lineWidth = 1.6; ctx.beginPath();
+      for (let i = 0; i < 10; i++) {      // şarapnel izleri
+        const ang = i * 0.628 + hash(p.seed + i) * 0.5, d0 = r * (0.2 + age * (0.9 + hash(p.seed + i * 3) * 0.7)), d1 = d0 + 9 * a;
+        ctx.moveTo(Math.cos(ang) * d0, Math.sin(ang) * d0); ctx.lineTo(Math.cos(ang) * d1, Math.sin(ang) * d1);
+      }
+      ctx.stroke();
+      ctx.globalCompositeOperation = 'source-over';
+      if (age > 0.18) {      // duman: ateş söndükçe koyulaşıp yükselir
+        const sa = Math.min(1, (age - 0.18) * 4) * a * 0.55;
+        for (let i = 0; i < 6; i++) {
+          const ang = i * 1.05 + hash(p.seed + i * 5) * 0.8, d = r * (0.25 + age * 0.55), sr = r * (0.2 + age * 0.3);
+          ctx.fillStyle = 'rgba(38,36,44,' + sa + ')'; ctx.beginPath(); ctx.arc(Math.cos(ang) * d, Math.sin(ang) * d - age * 16, sr, 0, 6.3); ctx.fill();
+        }
+      }
       ctx.restore();
     } else if (p.k === 'goldPulse') {
       fortDrawGoldPulse(p, a);
@@ -541,6 +613,19 @@
     }
     const progress = clamp((assist.time - FORT_ASSIST_PANEL_TIME) / FORT_ASSIST_PASS_TIME, 0, 1);
     const point = fortAssistPoint(assist, progress);
+    if (pilot.id === 1) {      // buz fırtınası: beyazlaşan hava, yatay savrulan kar çizgileri
+      const gust = Math.sin(progress * Math.PI);
+      ctx.save();
+      ctx.fillStyle = 'rgba(200,232,255,' + (0.16 * gust) + ')'; ctx.fillRect(0, 0, W, FT.LINE_Y);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 46; i++) {
+        const sp = 620 + hash(i * 3.1) * 520, len = 14 + hash(i * 7.7) * 30;
+        const x = ((hash(i * 1.7) * (W + 120) + side * G.t * sp) % (W + 120) + W + 120) % (W + 120) - 60, y = hash(i * 5.3) * FT.LINE_Y + Math.sin(G.t * 3 + i) * 6;
+        ctx.strokeStyle = 'rgba(255,255,255,' + ((0.25 + hash(i * 9.9) * 0.5) * gust) + ')'; ctx.lineWidth = 0.8 + hash(i * 2.9) * 1.4;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - side * len, y - len * 0.22); ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.save(); ctx.globalCompositeOperation = 'screen';
     const art = dischargeSprites(pilot.id);
     for (let i = 1; i <= 10; i++) {
@@ -567,14 +652,7 @@
     const playing = G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver';
     if (playing) {
       fortDrawSnow();
-      for (const mine of F.assistMines) {
-        glow(mine.x, mine.y, 18, '255,82,108', 0.61);
-        ctx.strokeStyle = 'rgba(255,114,144,0.31)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.arc(mine.x, mine.y, 15 + Math.sin(G.t * 9 + mine.y) * 3, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#231c32'; ctx.beginPath(); ctx.arc(mine.x, mine.y, 6, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ff8296'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = '#ffd4da'; ctx.fillRect(mine.x - 1, mine.y - 1, 2, 2);
-      }
+      for (const mine of F.assistMines) fortDrawMine(mine);
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
@@ -591,14 +669,21 @@
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
-        if (s.assistLance) {
+        if (s.assistLance) {      // buz sarkıtı: yontulmuş kristal, kırılan ışık, arkasında kırağı sisi
           ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2);
-          glow(0, 0, 19, '131,231,255', 0.75);
-          const wake = ctx.createLinearGradient(0, 6, 0, 47);
-          wake.addColorStop(0, '#94eaff'); wake.addColorStop(1, 'rgba(90,178,247,0)');
-          ctx.fillStyle = wake; poly([-4,7, 4,7, 0,47]);
-          ctx.fillStyle = '#7edbf2'; poly([0,-17, 3,-5, 0,17, -3,-5]);
-          ctx.fillStyle = '#f0fbff'; poly([0,-15, 1.3,-6, 0,10, -1.3,-6]);
+          const mist = ctx.createLinearGradient(0, 10, 0, 78);
+          mist.addColorStop(0, 'rgba(215,242,255,0.5)'); mist.addColorStop(1, 'rgba(160,210,245,0)');
+          ctx.fillStyle = mist; poly([-7, 12, 7, 12, 12, 78, -12, 78]);
+          ctx.fillStyle = 'rgba(255,255,255,0.8)';
+          for (let q = 0; q < 5; q++) { const hy = 20 + ((G.t * 160 + q * 37 + s.x) % 56), hx = (hash(q * 4.1 + Math.floor(s.x)) - 0.5) * 16; ctx.fillRect(hx, hy, 1.6, 1.6); }      // kopan kırağı
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -6, 16, '150,225,255', 0.55); ctx.restore();
+          const ice = ctx.createLinearGradient(-6, 0, 6, 0);
+          ice.addColorStop(0, '#2f6fa8'); ice.addColorStop(0.35, '#9fdcf7'); ice.addColorStop(0.55, '#f4fdff'); ice.addColorStop(1, '#4f97cc');
+          ctx.fillStyle = ice; poly([0, -26, 4, -10, 5.5, 8, 2.5, 18, -2.5, 18, -5.5, 8, -4, -10]);
+          ctx.strokeStyle = 'rgba(20,60,100,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();      // yüzey çizgileri
+          ctx.moveTo(0, -26); ctx.lineTo(0.8, 17); ctx.moveTo(0, -26); ctx.lineTo(-3.2, 6); ctx.moveTo(4, -10); ctx.lineTo(1, 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.9)'; poly([0, -26, 1.6, -14, 0, -9, -1.2, -15]);
           ctx.restore(); continue;
         }
         if (s.gold) {

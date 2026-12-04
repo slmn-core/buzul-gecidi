@@ -183,13 +183,7 @@
   }
 
   function fortMoveIce(block, speed, dt) {
-    if (block.boss) {
-      const before = block.motionT;
-      block.motionT += dt;
-      if (block.motion === 'sway') block.x = clamp(block.x + 16 * (Math.sin(block.motionT * 1.7) - Math.sin(before * 1.7)), FORT_BANK + 140, W - FORT_BANK - 140);
-      if (block.motion === 'surge') speed *= 0.58 + 0.82 * (0.5 + 0.5 * Math.sin(block.motionT * 3.2)) ** 3;
-    }
-    block.y += speed * dt;
+    block.y += speed * dt;      // bekçi blok da düz iner: yalpalama ve hız dalgalanması kaldırıldı
     if (!block.kickX && !block.kickY) return;
     const edge = FORT_BANK + fBW(block) / 2;
     const nextX = block.x + block.kickX * dt;
@@ -425,7 +419,8 @@
             fortAssistHit(b, 0.9, 0.22);
           }
         }
-        F.parts.push({ k: 'spark', x: mine.x, y: mine.y, r: 57, vx: 0, vy: 0, g: 0, tl: 0.32, max: 0.32, life: 1 });
+        F.parts.push({ k: 'assistBlast', x: mine.x, y: mine.y, r: FORT_ASSIST_MINE_RADIUS, seed: mine.x * 7 + mine.y, vx: 0, vy: 0, g: 0, tl: 0.6, max: 0.6, life: 1 });
+        F.shake = Math.max(F.shake, 5);
       }
       if (trigger || mine.life <= 0) F.assistMines.splice(i, 1);
     }
