@@ -21,6 +21,9 @@
 | 30-store-run | mağaza, banner, günlük meydan okuma, oyun başlat/ölüm |
 | 40-player | parçacıklar, otomatik pilot, updatePlayer |
 | 50-enemies-events | güçlendirmeler, yaylım, düşman/bekçi güncelleme, etap olayları, ara bekçiler, ipuçları |
+| 55-fortress | Buz Üssü: durum, akış, dalgalar, hasar, çatlak ağı |
+| 56-fortress-update | Buz Üssü: güncelleme (oynanış, kartlar, taretler, takviyeler) ve girdi |
+| 57-fortress-draw | Buz Üssü: çizim ve çizgi roman girişi |
 | 60-intro-codex-ultis | açılış, koleksiyon verisi, bekçi ultileri, nükleer, kill |
 | 70-update | updateEnts/Shots/Orbs…, ana update |
 | 80-render-world | çizim yardımcıları, su, kıyılar, düşman, altın, atış çizimi |
