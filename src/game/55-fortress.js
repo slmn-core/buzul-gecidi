@@ -403,21 +403,20 @@
   }
 
   // ---- güncelleme
-  function fortFrontRow() {
-    let row = Infinity;
-    for (const block of F.blocks) if (block.h > 0 && block.row < row) row = block.row;
-    return row;
+  function fortTurretTarget(x, y, hits) {
+    let target = null, nearest = Infinity;
+    for (const block of F.blocks) {
+      if (block.h <= 0 || block.y >= H * 0.75 || block.y >= y || hits?.has(block.id)) continue;
+      const distance = Math.hypot(block.x - x, block.y - y);
+      if (distance < nearest) { target = block; nearest = distance; }
+    }
+    return target;
   }
-  function fortTurretTick(t, level, frontRow, dt) {
+  function fortTurretTick(t, level, dt) {
     if (!level) return;
     t.cooldown = Math.max(0, t.cooldown - dt / FORT_PLAY_SPEED);
     t.recoil = Math.max(0, t.recoil - dt);
-    let target = null;
-    for (const block of F.blocks) {
-      if (block.h <= 0 || block.row <= frontRow || block.y >= FTURRET.Y - 24) continue;
-      if (!target || block.row < target.row ||
-          (block.row === target.row && Math.abs(block.x - t.x) < Math.abs(target.x - t.x))) target = block;
-    }
+    const target = fortTurretTarget(t.x, FTURRET.Y);
     if (!target) return;
     const dx = target.x - t.x;
     const dy = target.y - FTURRET.Y;
@@ -427,7 +426,7 @@
     if (t.cooldown > 0 || Math.abs(t.angle - angle) > 0.06 || F.shots.length >= FT.MAX_SHOTS) return;
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
-    F.shots.push({ x, y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
+    F.shots.push({ x, y, launchX: t.x, launchY: FTURRET.Y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
     t.cooldown = fTurretInterval(level);
     t.recoil = FTURRET.RECOIL;
     A.play('fortCannon', { x });
@@ -438,12 +437,7 @@
   function fortRetargetShell(shot, blockSpeed, dt) {
     const previous = shot.target;
     if (previous.h <= 0) {
-      let next = null;
-      for (const block of F.blocks) {
-        if (block.h <= 0 || block.row <= previous.row || block.y >= shot.y) continue;
-        if (!next || block.row < next.row ||
-            (block.row === next.row && Math.abs(block.x - shot.x) < Math.abs(next.x - shot.x))) next = block;
-      }
+      const next = fortTurretTarget(shot.x, shot.y, shot.hits);
       if (!next) return;
       shot.target = next;
       shot.retargeted = true;
@@ -627,6 +621,47 @@
     if (Math.abs(block.kickX) + Math.abs(block.kickY) < 0.5) block.kickX = block.kickY = 0;
   }
 
+  function fortShellContact(block, x0, y0, x1, y1) {
+    let enter = 0, exit = 1;
+    const axes = [
+      [x0 - block.prevX, x1 - block.x, fBW(block) / 2 + 3],
+      [y0 - block.prevY, y1 - block.y, fBH(block) / 2 + 4]
+    ];
+    for (const [start, end, half] of axes) {
+      const delta = end - start;
+      if (!delta) {
+        if (Math.abs(start) > half) return Infinity;
+        continue;
+      }
+      const a = (-half - start) / delta, b = (half - start) / delta;
+      enter = Math.max(enter, Math.min(a, b));
+      exit = Math.min(exit, Math.max(a, b));
+      if (enter > exit) return Infinity;
+    }
+    return enter;
+  }
+
+  function fortShellCollisions(shot, x0, y0) {
+    const { x, y } = shot;
+    while (true) {
+      let first = null, time = Infinity;
+      for (const block of F.blocks) {
+        if (block.h <= 0 || shot.hits.has(block.id)) continue;
+        const contact = fortShellContact(block, x0, y0, x, y);
+        if (contact < time) { first = block; time = contact; }
+      }
+      if (!first) break;
+      shot.x = x0 + (x - x0) * time;
+      shot.y = y0 + (y - y0) * time;
+      shot.hits.add(first.id);
+      fortTurretImpact(first, shot);
+      if (shot.pierce === 0) return true;
+      shot.pierce--;
+    }
+    shot.x = x; shot.y = y;
+    return false;
+  }
+
   function fortPlay(dt) {
     dt *= FORT_PLAY_SPEED;
     const L = F.sv.levels;
@@ -658,14 +693,14 @@
     for (let i = 0; i < F.blocks.length; i++) {
       const b = F.blocks[i];
       if (b.flash > 0) b.flash -= dt * 8;
+      b.prevX = b.x; b.prevY = b.y;
       fortMoveIce(b, v, dt);
       if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
     if (fLv('turret')) {
-      const frontRow = fortFrontRow();
-      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), frontRow, dt);
+      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), dt);
     }
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
@@ -685,17 +720,19 @@
           }
         }
       }
+      const x0 = s.launchX ?? s.x, y0 = s.launchY ?? s.y;
+      s.launchX = s.launchY = undefined;
       s.x += s.vx * dt; s.y += s.vy * dt;
       let gone = s.homing
         ? s.flight > FORT_DRONE_FLIGHT.lifetime || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
         : s.y < -90 || s.x < 0 || s.x > W;
-      if (!gone) {
+      if (s.turret) gone = fortShellCollisions(s, x0, y0) || gone;
+      else if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
-          if (b.h <= 0 || b.id === s.last || s.hits?.has(b.id)) continue;
+          if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) <= fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            if (s.turret) { s.hits.add(b.id); fortTurretImpact(b, s); }
-            else fortHit(b, s.dmg, s.x);
+            fortHit(b, s.dmg, s.x);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
             break;
