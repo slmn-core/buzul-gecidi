@@ -22,6 +22,8 @@
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN DELİCİ', color: '#fff0a1' } };
   const FORT_PILOT_PREVIEW = params.has('test');
   const FORT_ASSIST_PANEL_TIME = 0.95;
+  const FORT_ASSISTS = [{ id: 7, label: 'KARA DUL' }, { id: 2, label: 'KIZIL ŞİMŞEK' }, { id: 1, label: 'KUTUP TİLKİSİ' }];
+  const FORT_ASSIST_DROP = 0.05;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 33;
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
@@ -47,6 +49,10 @@
       const available = FMOD_KEYS.filter(key => fLv(key) < FORT_CARD_CAP[key]);
       if (fTurretLevel(1) < FTURRET.MAX) available.push('turret');
       return available[Math.floor(Math.random() * available.length)] || null;
+    }
+    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance + FORT_ASSIST_DROP && window.COS) {
+      const candidates = FORT_ASSISTS.filter(pilot => pilot.id !== G.av);
+      return 'assist' + candidates[Math.floor(Math.random() * candidates.length)].id;
     }
     return null;
   }
@@ -136,7 +142,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
-    F.assist = null;
+    F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
@@ -417,6 +423,12 @@
   }
 
   function fortActivate(k) {
+    if (k.startsWith('assist')) {
+      const id = Number(k.slice(6));
+      if (F.assist) F.assistQueue.push(id);
+      else fortCallAssist(id);
+      return;
+    }
     if (FORT_CARD_CAP[k] && fLv(k) >= FORT_CARD_CAP[k]) return;
     if (k === 'goldShot') {
       fortGoldPulse();
@@ -694,7 +706,9 @@
       shot.x = x0 + (x - x0) * time;
       shot.y = y0 + (y - y0) * time;
       shot.hits.add(first.id);
-      if (shot.gold) {
+      if (shot.assistLance) {
+        fortAssistHit(first, 0.66, 0.11);
+      } else if (shot.gold) {
         if (first.boss) {
           fortDamage(first, first.maxHp * 0.18, false, false);
           return true;
@@ -772,7 +786,7 @@
       let gone = s.homing
         ? s.flight > FORT_DRONE_FLIGHT.lifetime || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
         : s.y < -90 || s.x < 0 || s.x > W;
-      if (s.turret || s.gold) gone = fortShellCollisions(s, x0, y0) || gone;
+      if (s.turret || s.gold || s.assistLance) gone = fortShellCollisions(s, x0, y0) || gone;
       else if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
@@ -814,13 +828,54 @@
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
   }
-  function fortTestAssist() {
-    if (!FORT_PILOT_PREVIEW || !window.COS || F.assist) return;
-    const pilots = COS.AVATARS.filter(pilot => pilot.id !== G.av);
-    const pilot = pilots[Math.floor(Math.random() * pilots.length)];
+  function fortCallAssist(id) {
+    const pilot = window.COS && COS.AVATARS.find(item => item.id === id);
     if (!pilot) return;
-    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, burst: false, touched: new Set() };
+    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, next: 0 };
     A.play('blastReady');
+  }
+
+  function fortAssistHit(block, normal, boss) {
+    fortDamage(block, block.maxHp * (block.boss ? boss : normal), false, true);
+    fortIceDust(block.x, block.y, 30, false);
+  }
+
+  function fortAssistLightning(point) {
+    const excluded = new Set();
+    const points = [point];
+    let origin = point;
+    for (let hop = 0; hop < 4; hop++) {
+      let nearest = null, distance = hop ? 115 : 190;
+      for (const block of F.blocks) {
+        if (block.h <= 0 || excluded.has(block.id)) continue;
+        const gap = Math.hypot(block.x - origin.x, block.y - origin.y);
+        if (gap < distance) { distance = gap; nearest = block; }
+      }
+      if (!nearest) break;
+      excluded.add(nearest.id);
+      origin = { x: nearest.x, y: nearest.y };
+      points.push(origin);
+      fortAssistHit(nearest, 0.82 - hop * 0.14, 0.19 - hop * 0.025);
+    }
+    if (points.length > 1) F.parts.push({ k: 'assistBolt', points, x: 0, y: 0, vx: 0, vy: 0, g: 0, tl: 0.36, max: 0.36, life: 1 });
+  }
+
+  function fortUpdateAssistMines(dt) {
+    for (let i = F.assistMines.length - 1; i >= 0; i--) {
+      const mine = F.assistMines[i];
+      mine.life -= dt;
+      const trigger = F.blocks.some(b => b.h > 0 && Math.abs(b.x - mine.x) < fBW(b) / 2 + 7 && Math.abs(b.y - mine.y) < fBH(b) / 2 + 7);
+      if (trigger) {
+        A.play('fortIceHeavy', { x: mine.x });
+        for (const b of F.blocks) {
+          if (b.h > 0 && Math.hypot(Math.max(0, Math.abs(b.x - mine.x) - fBW(b) / 2), Math.max(0, Math.abs(b.y - mine.y) - fBH(b) / 2)) < 34) {
+            fortAssistHit(b, 0.78, 0.16);
+          }
+        }
+        F.parts.push({ k: 'spark', x: mine.x, y: mine.y, r: 34, vx: 0, vy: 0, g: 0, tl: 0.23, max: 0.23, life: 1 });
+      }
+      if (trigger || mine.life <= 0) F.assistMines.splice(i, 1);
+    }
   }
 
   function fortAssistPoint(assist, progress) {
@@ -833,16 +888,21 @@
     assist.time += dt;
     if (assist.time < FORT_ASSIST_PANEL_TIME) return true;
     const progress = (assist.time - FORT_ASSIST_PANEL_TIME) / FORT_ASSIST_PASS_TIME;
-    if (progress >= 1) { F.assist = null; return false; }
-    if (progress < 0.24) return false;
-    if (!assist.burst) { assist.burst = true; A.play('blast'); }
-    const point = fortAssistPoint(assist, progress);
-    for (const block of F.blocks) {
-      if (block.h <= 0 || assist.touched.has(block.id)) continue;
-      if (Math.abs(block.y - point.y) > fBH(block) / 2 + 36 || Math.abs(block.x - point.x) > fBW(block) / 2 + 18) continue;
-      assist.touched.add(block.id);
-      block.flash = 0.85;
-      fortIceDust(clamp(point.x, block.x - fBW(block) * 0.35, block.x + fBW(block) * 0.35), block.y, 32, false);
+    if (progress >= 1) {
+      F.assist = null;
+      if (F.assistQueue.length) fortCallAssist(F.assistQueue.shift());
+      return !!F.assist;
+    }
+    const id = assist.pilot.id;
+    const moments = id === 2 ? [0.49] : [0.24, 0.38, 0.52, 0.66, 0.76];
+    while (assist.next < moments.length && progress >= moments[assist.next]) {
+      const point = fortAssistPoint(assist, moments[assist.next++]);
+      if (assist.next === 1) A.play('blast');
+      if (id === 7) F.assistMines.push({ x: point.x, y: point.y, life: 7 });
+      else if (id === 2) fortAssistLightning(point);
+      else if (F.shots.length < FT.MAX_SHOTS) {
+        F.shots.push({ ...point, vx: assist.side * 98, vy: -630, assistLance: true, hits: new Set(), pierce: 1 });
+      }
     }
     return false;
   }
@@ -853,7 +913,10 @@
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
     if (G.mode === 'fortIntro') fortIntroTick(dt);
-    if (G.mode === 'fort' && !fortUpdateAssist(dt)) fortPlay(dt);
+    if (G.mode === 'fort' && !fortUpdateAssist(dt)) {
+      fortUpdateAssistMines(dt);
+      fortPlay(dt);
+    }
     else if (G.mode === 'fortOver') F.overT += dt;
     else if (G.mode === 'fortMenu' || G.mode === 'fortShop') { F.x += (W / 2 + Math.sin(G.t * 0.8) * 60 - F.x) * Math.min(1, dt * 2); }
     for (let i = F.snow.length - 1; i >= 0; i--) {
@@ -887,7 +950,7 @@
 
   // ---- girdi
   const FB = {
-    assist: { x: 105, y: 494, w: 150, h: 37 },
+    assist: FORT_ASSISTS.map((_, i) => ({ x: 21 + i * 107, y: 489, w: 104, h: 33 })),
     goldStock: { x: 213, y: 65, w: 127, h: 37 },
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
@@ -923,7 +986,10 @@
     if (md === 'fortPause') { if (inBtn(p, FB.pGo)) fortPauseToggle(); else if (inBtn(p, FB.pEnd)) fortEnd(); else if (inBtn(p, FB.mute)) toggleMute(); return; }
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) { if (F.missionWon) fortContinue(); else fortStart(); } else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
-      if (FORT_PILOT_PREVIEW && inBtn(p, FB.assist)) { fortTestAssist(); return; }
+      if (FORT_PILOT_PREVIEW) {
+        const index = FB.assist.findIndex(button => inBtn(p, button));
+        if (index >= 0) { if (!F.assist) fortCallAssist(FORT_ASSISTS[index].id); return; }
+      }
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
@@ -1100,7 +1166,19 @@
   }
   function fortDrawPart(p) {
     const a = clamp(p.life, 0, 1);
-    if (p.k === 'goldPulse') {
+    if (p.k === 'assistBolt') {
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#ff9f49'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(p.points[0].x, p.points[0].y);
+      for (let i = 1; i < p.points.length; i++) {
+        const from = p.points[i - 1], to = p.points[i];
+        ctx.lineTo((from.x + to.x) / 2 + (i % 2 ? 13 : -13), (from.y + to.y) / 2 - 8);
+        ctx.lineTo(to.x, to.y);
+      }
+      ctx.stroke(); ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.restore();
+    } else if (p.k === 'goldPulse') {
       fortDrawGoldPulse(p, a);
     } else if (p.k === 'frostFracture') {
       ctx.save();
@@ -1154,6 +1232,13 @@
   }
   const FMOD_PICK = { dd: 'dd', multi: 'pw', drone2: 'wing', turret: 'turret', goldShot: 'goldShot', goldBoss: 'goldBoss' };      // ana oyundaki görseller: ×2 → çift hasar, silah → çoklu namlu, dron → ek dron      // ana oyundaki güçlendirme görselleri
   function fortDrawModule(k, x, y, sc, dropAge) {
+    if (k.startsWith('assist') && window.COS) {
+      const id = Number(k.slice(6)) || 1;
+      ctx.save(); ctx.translate(x, y);
+      ctx.scale(Math.max(0.55, window.PICK ? PICK.flipWidth(dropAge) : 1), 1);
+      COS.drawAvatar(ctx, id, 0, 0, 13 * sc, G.t);
+      ctx.restore(); return;
+    }
     if (window.PICK && FMOD_PICK[k] && PICK.has(FMOD_PICK[k])) { PICK.draw(ctx, FMOD_PICK[k], x, y, sc, dropAge); return; }
     if (window.FORT && typeof FORT.drawModule === 'function') { try { FORT.drawModule(ctx, k, x, y, sc, window.PICK ? PICK.flipWidth(dropAge) : 1); return; } catch (_) { /* yedek çizim */ } }
     const r = 13 * sc;
@@ -1336,7 +1421,10 @@
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') {
       fortDrawAuto();
-      if (FORT_PILOT_PREVIEW) button({ ...FB.assist, palette: UI_ICE_NAVY }, 'YARDIMCI PİLOT', null, false, true);
+      if (FORT_PILOT_PREVIEW) FORT_ASSISTS.forEach((pilot, i) => {
+        button({ ...FB.assist[i], palette: UI_ICE_NAVY }, '', null, false, true);
+        buttonText(FB.assist[i], pilot.label, 14, '#ffffff');
+      });
     }
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
@@ -1461,10 +1549,7 @@
       const width = (11 - i) * 6;
       ctx.globalAlpha = (1 - i / 11) * Math.min(1, progress * 8) * 0.72;
       ctx.drawImage(art, 0, 0, 64, 64, trail.x - width, trail.y - width, width * 2, width * 2);
-      if (p >= 0.24) {
-        const offset = Math.sin(i * 2.63 + pilot.id) * (27 + i * 3);
-        ctx.drawImage(art, 64, 0, 64, 64, trail.x + offset - 15, trail.y + i * 4 - 15, 30, 30);
-      }
+
     }
     ctx.restore();
     ctx.save(); ctx.translate(point.x, point.y);
@@ -1481,13 +1566,19 @@
     const playing = G.mode === 'fort' || G.mode === 'fortPause' || G.mode === 'fortOver';
     if (playing) {
       fortDrawSnow();
+      for (const mine of F.assistMines) {
+        glow(mine.x, mine.y, 12, '255,82,108', 0.48);
+        ctx.fillStyle = '#231c32'; ctx.beginPath(); ctx.arc(mine.x, mine.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ff8296'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#ffd4da'; ctx.fillRect(mine.x - 1, mine.y - 1, 2, 2);
+      }
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
-        const s = F.shots[i]; if (s.homing || s.turret || s.gold) continue;
+        const s = F.shots[i]; if (s.homing || s.turret || s.gold || s.assistLance) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
         glow(s.x, s.y, 9, dd ? '255,170,110' : '255,220,140', 0.7);
         const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
@@ -1497,6 +1588,13 @@
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
+        if (s.assistLance) {
+          ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2);
+          glow(0, 0, 13, '131,231,255', 0.68);
+          ctx.fillStyle = '#7edbf2'; poly([0,-17, 3,-5, 0,17, -3,-5]);
+          ctx.fillStyle = '#f0fbff'; poly([0,-15, 1.3,-6, 0,10, -1.3,-6]);
+          ctx.restore(); continue;
+        }
         if (s.gold) {
           ctx.save(); ctx.translate(s.x, s.y);
           glow(0, 2, 17, '255,196,70', 0.72);
