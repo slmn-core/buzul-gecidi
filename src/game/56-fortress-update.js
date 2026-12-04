@@ -362,6 +362,15 @@
       fortEnd(true);
       return;
     }
+    if (F.endless) {      // sonsuz mod ödülü: her 10 ek sırada büyüyen kristal bonusu
+      const earned = Math.floor((F.rowsCleared - F.endlessFrom) / 10);
+      while (F.bonusN < earned) {
+        F.bonusN++;
+        const bonus = Math.ceil(fCryAt(F.curWave) * 15 * (1 + 0.25 * (F.bonusN - 1)));
+        F.sv.crystals += bonus; F.runCry += bonus; F.cryPulse = 0.6;
+        F.banner = 'SONSUZ BONUSU · +' + ffmt(bonus) + ' KRİSTAL'; F.bannerT = 0; A.play('buy');
+      }
+    }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal: 11 sırada bir (görev sonu hariç)
       F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
       F.supply = { t: 0, full: F.hp >= F.hpMax }; F.drag = null; F.tx = null; A.play('lapDone');

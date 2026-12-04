@@ -30,7 +30,7 @@
   const FORT_MISSION_ROWS = 33;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
   const FORT_STYLE = {
-    0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · kart düşme şansı +%25' },
+    0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · güçlendirme kartı şansı +%25' },
     1: { n: 'TEK HEDEF', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
     2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' }
   };
@@ -162,7 +162,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
-    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -179,7 +179,7 @@
     if (!F.missionWon || G.mode !== 'fortOver') return;
     F.endless = true; F.missionWon = false; G.mode = 'fort';
     F.endlessFrom = F.rowsSpawned; F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY; F.supply = null;
-    F.banner = 'SONSUZ MOD'; F.bannerT = 0;
+    F.banner = 'SONSUZ MOD'; F.bannerT = 0; F.bonusN = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar · 1: hızlı atış (sonraki ikmale kadar)
