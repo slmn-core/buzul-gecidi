@@ -74,7 +74,7 @@
   }
   function unlGate(k) {      // true: kilitli, açma
     if (!unlLocked(k)) { unlSeen(k); return false; }
-    G.unlNote = { msg: UNLOCK_NAME[k] + ' · ETAP ' + UNLOCK_AT[k] + '’İ BİTİRİNCE AÇILIR', t0: G.t, good: false }; A.play('deny');
+    G.unlNote = { msg: UNLOCK_NAME[k] + ' · ' + UNLOCK_AT[k] + '. ETABI BİTİRİNCE AÇILIR', t0: G.t, good: false }; A.play('deny');
     return true;
   }
   function openPage(m) {

@@ -156,7 +156,7 @@
         ctx.fillStyle = 'rgba(8,18,30,0.6)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
         ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
         titleLock(b.x + 20, b.y + b.h / 2, 'rgba(190,215,240,0.6)');
-        fitText(label + ' · ETAP 3’Ü BİTİRİNCE AÇILIR', b.x + b.w / 2 + 10, b.y + b.h / 2 + 4, 12, b.w - 50, 'rgba(190,215,240,0.6)', 700);
+        fitText(label + ' · 3. ETABI BİTİRİNCE AÇILIR', b.x + b.w / 2 + 10, b.y + b.h / 2 + 4, 12, b.w - 50, 'rgba(190,215,240,0.6)', 700);
       } else {
         button({ ...b, palette: pal }, label, null, true, true);
         if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);

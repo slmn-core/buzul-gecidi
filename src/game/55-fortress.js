@@ -36,7 +36,8 @@
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
   // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
-  const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3 };      // SHIELD: can tamken onarım yerine sunulur
+  const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3, CRY: 20 };      // SHIELD: can tamken onarım yerine · CRY: kristal ikmali (dalga kristali ×20)
+  const fEndlessRows = () => F.endless ? Math.max(0, F.rowsCleared - F.endlessFrom) : 0;      // Sonsuza Devam'dan sonra temizlenen ek sıra
   const fEndlessDepth = () => F.endless ? Math.max(0, Math.floor((F.rowsSpawned - F.endlessFrom) / FT.ROWS)) : 0;      // sonsuzda geçen dalga
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
@@ -102,7 +103,7 @@
   const fSpeedAt = (w) => Math.min(96, 40 + 1.4 * w);      // hızlı akış
 
   function loadFort() {
-    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, hp: 0 }, best: 0, cleared: 0, startFloor: 1, missionStart: 1 };
+    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, hp: 0 }, best: 0, cleared: 0, startFloor: 1, missionStart: 1, endlessBest: 0 };
     try {
       const o = JSON.parse(store('bg_fort') || 'null');
       if (o && typeof o === 'object') {
@@ -111,6 +112,7 @@
         const legacyLevel = clamp(Math.floor(+o.levels?.start || 0), 0, 10);
         d.startFloor = Math.max(1 + legacyLevel * 5, clamp(Math.floor(+o.startFloor || 1), 1, 51));
         d.missionStart = Math.max(1, Math.floor(+o.missionStart || 1));
+        d.endlessBest = Math.max(0, Math.floor(+o.endlessBest || 0));      // sonsuz mod rekoru (ek sıra)
         if (o.levels) for (const k in d.levels) d.levels[k] = Math.max(0, Math.floor(+o.levels[k] || 0));
       }
     } catch (_) { /* bozuk kayıt: sıfırdan */ }
@@ -182,10 +184,11 @@
     F.banner = 'SONSUZ MOD'; F.bannerT = 0; F.bonusN = 0;
     A.resume(); A.startMusic();
   }
-  function fortSupplyPick(choice) {      // 0: üssü onar · 1: hızlı atış (sonraki ikmale kadar)
+  function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
     if (!F.supply) return;
     if (choice === 0 && F.supply.full) { F.shield += FORT_SUPPLY.SHIELD; F.rush = false; F.banner = 'ÜS KALKANI'; }
     else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
+    else if (choice === 2) { const c = F.supply.cry; F.sv.crystals += c; F.runCry += c; F.cryPulse = 0.6; F.banner = '+' + ffmt(c) + ' KRİSTAL'; }
     else { F.rush = true; F.banner = 'HIZLI ATIŞ'; }
     F.supply = null; F.bannerT = 0; F.drag = null; A.play('buy');
   }
@@ -204,8 +207,10 @@
     if (payout) { G.coins += payout; store('bg_coins', String(G.coins)); }
     F.newBest = F.reached > F.sv.best;
     if (F.newBest) F.sv.best = F.reached;
+    F.endlessRows = fEndlessRows(); F.endlessNew = F.endless && F.endlessRows > F.sv.endlessBest;      // yalnızca aşılınca kutlanır
+    if (F.endlessNew) F.sv.endlessBest = F.endlessRows;
     saveFort();
-    A.setBossMode(false); A.stopMusic(); A.resume(); A.play('lapDone');
+    A.setBossMode(false); A.stopMusic(); A.resume(); A.play(F.endlessNew ? 'extraLife' : 'lapDone');
   }
   function fortToTitle() { G.mode = 'title'; F.drag = null; A.setBossMode(false); A.stopMusic(); A.resume(); A.play('hit'); saveFort(); giftCheck(); }
   function fortPauseToggle() {
