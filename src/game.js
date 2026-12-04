@@ -2250,14 +2250,19 @@
     { k: 'rate', n: 'ATIŞ HIZI', d: 'her seviye +%8 atış', c0: 25, cm: 1.5, max: 25 },
     { k: 'crit', n: 'KRİTİK ŞANSI', d: 'her seviye +%2 · kritik ×3', c0: 30, cm: 1.55, max: 20 },
     { k: 'drone', n: 'DRON', d: 'iki yardımcı · hasar ve atış sıklığı', c0: 150, cm: 4, max: 3 },
-    { k: 'start', n: 'BAŞLANGIÇ DALGASI', d: 'her seviye 5 dalga ileriden', c0: 80, cm: 2, max: 10 },
     { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40, cm: 1.5, max: 20 }
   ];
   const fDmgAt = (l) => Math.pow(1.25, l);
   const fRateAt = (l) => FT.FIRE0 * (1 + 0.08 * l);
   const fCritAt = (l) => 0.05 + 0.02 * l;
   const fBaseHpAt = (level) => FT.BASE_HP + 15 * level;
-  const fStartAt = (l) => 1 + 5 * l;
+  function fStartAt(save) {
+    const cleared = save.cleared;
+    const checkpoint = cleared < 50
+      ? 1 + 5 * Math.floor(cleared / 5)
+      : 51 + 10 * Math.floor((cleared - 50) / 10);
+    return Math.max(save.startFloor, checkpoint);
+  }
   function fCost(upgrade, level) {
     const early = Math.min(level, 4);
     const lateGrowth = 1 + (upgrade.cm - 1) * 0.75;
@@ -2274,11 +2279,14 @@
   const fSpeedAt = (w) => Math.min(96, 40 + 1.4 * w);      // hızlı akış
 
   function loadFort() {
-    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, start: 0, hp: 0 }, best: 0 };
+    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, hp: 0 }, best: 0, cleared: 0, startFloor: 1 };
     try {
       const o = JSON.parse(store('bg_fort') || 'null');
       if (o && typeof o === 'object') {
         d.crystals = Math.max(0, Math.floor(+o.crystals || 0)); d.best = Math.max(0, Math.floor(+o.best || 0));
+        d.cleared = Math.max(0, Math.floor(+(o.cleared ?? d.best - 1) || 0));
+        const legacyLevel = clamp(Math.floor(+o.levels?.start || 0), 0, 10);
+        d.startFloor = Math.max(1 + legacyLevel * 5, clamp(Math.floor(+o.startFloor || 1), 1, 51));
         if (o.levels) for (const k in d.levels) d.levels[k] = clamp(Math.floor(+o.levels[k] || 0), 0, FUP.find((u) => u.k === k).max);
       }
     } catch (_) { /* bozuk kayıt: sıfırdan */ }
@@ -2324,7 +2332,7 @@
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
-    F.startWave = fStartAt(L.start); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
+    F.startWave = fStartAt(F.sv); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.openingHp = fOpeningHp(L, F.startWave);
     F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
@@ -2354,7 +2362,6 @@
   function fortUpgradeState(u) {
     const l = F.sv.levels[u.k];
     if (l >= u.max) return 'max';
-    if (u.k === 'start' && fStartAt(l + 1) > Math.max(1, F.sv.best)) return 'lock';
     return 'ok';
   }
   function fortBuy(i, withGold = false) {
@@ -2951,6 +2958,9 @@
     }
     // kırılan blokları at
     for (let i = F.blocks.length - 1; i >= 0; i--) if (F.blocks[i].h <= 0) { F.blocks[i] = F.blocks[F.blocks.length - 1]; F.blocks.pop(); }
+    let cleared = F.wave - 1;
+    for (const block of F.blocks) cleared = Math.min(cleared, block.wave - 1);
+    F.sv.cleared = Math.max(F.sv.cleared, cleared);
     // yeni sıra: önceki sıra yeterince indiyse (ya da ekran boşsa) ve ekranda en çok 16 blok kalacaksa
     if ((F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - FT.LANES.length) {
       fortRow(F.blocks.length === 0 ? FT.TOP_Y + FT.ROW_GAP / 2 : FT.TOP_Y);
@@ -3642,8 +3652,11 @@
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
     const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları gemin veya dronların toplayabilir.'];
     for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
+    const nextCheckpoint = fStartAt(F.sv);
+    text((nextCheckpoint < 51 ? nextCheckpoint + 4 : nextCheckpoint + 9) + '. dalgayı geçince yeni başlangıç açılır.',
+      W / 2, 398, 11.5, '#9fe8ff', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
-    const sw = fStartAt(F.sv.levels.start);
+    const sw = fStartAt(F.sv);
     button(FB.mStart, 'BAŞLA', 'DALGA ' + sw, true, true);
     button({ ...FB.mShop, palette: UI_ICE_NAVY }, FORT_UPGRADES, null, false, true);
     button(FB.mBack, 'GERİ', null, false, true);
@@ -3670,11 +3683,10 @@
       else if (u.k === 'rate') eff = fRateAt(l).toFixed(1).replace('.', ',') + '/sn' + (st !== 'max' ? ' → ' + fRateAt(l + 1).toFixed(1).replace('.', ',') + '/sn' : '');
       else if (u.k === 'crit') eff = '%' + Math.round(fCritAt(l) * 100) + (st !== 'max' ? ' → %' + Math.round(fCritAt(l + 1) * 100) : '');
       else if (u.k === 'drone') eff = 'dron hasarı %' + Math.round(fDroneDamage(l) * 100) + (st !== 'max' ? ' → %' + Math.round(fDroneDamage(l + 1) * 100) : '');
-      else if (u.k === 'hp') eff = fBaseHpAt(l) + ' can' + (st !== 'max' ? ' → ' + fBaseHpAt(l + 1) : '');
-      else eff = 'dalga ' + fStartAt(l) + (st !== 'max' ? ' → ' + fStartAt(l + 1) : '');
+      else eff = fBaseHpAt(l) + ' can' + (st !== 'max' ? ' → ' + fBaseHpAt(l + 1) : '');
       text(eff, x + 14, r.y + 57, 13, '#7dffb0', 'left', 700);
-      if (st === 'max' || st === 'lock') {
-        fitText(st === 'max' ? 'EN ÜST' : 'DALGA ' + fStartAt(l + 1), x + r.w - 55, r.y + 45, 13, 88, '#aebdcd', 700);
+      if (st === 'max') {
+        fitText('EN ÜST', x + r.w - 55, r.y + 45, 13, 88, '#aebdcd', 700);
       } else {
         for (const withGold of [false, true]) {
           const b = fPayButton(r, withGold);
