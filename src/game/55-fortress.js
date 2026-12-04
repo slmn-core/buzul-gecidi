@@ -537,14 +537,17 @@
     F.autoCd -= dt;
     if (F.autoCd <= 0) {
       F.autoCd = 0.14;
-      let best = -Infinity;
+      let best = -Infinity, cardScore = -Infinity, cardX = null;
       F.autoX = F.x;
       for (const b of F.blocks) {
         if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
-        const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x;
+        const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x + (b.weakOffset || 0);
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
+        const usableCard = b.mod && (b.mod !== 'turret' || fTurretLevel(1) < FTURRET.MAX);
+        if (usableCard && score > cardScore) { cardScore = score; cardX = x; }
       }
+      let collecting = false;
       let turretDrop = null, turretDistance = Infinity;
       for (const d of F.drops) {
         const turret = d.k === 'turret';
@@ -554,9 +557,10 @@
         if (distance / 360 > (FT.SHIP_Y + 22 - d.y) / 130) continue;
         if (turret && distance < turretDistance) { turretDrop = d; turretDistance = distance; }
         const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
-        if (score > best) { best = score; F.autoX = d.x; }
+        if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
       if (turretDrop) F.autoX = turretDrop.x;
+      else if (!collecting && cardX !== null) F.autoX = cardX;
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
@@ -851,7 +855,14 @@
       ctx.fillStyle = '#fff3ba'; ctx.fillRect(b.weakOffset - 1, 2, 2, 2);
       ctx.restore();
     }
-    if (b.mod) { ctx.save(); ctx.globalAlpha = 0.9; fortDrawModule(b.mod, b.x + w / 2 - 9, b.y - h / 2 + 9, 0.45); ctx.restore(); }      // içindeki donmuş modül
+    if (b.mod) {
+      const side = b.weakOffset > 0 ? -1 : 1;
+      const x = b.x + side * (w / 2 - 13), y = b.y;
+      glow(x, y, 17, '179,232,255', 0.58);
+      ctx.beginPath(); ctx.roundRect(x - 11, y - 11, 22, 22, 6);
+      ctx.fillStyle = 'rgba(7,26,43,0.88)'; ctx.fill();
+      fortDrawModule(b.mod, x, y, 0.76);
+    }
     const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
   }
