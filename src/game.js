@@ -2565,7 +2565,7 @@
   }
   function fortGoldPulse() {
     const x = F.x, y = FT.SHIP_Y - 14, radius = 145;
-    F.parts.push({ k: 'goldPulse', x, y, r: radius, vx: 0, vy: 0, g: 0, tl: 0.46, max: 0.46, life: 1 });
+    F.parts.push({ k: 'goldPulse', x, y, r: radius, vx: 0, vy: 0, g: 0, tl: 0.95, max: 0.95, life: 1, seed: Math.random() * 1000 });
     for (const block of F.blocks) {
       if (block.h <= 0) continue;
       const dx = block.x - x, dy = block.y - y;
@@ -3130,33 +3130,93 @@
     const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
   }
-  let iceDustSprite;
-  function fortDustSprite() {
-    if (iceDustSprite) return iceDustSprite;
-    iceDustSprite = document.createElement('canvas');
-    iceDustSprite.width = iceDustSprite.height = 96;
-    const brush = iceDustSprite.getContext('2d');
+  let iceDustSprite, goldDustSprite;
+  function fortDustSprite(gold = false) {
+    const cached = gold ? goldDustSprite : iceDustSprite;
+    if (cached) return cached;
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 96;
+    const brush = sprite.getContext('2d');
     for (let i = 0; i < 11; i++) {
       const angle = i * 2.399, distance = 6 + hash(i * 9.7) * 20;
       const x = 48 + Math.cos(angle) * distance, y = 48 + Math.sin(angle) * distance;
       const radius = 10 + hash(i * 27 + 3) * 12;
       const puff = brush.createRadialGradient(x - 2, y - 3, 0, x, y, radius);
-      puff.addColorStop(0, 'rgba(229,247,255,0.42)');
-      puff.addColorStop(0.5, 'rgba(142,194,226,0.19)');
-      puff.addColorStop(1, 'rgba(123,172,211,0)');
+      puff.addColorStop(0, gold ? 'rgba(255,225,150,0.49)' : 'rgba(229,247,255,0.42)');
+      puff.addColorStop(0.5, gold ? 'rgba(213,137,55,0.24)' : 'rgba(142,194,226,0.19)');
+      puff.addColorStop(1, gold ? 'rgba(160,93,38,0)' : 'rgba(123,172,211,0)');
       brush.fillStyle = puff; brush.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     }
-    return iceDustSprite;
+    if (gold) goldDustSprite = sprite;
+    else iceDustSprite = sprite;
+    return sprite;
+  }
+
+  function fortDrawGoldPulse(p, life) {
+    const age = 1 - life;
+    const radius = Math.max(2, p.r * (1 - life ** 2.35));
+    const fade = Math.min(1, age * 19) * life ** 0.72;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(FORT_BANK, 0, W - FORT_BANK * 2, FT.LINE_Y + 4); ctx.clip();
+    ctx.translate(p.x, p.y);
+
+    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.24);
+    haze.addColorStop(0, 'rgba(150,80,27,0)');
+    haze.addColorStop(0.46, 'rgba(176,91,30,' + fade * 0.14 + ')');
+    haze.addColorStop(0.78, 'rgba(238,151,58,' + fade * 0.42 + ')');
+    haze.addColorStop(1, 'rgba(214,111,28,0)');
+    ctx.fillStyle = haze;
+    ctx.fillRect(-radius * 1.24, -radius * 1.24, radius * 2.48, radius * 2.48);
+
+    const puffs = G.set.lowq ? 12 : 25;
+    const dust = fortDustSprite(true);
+    for (let i = 0; i < puffs; i++) {
+      const angle = i / puffs * Math.PI * 2 + age * 0.48;
+      const variation = hash(p.seed + i * 17.3);
+      const distance = radius * (0.61 + variation * 0.38);
+      const size = 13 + variation * 15 + age * 26;
+      ctx.save();
+      ctx.translate(Math.cos(angle) * distance, Math.sin(angle) * distance);
+      ctx.rotate(angle + Math.PI / 2 + age * 0.7);
+      ctx.globalAlpha = fade * (0.36 + variation * 0.47);
+      ctx.drawImage(dust, -size, -size * 0.61, size * 2, size * 1.22);
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = 'screen';
+    for (let layer = 0; layer < 3; layer++) {
+      const band = radius * (1 - layer * 0.15);
+      ctx.beginPath();
+      for (let i = 0; i <= 64; i++) {
+        const angle = i / 64 * Math.PI * 2;
+        const wave = Math.sin(angle * 7 + p.seed + age * 8) * 0.041 + Math.sin(angle * 13 - age * 10) * 0.021;
+        const r = band * (1 + wave);
+        ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = ['#ffd695', '#df8e3f', '#f2b571'][layer];
+      ctx.globalAlpha = fade * [0.74, 0.32, 0.2][layer];
+      ctx.lineWidth = [2.2, 5.5, 3.8][layer];
+      ctx.stroke();
+    }
+    const grains = G.set.lowq ? 28 : 76;
+    for (let i = 0; i < grains; i++) {
+      const angle = hash(p.seed + i * 8.17) * Math.PI * 2 + age * 0.28;
+      const grain = hash(p.seed + i * 19.31);
+      const distance = radius * (0.34 + grain * 0.74);
+      const x = Math.cos(angle) * distance, y = Math.sin(angle) * distance;
+      ctx.globalAlpha = fade * (0.25 + grain * 0.65);
+      ctx.fillStyle = i % 3 ? '#ffbf64' : '#fff0c4';
+      ctx.beginPath(); ctx.ellipse(x, y, 0.55 + grain * 1.85, 0.45 + grain * 0.38, angle, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (age < 0.24) glow(0, 0, 21 + age * 85, '255,215,136', (1 - age / 0.24) * 0.7);
+    ctx.restore();
   }
   function fortDrawPart(p) {
     const a = clamp(p.life, 0, 1);
     if (p.k === 'goldPulse') {
-      const r = Math.max(1, p.r * (1 - a ** 2));
-      ctx.save(); ctx.globalAlpha = a;
-      ctx.strokeStyle = '#ffdb89'; ctx.lineWidth = 2 + a * 5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
-      glow(p.x, p.y, r, '255,201,104', 0.22);
-      ctx.restore();
+      fortDrawGoldPulse(p, a);
     } else if (p.k === 'frostFracture') {
       ctx.save();
       ctx.translate(p.x, p.y);
