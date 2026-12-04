@@ -695,8 +695,13 @@
     ctx.font = '700 ' + (26 * txtScale()) + 'px ' + FONT; const cw = ctx.measureText(ffmt(F.sv.crystals)).width;
     fortCoin(264 - cw / 2 - 12, 261, 7); text(ffmt(F.sv.crystals), 264 + 6, 270, 26, '#9fe8ff', 'center', 700);
     ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.beginPath(); ctx.moveTo(180, 220); ctx.lineTo(180, 286); ctx.stroke();
-    const lines = ['Yakıt üsse ulaştı. Şimdi ikmal hattını koru.', 'Gemi ateş ederken onu sağa sola kaydır.', 'Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları gemin veya dronların toplayabilir.'];
-    for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 330 + i * 19, 13, 'rgba(225,238,250,0.9)', 'center', 500);
+    const lines = ['Buz bloklarını üs hattına ulaşmadan kır.', 'Düşen kartları gemin veya dronların toplayabilir.'];
+    for (let i = 0; i < lines.length; i++) text(lines[i], W / 2, 326 + i * 18, 13, 'rgba(225,238,250,0.9)', 'center', 500);
+    {      // seçili pilotun üs tarzı
+      const st = FORT_STYLE[G.av], nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT';
+      fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ' · üs tarzı yok'), W / 2, 367, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
+      fitText(st ? st.d : 'Üs tarzı olan pilotlar: NOVA, ROKET, AYAZ', W / 2, 384, 11.5, 308, 'rgba(225,238,250,0.9)', 500);
+    }
     text('33 sırayı savun, yeni başlangıç aç.',
       W / 2, 398, 11.5, '#9fe8ff', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);

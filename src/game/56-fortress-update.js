@@ -97,7 +97,8 @@
     return [clamp(F.x + dx, 10, W - 10), FT.SHIP_Y + dy + Math.sin(G.t * 4 + i * 2) * 1.5];
   }
   function fortCollectsDrop(drop) {
-    if (Math.abs(drop.x - F.x) < 30 && Math.abs(drop.y - FT.SHIP_Y) < 28) return true;
+    const reach = fStyle() === 0 ? 2.2 : 1;      // Nova: kartları uzaktan toplar
+    if (Math.abs(drop.x - F.x) < 30 * reach && Math.abs(drop.y - FT.SHIP_Y) < 28 * reach) return true;
     for (let i = 0; i < fDrones(); i++) {
       const [x, y] = fDronePos(i);
       if (Math.hypot(drop.x - x, drop.y - y) < 17) return true;
@@ -333,7 +334,7 @@
           const b = F.blocks[j];
           if (b.h <= 0 || b.id === s.last) continue;
           if (Math.abs(s.x - b.x) <= fBW(b) / 2 && Math.abs(s.y - b.y) < fBH(b) / 2 + 4) {
-            fortHit(b, s.dmg, s.x);
+            fortHit(b, s.dmg, s.x, !s.homing);
             if (s.pierce > 0) { s.pierce--; s.last = b.id; } else { gone = true; }
             if (G.mode !== 'fort') return;
             break;
