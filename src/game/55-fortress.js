@@ -26,7 +26,7 @@
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
-  const FORT_MISSION_ROWS = 33;
+  const FORT_MISSION_ROWS = 20;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · güçlendirme kartı şansı +%25' },
@@ -118,7 +118,7 @@
     return d;
   }
   const F = {
-    rowsSpawned: 0, missionBaseRow: 0, rowsCleared: 0, missionWon: false, endless: false, missionBonus: 0,
+    rowsSpawned: 0, nextMissionRow: FORT_MISSION_ROWS, missionBaseRow: 0, rowsCleared: 0, missionWon: false, endless: false, missionBonus: 0,
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
@@ -162,7 +162,7 @@
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
-    F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
+    F.rowsSpawned = 0; F.nextMissionRow = FORT_MISSION_ROWS; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
@@ -178,9 +178,14 @@
   }
   function fortContinue() {
     if (!F.missionWon || G.mode !== 'fortOver') return;
-    F.endless = true; F.missionWon = false; G.mode = 'fort';
-    F.endlessFrom = F.rowsSpawned; F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY; F.supply = null;
-    F.banner = 'SONSUZ MOD'; F.bannerT = 0; F.bonusN = 0;
+    if (!F.endless) {
+      F.endlessFrom = F.rowsSpawned;
+      F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY;
+      F.bonusN = 0;
+    }
+    F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
+    F.nextMissionRow += FORT_MISSION_ROWS;
+    F.banner = 'HEDEF · ' + F.nextMissionRow + '. SIRA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
@@ -240,7 +245,7 @@
   function fortRow(y = FT.TOP_Y) {
     F.rowsSpawned++;
     const w = F.wave;
-    const finale = !F.endless && F.rowsSpawned === FORT_MISSION_ROWS;
+    const finale = F.rowsSpawned === F.nextMissionRow;
     const boss = finale || (w % FT.BOSS_EVERY === 0 && F.rowInWave === 0);
     if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03));      // Ayaz: dalga başı onarım
     if (F.rowInWave === 0) { F.curWave = w; F.banner = boss ? 'DALGA ' + w + ' · BEKÇİ BLOK' : 'DALGA ' + w; F.bannerT = 0; if (boss) A.setBossMode(true); A.setIntensity(clamp(0.45 + 0.04 * (w % 10), 0, 1)); }

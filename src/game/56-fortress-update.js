@@ -348,7 +348,7 @@
     F.rowsCleared = rowsCleared;
     F.sv.cleared = Math.max(F.sv.cleared, cleared);
     // yeni sıra: önceki sıra yeterince indiyse (ya da ekran boşsa) ve ekranda en çok 16 blok kalacaksa
-    if ((F.endless || F.rowsSpawned < FORT_MISSION_ROWS) && (F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - FT.LANES.length) {
+    if (F.rowsSpawned < F.nextMissionRow && (F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - FT.LANES.length) {
       fortRow(F.blocks.length === 0 ? FT.TOP_Y + FT.ROW_GAP / 2 : FT.TOP_Y);
     }
     // modül düşüşleri: önce süzülür, sonra gemiye uçar
@@ -360,10 +360,6 @@
       if (fortCollectsDrop(d)) { fortActivate(d.k); F.drops.splice(i, 1); }
       else if (d.y > 680) F.drops.splice(i, 1);      // kaçırıldı
     }
-    if (!F.endless && F.rowsSpawned >= FORT_MISSION_ROWS && !F.blocks.length) {
-      fortEnd(true);
-      return;
-    }
     if (F.endless) {      // sonsuz mod ödülü: her 10 ek sırada büyüyen kristal bonusu
       const earned = Math.floor((F.rowsCleared - F.endlessFrom) / 10);
       while (F.bonusN < earned) {
@@ -372,6 +368,10 @@
         F.sv.crystals += bonus; F.runCry += bonus; F.cryPulse = 0.6;
         F.banner = 'SONSUZ BONUSU · +' + ffmt(bonus) + ' KRİSTAL'; F.bannerT = 0; A.play('buy');
       }
+    }
+    if (F.rowsCleared >= F.nextMissionRow) {
+      fortEnd(true);
+      return;
     }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal: 11 sırada bir (görev sonu hariç)
       F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
