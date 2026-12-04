@@ -3990,7 +3990,7 @@
       for (const mine of F.assistMines) fortDrawMine(mine);
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
-      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; if (fortCardAvailable(d.k)) fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
+      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; if (fortCardAvailable(d.k)) fortDrawModule(d.k, d.x, d.y, 0.9, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
