@@ -2220,6 +2220,9 @@
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN DELİCİ', color: '#fff0a1' } };
+  const FORT_PILOT_PREVIEW = params.has('test');
+  const FORT_ASSIST_PANEL_TIME = 0.95;
+  const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 33;
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
@@ -2333,6 +2336,7 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
+    F.assist = null;
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
@@ -3010,13 +3014,46 @@
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
   }
+  function fortTestAssist() {
+    if (!FORT_PILOT_PREVIEW || !window.COS || F.assist) return;
+    const pilots = COS.AVATARS.filter(pilot => pilot.id !== G.av);
+    const pilot = pilots[Math.floor(Math.random() * pilots.length)];
+    if (!pilot) return;
+    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, burst: false, touched: new Set() };
+    A.play('blastReady');
+  }
+
+  function fortAssistPoint(assist, progress) {
+    return { x: W / 2 + assist.side * (W + 100) * (progress - 0.5), y: 445 - progress * 302 };
+  }
+
+  function fortUpdateAssist(dt) {
+    const assist = F.assist;
+    if (!assist) return false;
+    assist.time += dt;
+    if (assist.time < FORT_ASSIST_PANEL_TIME) return true;
+    const progress = (assist.time - FORT_ASSIST_PANEL_TIME) / FORT_ASSIST_PASS_TIME;
+    if (progress >= 1) { F.assist = null; return false; }
+    if (progress < 0.24) return false;
+    if (!assist.burst) { assist.burst = true; A.play('blast'); }
+    const point = fortAssistPoint(assist, progress);
+    for (const block of F.blocks) {
+      if (block.h <= 0 || assist.touched.has(block.id)) continue;
+      if (Math.abs(block.y - point.y) > fBH(block) / 2 + 36 || Math.abs(block.x - point.x) > fBW(block) / 2 + 18) continue;
+      assist.touched.add(block.id);
+      block.flash = 0.85;
+      fortIceDust(clamp(point.x, block.x - fBW(block) * 0.35, block.x + fBW(block) * 0.35), block.y, 32, false);
+    }
+    return false;
+  }
+
   function fortUpdate(dt) {
     if (G.mode === 'fortPause') return;
     F.bg += dt;
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
     if (G.mode === 'fortIntro') fortIntroTick(dt);
-    if (G.mode === 'fort') fortPlay(dt);
+    if (G.mode === 'fort' && !fortUpdateAssist(dt)) fortPlay(dt);
     else if (G.mode === 'fortOver') F.overT += dt;
     else if (G.mode === 'fortMenu' || G.mode === 'fortShop') { F.x += (W / 2 + Math.sin(G.t * 0.8) * 60 - F.x) * Math.min(1, dt * 2); }
     for (let i = F.snow.length - 1; i >= 0; i--) {
@@ -3050,6 +3087,7 @@
 
   // ---- girdi
   const FB = {
+    assist: { x: 105, y: 494, w: 150, h: 37 },
     goldStock: { x: 213, y: 65, w: 127, h: 37 },
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
@@ -3085,6 +3123,7 @@
     if (md === 'fortPause') { if (inBtn(p, FB.pGo)) fortPauseToggle(); else if (inBtn(p, FB.pEnd)) fortEnd(); else if (inBtn(p, FB.mute)) toggleMute(); return; }
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) { if (F.missionWon) fortContinue(); else fortStart(); } else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
+      if (FORT_PILOT_PREVIEW && inBtn(p, FB.assist)) { fortTestAssist(); return; }
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
@@ -3495,7 +3534,10 @@
     text(F.endless ? 'SONSUZ' : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA', W / 2, 56, 12, '#9fe8ff', 'center', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    if (G.mode === 'fort') fortDrawAuto();
+    if (G.mode === 'fort') {
+      fortDrawAuto();
+      if (FORT_PILOT_PREVIEW) button({ ...FB.assist, palette: UI_ICE_NAVY }, 'YARDIMCI PİLOT', null, false, true);
+    }
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -3571,6 +3613,66 @@
     ctx.restore();
   }
 
+  function fortDrawAssist(assist) {
+    const { pilot, side } = assist;
+    const rgb = BLAST_COLORS[pilot.id];
+    if (assist.time < FORT_ASSIST_PANEL_TIME) {
+      const elapsed = assist.time;
+      const reveal = clamp(elapsed * 14, 0, 1);
+      dim(0.42 * reveal);
+      ctx.save();
+      ctx.translate(W / 2 + side * 34 * (1 - reveal), 273);
+      ctx.rotate(-side * 0.055);
+      ctx.globalAlpha = reveal * clamp((FORT_ASSIST_PANEL_TIME - elapsed) * 15, 0, 1);
+      ctx.fillStyle = '#07101c'; ctx.fillRect(-155, -95, 320, 204);
+      ctx.fillStyle = '#fff1d3'; ctx.fillRect(-160, -101, 320, 203);
+      const panel = ctx.createLinearGradient(-145, 90, 140, -90);
+      panel.addColorStop(0, '#142848'); panel.addColorStop(1, 'rgb(' + rgb + ')');
+      ctx.fillStyle = panel; ctx.fillRect(-154, -95, 308, 191);
+      ctx.save(); ctx.beginPath(); ctx.rect(-154, -95, 308, 191); ctx.clip();
+      ctx.fillStyle = 'rgba(7,19,39,0.36)';
+      for (let row = 0; row < 14; row++) for (let col = 0; col < 24; col++) {
+        ctx.beginPath(); ctx.arc(-150 + col * 13, -95 + row * 15, 2 + (col % 4) * 0.48, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,241,212,0.53)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        ctx.beginPath(); ctx.moveTo(-183 + i * 34, 110); ctx.lineTo(-47 + i * 34, -116); ctx.stroke();
+      }
+      ctx.restore();
+      COS.drawAvatar(ctx, pilot.id, -79, -1, 49, G.t);
+      ctx.fillStyle = '#081220'; ctx.beginPath(); ctx.roundRect(-21, -49, 165, 58, 15); ctx.fill();
+      ctx.fillStyle = '#fff0aa'; ctx.beginPath(); ctx.roundRect(-18, -46, 159, 52, 13); ctx.fill();
+      poly([-12, 0, -30, 18, 14, 2]);
+      text('DAYAN, YETİŞTİM!', 61, -14, 17, '#222015', 'center', 800);
+      ctx.fillStyle = '#081220'; ctx.fillRect(-24, 29, 163, 36);
+      ctx.fillStyle = '#ffd657'; ctx.fillRect(-21, 32, 157, 30);
+      text('PİLOT ' + pilot.name, 57, 53, 16, '#241804', 'center', 800);
+      ctx.restore();
+      return;
+    }
+    const progress = clamp((assist.time - FORT_ASSIST_PANEL_TIME) / FORT_ASSIST_PASS_TIME, 0, 1);
+    const point = fortAssistPoint(assist, progress);
+    ctx.save(); ctx.globalCompositeOperation = 'screen';
+    const art = dischargeSprites(pilot.id);
+    for (let i = 1; i <= 10; i++) {
+      const lag = i * 0.029, p = progress - lag;
+      if (p < 0) continue;
+      const trail = fortAssistPoint(assist, p);
+      const width = (11 - i) * 6;
+      ctx.globalAlpha = (1 - i / 11) * Math.min(1, progress * 8) * 0.72;
+      ctx.drawImage(art, 0, 0, 64, 64, trail.x - width, trail.y - width, width * 2, width * 2);
+      if (p >= 0.24) {
+        const offset = Math.sin(i * 2.63 + pilot.id) * (27 + i * 3);
+        ctx.drawImage(art, 64, 0, 64, 64, trail.x + offset - 15, trail.y + i * 4 - 15, 30, 30);
+      }
+    }
+    ctx.restore();
+    ctx.save(); ctx.translate(point.x, point.y);
+    ctx.rotate(Math.atan2(side * (W + 100), 302)); ctx.scale(1.7, 1.7);
+    COS.drawSled(ctx, pilot.id, 0, G.t);
+    ctx.restore();
+  }
+
   function fortRender() {
     if (G.mode === 'fortIntro') { fortDrawIntro(); return; }
     ctx.save();
@@ -3628,6 +3730,7 @@
     ctx.restore();
     drawVignette();
     if (playing) fortHud();
+    if (G.mode === 'fort' && F.assist) fortDrawAssist(F.assist);
     if (G.mode === 'fortMenu') fortDrawMenu();
     else if (G.mode === 'fortShop') fortDrawShop();
     else if (G.mode === 'fortPause') {
