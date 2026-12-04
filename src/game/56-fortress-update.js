@@ -122,14 +122,14 @@
         const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x + (b.weakOffset || 0);
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
-        const usableCard = b.mod && (b.mod !== 'turret' || fTurretLevel(1) < FTURRET.MAX);
+        const usableCard = b.mod && fortCardAvailable(b.mod);
         if (usableCard && score > cardScore) { cardScore = score; cardX = x; }
       }
       let collecting = false;
       let turretDrop = null, turretDistance = Infinity;
       for (const d of F.drops) {
         const turret = d.k === 'turret';
-        if (turret && fTurretLevel(1) >= FTURRET.MAX) continue;
+        if (!fortCardAvailable(d.k)) continue;
         if (d.y < FT.SHIP_Y - (turret ? 190 : 110) || d.y > FT.SHIP_Y + 20) continue;
         const distance = Math.abs(d.x - F.x);
         if (distance / 360 > (FT.SHIP_Y + 22 - d.y) / 130) continue;
@@ -353,7 +353,9 @@
     }
     // modül düşüşleri: önce süzülür, sonra gemiye uçar
     for (let i = F.drops.length - 1; i >= 0; i--) {
-      const d = F.drops[i]; d.t += dt;
+      const d = F.drops[i];
+      if (!fortCardAvailable(d.k)) { F.drops.splice(i, 1); continue; }
+      d.t += dt;
       d.y += (d.t < 0.25 ? d.vy : 130) * dt; d.x += Math.sin(d.t * 3 + d.k.length) * 12 * dt;      // aşağı süzülür; yakalamak için altına gir
       if (fortCollectsDrop(d)) { fortActivate(d.k); F.drops.splice(i, 1); }
       else if (d.y > 680) F.drops.splice(i, 1);      // kaçırıldı

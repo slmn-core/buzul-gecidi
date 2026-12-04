@@ -23,7 +23,7 @@
   const FORT_PILOT_PREVIEW = params.has('test');
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [{ id: 7, label: 'KARA DUL' }, { id: 2, label: 'KIZIL ŞİMŞEK' }, { id: 1, label: 'KUTUP TİLKİSİ' }];
-  const FORT_ASSIST_DROP = 0.05;
+  const FORT_ASSIST_DROP = 0.02;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
@@ -39,10 +39,10 @@
   const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3, CRY: 20 };      // SHIELD: can tamken onarım yerine · CRY: kristal ikmali (dalga kristali ×20)
   const fEndlessRows = () => F.endless ? Math.max(0, F.rowsCleared - F.endlessFrom) : 0;      // Sonsuza Devam'dan sonra temizlenen ek sıra
   const fEndlessDepth = () => F.endless ? Math.max(0, Math.floor((F.rowsSpawned - F.endlessFrom) / FT.ROWS)) : 0;      // sonsuzda geçen dalga
-  const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
+  const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3, turret: FTURRET.MAX * 2 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
   const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı ve atış sıklığını artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
@@ -50,7 +50,8 @@
   const fTurretLevel = (index) => clamp(fLv('turret') - index * FTURRET.MAX, 0, FTURRET.MAX);
   const fDroneLevel = () => F.sv.levels.drone + fLv('drone2');
   const fDroneInterval = (level) => Math.max(3, 6 - 0.5 * (Math.max(1, level) - 1));
-  const fDrones = () => fDroneLevel() > 0 ? 2 : 0;
+  const fDrones = () => Math.min(2, fLv('drone2'));
+  const fortCardAvailable = (key) => !FORT_CARD_CAP[key] || fLv(key) < FORT_CARD_CAP[key];
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
   const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), fLv('turret'));
   function fortDrop(wave) {
@@ -59,8 +60,7 @@
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
     const normalChance = (wave - F.startWave < FT.OPENING_DROP_WAVES ? FT.OPENING_MOD_P : FT.MOD_P) * (fStyle() === 0 ? 1.25 : 1);
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) {
-      const available = FMOD_KEYS.filter(key => fLv(key) < FORT_CARD_CAP[key]);
-      if (fTurretLevel(1) < FTURRET.MAX) available.push('turret');
+      const available = [...FMOD_KEYS, 'turret'].filter(fortCardAvailable);
       return available[Math.floor(Math.random() * available.length)] || null;
     }
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance + FORT_ASSIST_DROP && window.COS) {
@@ -74,7 +74,7 @@
     { k: 'dmg', n: 'HASAR', d: 'seviye başına silah hasarı', c0: 20 },
     { k: 'rate', n: 'ATIŞ HIZI', d: 'seviye başına daha sık atış', c0: 25 },
     { k: 'crit', n: 'KRİTİK ŞANSI', d: 'artan kritik şansı · kritik ×3', c0: 30 },
-    { k: 'drone', n: 'DRON', d: 'iki yardımcı · hasar ve atış sıklığı', c0: 150 },
+    { k: 'drone', n: 'DRON', d: 'açılan dronlara hasar ve atış sıklığı', c0: 150 },
     { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40 }
   ];
   const fDmgAt = (l) => Math.max(l + 1, Math.round(1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5));
@@ -429,7 +429,7 @@
     }
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
-    if (b.mod) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
+    if (b.mod && fortCardAvailable(b.mod)) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
     A.play(b.boss ? 'fortIceHeavy' : 'fortIceBreak', { x: b.x });
     if (b.boss) { F.shake = 9; F.flash = 0.25; A.setBossMode(false); vib(60); }
   }
@@ -477,19 +477,18 @@
       else fortCallAssist(id);
       return;
     }
-    if (FORT_CARD_CAP[k] && fLv(k) >= FORT_CARD_CAP[k]) return;
+    if (!fortCardAvailable(k)) return;
     if (k === 'goldShot') {
       fortGoldPulse();
       A.play('powerUp');
       return;
     }
-    if (k === 'turret' && fTurretLevel(1) >= FTURRET.MAX) return;
     const previous = fWallStrength();
-    const oldDroneLevel = fDroneLevel();
+    const oldDroneLevel = fDroneLevel(), dronesWereActive = fDrones() > 0;
     F.mods[k] = fLv(k) + 1;
     if (k === 'drone2') {
       const interval = fDroneInterval(fDroneLevel());
-      F.droneCd = oldDroneLevel
+      F.droneCd = dronesWereActive
         ? Math.max(0, F.droneCd + interval - fDroneInterval(oldDroneLevel))
         : interval;
     }

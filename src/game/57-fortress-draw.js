@@ -51,7 +51,7 @@
       ctx.strokeStyle = '#ffd889'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.roundRect(b.x - 23, b.y - 13, 46, 26, 6); ctx.stroke();
     }
-    if (b.mod) {
+    if (b.mod && fortCardAvailable(b.mod)) {
       const side = b.weakOffset > 0 ? -1 : 1;
       const x = b.x + side * (w / 2 - 13), y = b.y;
       glow(x, y, 17, '179,232,255', 0.58);
@@ -655,7 +655,7 @@
       for (const mine of F.assistMines) fortDrawMine(mine);
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
-      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
+      for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; if (fortCardAvailable(d.k)) fortDrawModule(d.k, d.x, d.y, 1.2, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {

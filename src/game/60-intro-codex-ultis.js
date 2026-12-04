@@ -71,9 +71,9 @@
   const FORT_POWER_CARDS = [
     ['dd', 'HASAR ARTIŞI', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
     ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar. Turda en fazla 2 kart.'],
-    ['drone2', 'YARDIMCI DRONLAR', 'İki dron açar ve güçlendirir. Turda en fazla 3 kart.'],
+    ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
-    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %5.'],
+    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %2.'],
     ['goldShot', 'ALTIN DARBE', 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
     ['goldBoss', 'ALTIN DELİCİ', 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];
