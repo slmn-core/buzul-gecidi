@@ -2219,6 +2219,8 @@
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FORT_PLAY_SPEED = 0.5625;
+  const FORT_BANK = 22;
+  const FORT_WALL_RESTITUTION = 0.72;
   const FORT_SHELL_DRAW_SCALE = 1.5;
   const FORT_DRONE_FLIGHT = { speed: 380, turnRate: 4.5, lifetime: 6 };
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
@@ -2810,6 +2812,27 @@
     shot.vy = Math.sin(angle) * speed;
   }
 
+  function fortMoveIce(block, speed, dt) {
+    block.y += speed * dt;
+    if (!block.kickX && !block.kickY) return;
+    const edge = FORT_BANK + fBW(block) / 2;
+    const nextX = block.x + block.kickX * dt;
+    const wall = clamp(nextX, edge, W - edge);
+    if (nextX !== wall) {
+      block.x = clamp(wall + (wall - nextX) * FORT_WALL_RESTITUTION, edge, W - edge);
+      block.kickX *= -FORT_WALL_RESTITUTION;
+      if (Math.abs(block.kickX) > 28) {
+        const contact = wall === edge ? FORT_BANK : W - FORT_BANK;
+        fortKickDust(contact, block.y, Math.sign(block.kickX), -0.35, false);
+      }
+    } else block.x = nextX;
+    block.y += block.kickY * dt;
+    const damping = Math.exp(-4.4 * dt);
+    block.kickX *= damping;
+    block.kickY *= damping;
+    if (Math.abs(block.kickX) + Math.abs(block.kickY) < 0.5) block.kickX = block.kickY = 0;
+  }
+
   function fortPlay(dt) {
     dt *= FORT_PLAY_SPEED;
     const L = F.sv.levels;
@@ -2841,15 +2864,7 @@
     for (let i = 0; i < F.blocks.length; i++) {
       const b = F.blocks[i];
       if (b.flash > 0) b.flash -= dt * 8;
-      b.y += v * dt;
-      if (b.kickX || b.kickY) {
-        b.x = clamp(b.x + b.kickX * dt, fBW(b) / 2, W - fBW(b) / 2);
-        b.y += b.kickY * dt;
-        const damping = Math.exp(-4.4 * dt);
-        b.kickX *= damping;
-        b.kickY *= damping;
-        if (Math.abs(b.kickX) + Math.abs(b.kickY) < 0.5) b.kickX = b.kickY = 0;
-      }
+      fortMoveIce(b, v, dt);
       if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
     if (G.mode !== 'fort') return;
@@ -3166,9 +3181,9 @@
     ctx.strokeStyle = 'rgba(190,230,255,0.06)'; ctx.lineWidth = 1;      // şerit çizgileri
     for (let i = 0; i <= FT.LANES.length; i++) { const x = FT.LANES[0] + (i - 0.5) * FT.LANE_WIDTH; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FT.LINE_Y); ctx.stroke(); }
     for (let s = 0; s < 2; s++) {      // düz buz kıyıları
-      const x0 = s ? W - 22 : 0, edge = s ? W - 22 : 22;
+      const x0 = s ? W - FORT_BANK : 0, edge = s ? W - FORT_BANK : FORT_BANK;
       const bg = ctx.createLinearGradient(s ? W : 0, 0, edge, 0); bg.addColorStop(0, '#eef4fa'); bg.addColorStop(1, '#bfe9f7');
-      ctx.fillStyle = bg; ctx.fillRect(x0, 0, 22, H);
+      ctx.fillStyle = bg; ctx.fillRect(x0, 0, FORT_BANK, H);
       ctx.fillStyle = 'rgba(127,184,221,0.55)';
       for (let y = -40; y < H + 40; y += 40) { const yy = y + ((F.bg * 20) % 40); ctx.beginPath(); ctx.moveTo(edge, yy); ctx.lineTo(edge + (s ? -7 : 7), yy + 14); ctx.lineTo(edge, yy + 28); ctx.closePath(); ctx.fill(); }
     }
@@ -3360,6 +3375,30 @@
       ctx.globalAlpha = 1;
     }
   }
+  function fortDrawShell(shot) {
+    const radius = (3.2 + shot.turret * 0.35) * FORT_SHELL_DRAW_SCALE;
+    ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx) + Math.PI / 2);
+    ctx.scale(radius, radius);
+    const wake = ctx.createLinearGradient(0, 0.7, 0, 3.9);
+    wake.addColorStop(0, 'rgba(164,235,255,0.8)');
+    wake.addColorStop(0.43, 'rgba(66,163,224,0.28)');
+    wake.addColorStop(1, 'rgba(66,163,224,0)');
+    ctx.fillStyle = wake;
+    ctx.beginPath(); ctx.moveTo(-0.9, 0.55); ctx.quadraticCurveTo(-0.65, 2.6, 0, 3.9);
+    ctx.quadraticCurveTo(0.65, 2.6, 0.9, 0.55); ctx.closePath(); ctx.fill();
+    const casing = ctx.createLinearGradient(-1, 0, 1, 0);
+    casing.addColorStop(0, '#244059'); casing.addColorStop(0.35, '#cce8f2');
+    casing.addColorStop(0.57, '#7bafc7'); casing.addColorStop(1, '#253b50');
+    ctx.beginPath(); ctx.moveTo(0, -1.5); ctx.quadraticCurveTo(0.98, -1.15, 0.98, -0.46);
+    ctx.lineTo(0.91, 0.76); ctx.lineTo(0.63, 1.02); ctx.lineTo(-0.63, 1.02); ctx.lineTo(-0.91, 0.76);
+    ctx.lineTo(-0.98, -0.46); ctx.quadraticCurveTo(-0.98, -1.15, 0, -1.5); ctx.closePath();
+    ctx.fillStyle = casing; ctx.fill();
+    ctx.strokeStyle = '#14293c'; ctx.lineWidth = 0.13; ctx.stroke();
+    ctx.fillStyle = shot.turret === FTURRET.MAX ? '#ffd69b' : '#8ce6f5';
+    ctx.fillRect(-0.9, 0.45, 1.8, 0.2);
+    ctx.restore();
+  }
+
   function fortDrawDroneMissile(shot) {
     ctx.save();
     ctx.translate(shot.x, shot.y);
@@ -3390,17 +3429,17 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
-        const s = F.shots[i]; if (s.homing) continue;
+        const s = F.shots[i]; if (s.homing || s.turret) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
-        glow(s.x, s.y, s.turret ? 13 * FORT_SHELL_DRAW_SCALE : 9, s.turret ? '140,220,255' : dd ? '255,170,110' : '255,220,140', 0.7);
-        const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, s.turret ? '#c7f5ff' : 'rgba(255,240,200,0.9)'); g.addColorStop(1, s.turret ? 'rgba(110,212,255,0)' : 'rgba(255,170,80,0)');
+        glow(s.x, s.y, 9, dd ? '255,170,110' : '255,220,140', 0.7);
+        const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
         ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + tx, s.y + ty); ctx.stroke();
       }
       ctx.restore(); ctx.lineCap = 'butt';
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
-        if (s.turret) { ctx.beginPath(); ctx.arc(s.x, s.y, (3.2 + s.turret * 0.35) * FORT_SHELL_DRAW_SCALE, 0, Math.PI * 2); ctx.fill(); continue; }
+        if (s.turret) { fortDrawShell(s); continue; }
         if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
         fortDrawDroneMissile(s);
       }

@@ -74,10 +74,9 @@
       { d: 'M0,-10 L-2,-3 L3,0 L-2,4 L0,10', s: 'T', w: 2.2 },
       { d: 'M-10,-8 L-13,-11 M11,-4 L14,-6 M10,8 L13,11', s: '#ffe093', w: 2 }
     ],
-    goldBoss: [      // bekçi armasını delen mermi
-      { d: 'M0,-11 L9,-8 L9,-2 M8,5 Q5,9 0,12 Q-9,7 -9,0 L-9,-8 Z', s: WHITE, w: 2.2 },
-      { d: 'M-8,7 L5,-6 L12,-11 L9,-3 L-4,11 Z', f: WHITE, s: 'T', w: 1.5 },
-      { d: 'M10,3 L14,3 M9,-13 L9,-15 M-3,-3 L-1,-1', s: '#ffe093', w: 1.8 }
+    goldBoss: [      // altın delici: tek parça ok ucu
+      { d: 'M0,-12 L9,1 L4,0 L4,9 L-4,9 L-4,0 L-9,1 Z', f: WHITE },
+      { d: 'M-8,12 L8,12', s: '#ffe4a0', w: 2 }
     ],
     dd: [      // çift hasar: nişangâh
       { d: circ(0, 0, 11) + circ(0, 0, 6), s: WHITE, w: 2.2 },
@@ -124,7 +123,7 @@
     draw: function (ctx, k, x, y, scale, dropAge) {
       if (!G[k] || !ctx) return;
       const c = ctx, s = (scale > 0 ? scale : 1) * 0.72;
-      const width = flipWidth(dropAge);
+      const width = k === 'goldBoss' ? Math.max(0.42, flipWidth(dropAge)) : flipWidth(dropAge);
       c.save();
       c.translate(x, y); c.scale(s, s);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, 34);
