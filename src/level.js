@@ -21,11 +21,12 @@
    * gap: düşmanlar arası mesafe aralığı, mix: düşman türü ağırlıkları,
    * form: düşmanın ikili gelme olasılığı, fog: sis yoğunluğu, wind: rüzgâr gücü (px/sn),
    * ventGap: sıcak kaynaklar arası ortalama mesafe, drain: ısı kaybı çarpanı.
+ * fork: etabın ortasında rota ayrımı: uzun bir ada nehri sakin (sol) ve altın dolu ama tehlikeli (sağ) kola böler.
    */
   var DEFS = [
     { name: 'Sakin Körfez',    name2: 'Durgun Koy',        pal: 0, cps: 12, minHalf: 78,  maxHalf: 135, shift: 50,  islands: 1, gap: [200, 300], form: 0.10, mix: { mine: 3, boat: 1 }, ventGap: 800, drain: 0.9 },
     { name: 'Çam Kıyısı',      name2: 'Ladin Sahili',      pal: 1, cps: 16, minHalf: 66,  maxHalf: 135, shift: 62,  islands: 2, gap: [170, 260], form: 0.20, mix: { mine: 3, boat: 3, skim: 1, ice: 1 }, ventGap: 900, drain: 1 },
-    { name: 'İkiz Adalar',     name2: 'Kardeş Kayalar',    pal: 2, cps: 18, minHalf: 60,  maxHalf: 150, shift: 70,  islands: 4, gap: [150, 240], form: 0.25, mix: { mine: 3, boat: 3, skim: 2, turret: 1, ice: 1 }, ventGap: 950, drain: 1 },
+    { name: 'İkiz Adalar',     name2: 'Kardeş Kayalar',    pal: 2, cps: 18, minHalf: 60,  maxHalf: 150, shift: 70,  islands: 4, fork: true, gap: [150, 240], form: 0.25, mix: { mine: 3, boat: 3, skim: 2, turret: 1, ice: 1 }, ventGap: 950, drain: 1 },
     { name: 'Girdap Koyu',     name2: 'Burgaç Körfezi',    pal: 4, cps: 16, minHalf: 70,  maxHalf: 140, shift: 60,  islands: 2, gap: [160, 240], form: 0.20, mix: { whirl: 3, mine: 3, boat: 2, skim: 2 }, ventGap: 950, drain: 1 },
     { name: 'Sisli Boğaz',     name2: 'Puslu Geçit',       pal: 0, cps: 18, minHalf: 54,  maxHalf: 112, shift: 76,  islands: 2, gap: [150, 230], form: 0.25, mix: { mine: 3, boat: 3, skim: 2, turret: 1, hunter: 1 }, ventGap: 1000, drain: 1, fog: 0.9 },
     { name: 'Kırık Buzullar',  name2: 'Çatlak Buzul',      pal: 1, cps: 20, minHalf: 56,  maxHalf: 150, shift: 70,  islands: 5, gap: [140, 220], form: 0.30, mix: { ice: 4, mine: 3, boat: 2, skim: 2, turret: 1, hunter: 1 }, ventGap: 1050, drain: 1.05 },
@@ -158,6 +159,16 @@
       h[j] = Math.max(h[j], 122 + r() * 30);
       h[j - 1] = Math.max(h[j - 1], 92);
       h[j + 1] = Math.max(h[j + 1], 92);
+    }
+
+    // --- rota ayrımı: etabın ortasında uzun ada, iki geniş kol
+    var forkCp = 0;
+    if (def.fork) {
+      forkCp = Math.floor((nc - arena) / 2);
+      for (i = isl.length - 1; i >= 0; i--) if (Math.abs(isl[i].cp - forkCp) < 5) isl.splice(i, 1);
+      isl.push({ cp: forkCp, len: 110, max: 46, off: 0, fork: true });
+      for (i = forkCp - 2; i <= forkCp + 2; i++) h[i] = 150;
+      h[forkCp - 3] = Math.max(h[forkCp - 3], 110); h[forkCp + 3] = Math.max(h[forkCp + 3], 110);
     }
 
     // --- kontrol noktaları: kanal merkezi
@@ -346,6 +357,30 @@
       y += 250 + r() * 210;
     }
 
+    // --- rota ayrımının içeriği: sol kol boş ve az altınlı, sağ kol kalabalık ve altın dolu
+    var fork = null;
+    if (forkCp) {
+      var fs = forkCp * CP - 55, fe = fs + 110, fy0 = fs * ROW, fy1 = fe * ROW, rf = rng(k * 131 + 977);
+      spawns = spawns.filter(function (e) { return e.type === 'boss' || e.type === 'mini' || e.y - y0 < fy0 - 40 || e.y - y0 > fy1 + 40; });
+      coins = coins.filter(function (cn) { return cn.y - y0 < fy0 || cn.y - y0 > fy1; });
+      for (y = fy0 + 70; y < fy1 - 60; y += 34) {
+        var rr = rowOf(y);
+        if (!(IR[rr] > IL[rr])) continue;
+        var lm = (L[rr] + IL[rr]) / 2, rm = (IR[rr] + R[rr]) / 2, rw = R[rr] - IR[rr];
+        var step = Math.round((y - fy0 - 70) / 34);
+        if (step % 5 === 0) coins.push({ x: lm, y: y0 + y, v: 1 });      // sakin kol: seyrek altın
+        var zx = rm + Math.sin(step * 0.9) * Math.max(0, rw / 2 - 22);      // altın kolu: kıvrılan sık dizi
+        if (inWater(zx, y, 13)) coins.push({ x: zx, y: y0 + y, v: step % 6 === 5 ? 5 : 1 });
+        if (step % 4 === 2) {      // altın kolunda mayın ve devriye
+          if (rf() < 0.5 || rw < 64) spawns.push({ type: 'mine', x: IR[rr] + 14 + rf() * (rw - 28), y: y0 + y + 17 });
+          else spawns.push({ type: 'boat', x: rm, minX: IR[rr] + 17, maxX: R[rr] - 17, y: y0 + y + 17, vx: (rf() < 0.5 ? -1 : 1) * (40 + rf() * 30) * hard });
+        }
+      }
+      spawns.sort(function (p1, p2) { return p1.y - p2.y; });
+      coins.sort(function (p1, p2) { return p1.y - p2.y; });
+      fork = { y0: y0 + fy0, y1: y0 + fy1 };
+    }
+
     // --- süsler: çamlar, kayalar, kulübeler (0: çam, 1: kaya, 2: kulübe)
     var deco = [], nd = Math.floor(N * 1.0);
     for (i = 0; i < nd; i++) {
@@ -371,7 +406,7 @@
     return {
       k: k, def: def, info: inf, loop: loop, N: N, g0: startRow(k), y0: y0,
       L: L, R: R, IL: IL, IR: IR,
-      vents: vents, spawns: spawns, coins: coins, deco: deco, rapids: rapids,
+      vents: vents, spawns: spawns, coins: coins, deco: deco, rapids: rapids, fork: fork,
       arenaEnd: y0 + (N - 8) * ROW - 320,
       gateY: y0 + (N - 8) * ROW
     };

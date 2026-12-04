@@ -5854,7 +5854,23 @@
     ctx.fillStyle = '#ff9a4d'; poly([x, y - 7, x - 4, y + 5, x, y + 5]);
   }
 
+  function drawForkSigns() {      // rota ayrımı: adanın ucuna yaklaşırken iki kolun tabelası
+    const f = sec(G.sec).fork; if (!f) return;
+    const d = f.y0 - P.wy;      // ayrıma kalan mesafe
+    if (d > 760 || d < -260) return;
+    const a = clamp(Math.min((760 - d) / 160, (d + 260) / 160), 0, 1), y = clamp(sy(f.y0 + 60), 118, 300);
+    const signs = [[W * 0.25, '‹ SAKİN KOL', 'düşman yok · az altın', '#9fe8ff'], [W * 0.75, 'ALTIN KOLU ›', 'çok altın · tehlikeli', '#ffd95a']];
+    ctx.save(); ctx.globalAlpha = a;
+    for (const [x, title, sub2, col] of signs) {
+      ctx.fillStyle = 'rgba(8,18,30,0.86)'; ctx.beginPath(); ctx.roundRect(x - 76, y - 20, 152, 44, 10); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
+      fitText(title, x, y - 1, 15, 140, col, 700);
+      fitText(sub2, x, y + 16, 10.5, 140, '#e6f3fa', 500);
+    }
+    ctx.restore();
+  }
   function drawHud() {
+    drawForkSigns();
     // üst şerit
     const g = ctx.createLinearGradient(0, 0, 0, 74);
     g.addColorStop(0, 'rgba(3,9,16,0.8)'); g.addColorStop(1, 'rgba(3,9,16,0)');
