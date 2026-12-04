@@ -1465,7 +1465,7 @@
       while (G.beamAcc >= 0.05) {
         G.beamAcc -= 0.05;
         const dm = 2 + Math.floor(G.power / 6);
-        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
+        for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5 || e.wy < P.wy || Math.abs(e.x - P.x) > e.hw + 10) continue; e.hp -= Math.round(dm * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1)); e.flash = 0.08; if (e.hp <= 0) kill(e, true); else if (e.type === 'boss') G.edge = 0.08; }
         for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy && Math.abs(orbs[i].x - P.x) < 12) { boom(orbs[i].x, orbs[i].wy, 5, ['#ffffff', '#e0c8ff'], 60); orbs.splice(i, 1); }
       }
     }
@@ -1746,7 +1746,7 @@
         if (!best) break;
         bolts.push({ x1: fx, w1: fw, x2: best.x, w2: best.wy, life: 0.5 });
         boom(best.x, best.wy, 16, ['#ffffff', '#fff3a0', '#ffd23a'], 150);
-        hit.push(best); best.hp -= dm * (best.armorOpen > 0 ? 1.65 : 1);
+        hit.push(best); best.hp -= Math.round(dm * (best.armorOpen > 0 ? 1.65 : 1));
         if (best.hp <= 0) kill(best, true); else best.flash = 0.14;
         fx = best.x; fw = best.wy;
       }
@@ -1770,7 +1770,7 @@
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue;
         const dx = e.x - P.x, dy = e.wy - P.wy; if (dy < -10 || Math.hypot(dx, dy) > R || Math.abs(Math.atan2(dx, dy)) > 1.05) continue;
-        e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
+        e.hp -= Math.round(dm * (e.armorOpen > 0 ? 1.65 : 1)); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
       }
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
       rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
@@ -2255,7 +2255,7 @@
     { k: 'drone', n: 'DRON', d: 'iki yardımcı · hasar ve atış sıklığı', c0: 150 },
     { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40 }
   ];
-  const fDmgAt = (l) => 1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5;
+  const fDmgAt = (l) => Math.max(l + 1, Math.round(1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5));
   const fRateAt = (l) => FT.FIRE0 * (1 + 0.08 * Math.min(25, l) + 0.5 * Math.log1p(Math.max(0, l - 25) / 8));
   const fCritAt = (l) => 0.05 + 0.02 * Math.min(20, l) + 0.35 * (1 - Math.exp(-Math.max(0, l - 20) / 30));
   const fBaseHpAt = (level) => FT.BASE_HP + 15 * level;
@@ -2325,8 +2325,8 @@
     if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
     return s + u[i];
   }
-  const fdShow = (v) => v < 100 ? v.toFixed(v < 10 ? 2 : 1).replace('.', ',') : ffmt(v);      // atölye: küçük hasarı ondalıklı göster
-  const fround = (d) => d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
+  const fWhole = (value) => value < 10000 ? String(Math.round(value)) : ffmt(value).replace(/[.,]\d+(?=[a-z]|$)/i, '');
+  const fRateDisplay = (level) => Math.round(fRateAt(level) * FORT_PLAY_SPEED * 10);
 
   // ---- akış
   function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
@@ -2430,7 +2430,7 @@
 
   // ---- hasar
   function fortNum(x, y, d, crit, chain) {
-    const o = { x: x, y: y, t: 0, s: ffmt(fround(d)), crit: crit, chain: chain };
+    const o = { x: x, y: y, t: 0, s: fWhole(d), crit: crit, chain: chain };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
   }
   function fortPart(x, y, vx, vy, life, r, c, tier) {      // life: FORT.drawShatter için 0..1 opaklık; süre tl'de (sn)
@@ -2439,7 +2439,9 @@
   }
   function fortDamage(b, d, crit, chain, instantX) {
     if (b.h <= 0) return;
-    b.h -= d; b.hp = Math.max(0, Math.ceil(b.h)); b.flash = 1;
+    if (d <= 0) return;
+    d = Math.max(1, Math.round(d));
+    b.h = b.hp = Math.max(0, b.h - d); b.flash = 1;
     const st = Math.floor((1 - Math.max(0, b.h) / b.maxHp) * 4); if (st > b.cs && b.h > 0) { b.cs = st; fortCrackBurst(b); }
     fortNum(b.x + rand(-b.r * 0.4, b.r * 0.4), b.y - b.r * 0.2, d, crit, chain);
     if (b.h <= 0) fortBreak(b, instantX);
@@ -2635,9 +2637,8 @@
     const growth = fWallStrength() / previous;
     for (const block of F.blocks) {
       if (growth === 1 || block.h <= 0) continue;
-      block.h *= growth;    // Hasar oranı korunur.
-      block.maxHp *= growth;
-      block.hp = Math.ceil(block.h);
+      block.maxHp = Math.round(block.maxHp * growth);
+      block.h = block.hp = Math.min(block.maxHp, Math.max(1, Math.round(block.h * growth)));
     }
     A.play('powerUp');
     const label = k === 'turret'
@@ -2732,8 +2733,9 @@
 
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
-    const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
+    const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
+    const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
@@ -3171,7 +3173,7 @@
       ctx.fillStyle = 'rgba(7,26,43,0.88)'; ctx.fill();
       fortDrawModule(b.mod, x, y, 0.76);
     }
-    const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
+    const num = fWhole(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
   }
   let iceDustSprite, goldDustSprite;
@@ -3713,8 +3715,8 @@
       text('SV ' + l, x + 22 + nw, r.y + 21, 12, '#ffd95a', 'left', 700);
       text(u.d, x + 14, r.y + 39, 11.5, 'rgba(190,215,240,0.8)', 'left', 500);
       let eff;
-      if (u.k === 'dmg') eff = 'hasar ' + fdShow(fDmgAt(l)) + ' → ' + fdShow(fDmgAt(l + 1));
-      else if (u.k === 'rate') eff = fRateAt(l).toFixed(1).replace('.', ',') + '/sn' + ' → ' + fRateAt(l + 1).toFixed(1).replace('.', ',') + '/sn';
+      if (u.k === 'dmg') eff = 'hasar ' + fWhole(fDmgAt(l)) + ' → ' + fWhole(fDmgAt(l + 1));
+      else if (u.k === 'rate') eff = fRateDisplay(l) + ' → ' + fRateDisplay(l + 1) + ' atış / 10 sn';
       else if (u.k === 'crit') eff = '%' + Math.round(fCritAt(l) * 100) + ' → %' + Math.round(fCritAt(l + 1) * 100);
       else if (u.k === 'drone') eff = 'dron hasarı %' + Math.round(fDroneDamage(l) * 100) + ' → %' + Math.round(fDroneDamage(l + 1) * 100);
       else eff = fBaseHpAt(l) + ' can' + ' → ' + fBaseHpAt(l + 1);
@@ -3820,7 +3822,7 @@
   ];
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
-    ['dd', 'HASAR ARTIŞI', 'Gemi ve dron hasarını artırır. Turda en fazla 4 kart.'],
+    ['dd', 'HASAR ARTIŞI', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
     ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar. Turda en fazla 2 kart.'],
     ['drone2', 'YARDIMCI DRONLAR', 'İki dron açar ve güçlendirir. Turda en fazla 3 kart.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
@@ -4280,7 +4282,7 @@
         const s = shots[j];
         if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
-          e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
+          e.hp -= Math.round((s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1));      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }
           break;
@@ -4312,7 +4314,7 @@
     rings.push({ x: mine.x, wy: mine.wy, R: 38, life: 0.25, duration: 0.25, color: BLAST_COLORS[7] });
     for (const e of ents) {
       if (!inRange(e, 38)) continue;
-      e.hp -= mine.dmg * (e.armorOpen > 0 ? 1.65 : 1);
+      e.hp -= Math.round(mine.dmg * (e.armorOpen > 0 ? 1.65 : 1));
       if (e.hp <= 0) kill(e, true);
       else { e.flash = 0.18; G.st.hits++; }
     }

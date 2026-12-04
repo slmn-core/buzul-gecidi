@@ -55,7 +55,7 @@
     { k: 'drone', n: 'DRON', d: 'iki yardımcı · hasar ve atış sıklığı', c0: 150 },
     { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40 }
   ];
-  const fDmgAt = (l) => 1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5;
+  const fDmgAt = (l) => Math.max(l + 1, Math.round(1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5));
   const fRateAt = (l) => FT.FIRE0 * (1 + 0.08 * Math.min(25, l) + 0.5 * Math.log1p(Math.max(0, l - 25) / 8));
   const fCritAt = (l) => 0.05 + 0.02 * Math.min(20, l) + 0.35 * (1 - Math.exp(-Math.max(0, l - 20) / 30));
   const fBaseHpAt = (level) => FT.BASE_HP + 15 * level;
@@ -125,8 +125,8 @@
     if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
     return s + u[i];
   }
-  const fdShow = (v) => v < 100 ? v.toFixed(v < 10 ? 2 : 1).replace('.', ',') : ffmt(v);      // atölye: küçük hasarı ondalıklı göster
-  const fround = (d) => d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
+  const fWhole = (value) => value < 10000 ? String(Math.round(value)) : ffmt(value).replace(/[.,]\d+(?=[a-z]|$)/i, '');
+  const fRateDisplay = (level) => Math.round(fRateAt(level) * FORT_PLAY_SPEED * 10);
 
   // ---- akış
   function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
@@ -230,7 +230,7 @@
 
   // ---- hasar
   function fortNum(x, y, d, crit, chain) {
-    const o = { x: x, y: y, t: 0, s: ffmt(fround(d)), crit: crit, chain: chain };
+    const o = { x: x, y: y, t: 0, s: fWhole(d), crit: crit, chain: chain };
     if (F.nums.length < FT.MAX_NUMS) F.nums.push(o); else F.nums[F.ni++ % FT.MAX_NUMS] = o;
   }
   function fortPart(x, y, vx, vy, life, r, c, tier) {      // life: FORT.drawShatter için 0..1 opaklık; süre tl'de (sn)
@@ -239,7 +239,9 @@
   }
   function fortDamage(b, d, crit, chain, instantX) {
     if (b.h <= 0) return;
-    b.h -= d; b.hp = Math.max(0, Math.ceil(b.h)); b.flash = 1;
+    if (d <= 0) return;
+    d = Math.max(1, Math.round(d));
+    b.h = b.hp = Math.max(0, b.h - d); b.flash = 1;
     const st = Math.floor((1 - Math.max(0, b.h) / b.maxHp) * 4); if (st > b.cs && b.h > 0) { b.cs = st; fortCrackBurst(b); }
     fortNum(b.x + rand(-b.r * 0.4, b.r * 0.4), b.y - b.r * 0.2, d, crit, chain);
     if (b.h <= 0) fortBreak(b, instantX);
@@ -435,9 +437,8 @@
     const growth = fWallStrength() / previous;
     for (const block of F.blocks) {
       if (growth === 1 || block.h <= 0) continue;
-      block.h *= growth;    // Hasar oranı korunur.
-      block.maxHp *= growth;
-      block.hp = Math.ceil(block.h);
+      block.maxHp = Math.round(block.maxHp * growth);
+      block.h = block.hp = Math.min(block.maxHp, Math.max(1, Math.round(block.h * growth)));
     }
     A.play('powerUp');
     const label = k === 'turret'
@@ -532,8 +533,9 @@
 
   function fortFire(x, y, dmg, drone) {
     const multi = drone ? 0 : fLv('multi'), pierce = F.mods.pierce > 0 ? 1 : 0;
-    const bonus = fDmgAt(F.sv.levels.dmg) * (fLv('dd') * (drone ? 0.125 : 0.25) + 0.15 * Math.max(0, multi - 2));
-    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: dmg + bonus, pierce: pierce, last: 0, drone: drone, homing: drone }); };
+    const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
+    const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
+    const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
     add(0, 0);
     if (multi) { add(-9, -70); add(9, 70); }
     if (multi > 1) { add(-16, -150); add(16, 150); }
@@ -971,7 +973,7 @@
       ctx.fillStyle = 'rgba(7,26,43,0.88)'; ctx.fill();
       fortDrawModule(b.mod, x, y, 0.76);
     }
-    const num = ffmt(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
+    const num = fWhole(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
   }
   let iceDustSprite, goldDustSprite;
@@ -1513,8 +1515,8 @@
       text('SV ' + l, x + 22 + nw, r.y + 21, 12, '#ffd95a', 'left', 700);
       text(u.d, x + 14, r.y + 39, 11.5, 'rgba(190,215,240,0.8)', 'left', 500);
       let eff;
-      if (u.k === 'dmg') eff = 'hasar ' + fdShow(fDmgAt(l)) + ' → ' + fdShow(fDmgAt(l + 1));
-      else if (u.k === 'rate') eff = fRateAt(l).toFixed(1).replace('.', ',') + '/sn' + ' → ' + fRateAt(l + 1).toFixed(1).replace('.', ',') + '/sn';
+      if (u.k === 'dmg') eff = 'hasar ' + fWhole(fDmgAt(l)) + ' → ' + fWhole(fDmgAt(l + 1));
+      else if (u.k === 'rate') eff = fRateDisplay(l) + ' → ' + fRateDisplay(l + 1) + ' atış / 10 sn';
       else if (u.k === 'crit') eff = '%' + Math.round(fCritAt(l) * 100) + ' → %' + Math.round(fCritAt(l + 1) * 100);
       else if (u.k === 'drone') eff = 'dron hasarı %' + Math.round(fDroneDamage(l) * 100) + ' → %' + Math.round(fDroneDamage(l + 1) * 100);
       else eff = fBaseHpAt(l) + ' can' + ' → ' + fBaseHpAt(l + 1);

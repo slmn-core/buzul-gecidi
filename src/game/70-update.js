@@ -150,7 +150,7 @@
         const s = shots[j];
         if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
           if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
-          e.hp -= (s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1);      // Zümrüt Ejder: bekçiye +%25
+          e.hp -= Math.round((s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1));      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }
           break;
@@ -182,7 +182,7 @@
     rings.push({ x: mine.x, wy: mine.wy, R: 38, life: 0.25, duration: 0.25, color: BLAST_COLORS[7] });
     for (const e of ents) {
       if (!inRange(e, 38)) continue;
-      e.hp -= mine.dmg * (e.armorOpen > 0 ? 1.65 : 1);
+      e.hp -= Math.round(mine.dmg * (e.armorOpen > 0 ? 1.65 : 1));
       if (e.hp <= 0) kill(e, true);
       else { e.flash = 0.18; G.st.hits++; }
     }

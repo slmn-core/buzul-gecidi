@@ -119,7 +119,7 @@
         if (!best) break;
         bolts.push({ x1: fx, w1: fw, x2: best.x, w2: best.wy, life: 0.5 });
         boom(best.x, best.wy, 16, ['#ffffff', '#fff3a0', '#ffd23a'], 150);
-        hit.push(best); best.hp -= dm * (best.armorOpen > 0 ? 1.65 : 1);
+        hit.push(best); best.hp -= Math.round(dm * (best.armorOpen > 0 ? 1.65 : 1));
         if (best.hp <= 0) kill(best, true); else best.flash = 0.14;
         fx = best.x; fw = best.wy;
       }
@@ -143,7 +143,7 @@
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i]; if (e.dead || e.type === 'beam' || e.type === 'whirl' || e.sub > 0.5) continue;
         const dx = e.x - P.x, dy = e.wy - P.wy; if (dy < -10 || Math.hypot(dx, dy) > R || Math.abs(Math.atan2(dx, dy)) > 1.05) continue;
-        e.hp -= dm * (e.armorOpen > 0 ? 1.65 : 1); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
+        e.hp -= Math.round(dm * (e.armorOpen > 0 ? 1.65 : 1)); if (e.hp <= 0) kill(e, true); else { e.flash = 0.2; boom(e.x, e.wy, 6, ['#ffffff', '#9fe8ff'], 70); }
       }
       for (let i = orbs.length - 1; i >= 0; i--) if (orbs[i].wy > P.wy - 10 && Math.hypot(orbs[i].x - P.x, orbs[i].wy - P.wy) < R) { boom(orbs[i].x, orbs[i].wy, 6, ['#ffffff', '#9fe8ff'], 70); orbs.splice(i, 1); }
       rings.push({ x: P.x, wy: P.wy, R: R, life: 0.7, duration: 0.7, arc: true }); rings.push({ x: P.x, wy: P.wy, R: R * 0.6, life: 0.55, duration: 0.55, arc: true });
