@@ -217,7 +217,8 @@
   function codexPortrait(c, x, y, sc, t) {      // sentetik varlıkla gerçek çizim fonksiyonlarını kullan
     ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
     try {
-      if (c.power) { if (window.PICK) PICK.draw(ctx, c.k.slice(3), 0, 0); }
+      if (c.fortPower) fortDrawModule(c.fortPower, 0, 0, 1);
+      else if (c.power) { if (window.PICK) PICK.draw(ctx, c.k.slice(3), 0, 0); }
       else if (c.k === 'meteor') { if (window.FOES && FOES.drawMeteor) FOES.drawMeteor(ctx, { r: 13, rot: t, ph: 0 }, 0, 0, t); }
       else if (c.k.indexOf('boss') === 0) FOES.drawBoss(ctx, { type: 'boss', kind: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t);
       else if (c.k.indexOf('mini') === 0) { if (window.FOES && FOES.drawMini) FOES.drawMini(ctx, { type: 'mini', mk: +c.k.slice(4), hp: 10, maxHp: 10, flash: 0, spin: t, ph: 0, ulti: 0, lunge: 0 }, 0, 0, t); }
@@ -228,30 +229,24 @@
     } catch (_) { }
     ctx.restore();
   }
-  const codexPreview = document.documentElement.hasAttribute('data-codex-preview');
-  const codexCardVisible = (card) => codexPreview || card.power || !!CDX.seen[card.k];
-
   function drawCodex() {
     dim(0.88);
-    const seenN = CODEX.filter(codexCardVisible).length;
     text('KOLEKSİYON', W / 2, 44, 26, '#ffffff', 'center', 700);
-    text(seenN + ' / ' + CODEX.length + (codexPreview ? ' kart görünür · TEST' : ' kart açıldı'), W / 2, 68, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60, 78, 240, 4); ctx.fillStyle = '#7dffb0'; ctx.fillRect(60, 78, 240 * seenN / CODEX.length, 4);
+    text(CODEX.length + ' kart', W / 2, 68, 12.5, 'rgba(190,215,240,0.85)', 'center', 500);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 100, W, 486); ctx.clip();
     for (let i = 0; i < CODEX.length; i++) {
       const c = CODEX[i], b = cdxCard(i); if (b.y > 600 || b.y + b.h < 90) continue;
-      const seen = codexCardVisible(c), boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
+      const boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0;
       const bg = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
-      bg.addColorStop(0, seen ? (boss ? 'rgba(70,30,60,0.95)' : mini ? 'rgba(60,46,16,0.95)' : 'rgba(18,36,56,0.95)') : 'rgba(14,20,30,0.9)'); bg.addColorStop(1, 'rgba(6,14,24,0.96)');
+      bg.addColorStop(0, boss ? 'rgba(70,30,60,0.95)' : mini ? 'rgba(60,46,16,0.95)' : 'rgba(18,36,56,0.95)'); bg.addColorStop(1, 'rgba(6,14,24,0.96)');
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
-      ctx.strokeStyle = seen ? (boss ? 'rgba(255,122,209,0.6)' : mini ? 'rgba(255,207,138,0.6)' : 'rgba(190,215,240,0.4)') : 'rgba(190,215,240,0.15)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = boss ? 'rgba(255,122,209,0.6)' : mini ? 'rgba(255,207,138,0.6)' : 'rgba(190,215,240,0.4)'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, b.w - 4, 70, 9); ctx.clip();
-      if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.62 : mini ? 1.0 : c.power ? 2.2 : 1.7, G.t + i); }
-      else { ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, b.y + 36, 22, 0, 6.3); ctx.fill(); text('?', b.x + b.w / 2, b.y + 45, 26, 'rgba(190,215,240,0.4)', 'center', 700); }
+      { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.62 : mini ? 1.0 : c.power ? 2.2 : 1.7, G.t + i); }
       ctx.restore();
-      fitText(seen ? c.n : '???', b.x + b.w / 2, b.y + 90, 11.5, b.w - 8, seen ? '#ffffff' : 'rgba(190,215,240,0.5)', 700);
-      text(seen ? c.c : 'ETAP ' + c.from + '+', b.x + b.w / 2, b.y + 106, 9.5, seen ? 'rgba(190,215,240,0.85)' : 'rgba(190,215,240,0.45)', 'center', 500);
-      if (seen && CDX.kills[c.k]) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(b.x + b.w - 30, b.y + 4, 26, 14, 7); ctx.fill(); text('×' + CDX.kills[c.k], b.x + b.w - 17, b.y + 14.5, 9.5, '#ffd95a', 'center', 700); }
+      fitText(c.n, b.x + b.w / 2, b.y + 90, 11.5, b.w - 8, '#ffffff', 700);
+      text(c.c, b.x + b.w / 2, b.y + 106, 9.5, c.fortPower ? '#8fe9fa' : 'rgba(190,215,240,0.85)', 'center', 500);
+      if (CDX.kills[c.k]) { ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.roundRect(b.x + b.w - 30, b.y + 4, 26, 14, 7); ctx.fill(); text('×' + CDX.kills[c.k], b.x + b.w - 17, b.y + 14.5, 9.5, '#ffd95a', 'center', 700); }
     }
     ctx.restore();
     if (cdxMax() > 0) { const f = (G.cdScroll || 0) / cdxMax(); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(W - 10, 110, 3, 470); ctx.fillStyle = '#ffd95a'; ctx.fillRect(W - 10, 110 + f * 410, 3, 60); }
@@ -260,18 +255,17 @@
   }
   function drawCodexDetail(c) {
     dim(0.7);
-    const seen = codexCardVisible(c), boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
+    const boss = c.k.indexOf('boss') === 0, mini = c.k.indexOf('mini') === 0, y0 = 90;
     ctx.fillStyle = 'rgba(8,18,30,0.97)'; ctx.beginPath(); ctx.roundRect(22, y0, 316, 470, 16); ctx.fill();
     ctx.strokeStyle = boss ? 'rgba(255,122,209,0.7)' : mini ? 'rgba(255,207,138,0.7)' : 'rgba(190,215,240,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(34, y0 + 12, 292, 150, 12); ctx.clip();
     ctx.fillStyle = 'rgba(2,10,20,0.6)'; ctx.fillRect(34, y0 + 12, 292, 150);
-    if (seen) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.2 : mini ? 2.0 : c.power ? 4 : 3.2, G.t); }
-    else text('?', W / 2, y0 + 104, 60, 'rgba(190,215,240,0.4)', 'center', 700);
+    { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.2 : mini ? 2.0 : c.power ? 4 : 3.2, G.t); }
     ctx.restore();
-    text(seen ? c.n : '???', W / 2, y0 + 192, 22, '#ffffff', 'center', 700);
-    text(c.c + (seen && !c.power ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
-    if (seen && c.power) { const words = c.d.split(' '); let line = '', ly = y0 + 250; for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 14px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 14, '#ffffff', 'center', 500); line = words[i]; ly += 20; } else line = tst; } if (line) text(line, W / 2, ly, 14, '#ffffff', 'center', 500); }
-    else if (seen) {
+    text(c.n, W / 2, y0 + 192, 22, '#ffffff', 'center', 700);
+    text(c.c + (!c.power ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
+    if (c.power) { const words = c.d.split(' '); let line = '', ly = y0 + 250; for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 14px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 14, '#ffffff', 'center', 500); line = words[i]; ly += 20; } else line = tst; } if (line) text(line, W / 2, ly, 14, '#ffffff', 'center', 500); }
+    else {
       const words = c.d.split(' '); let line = '', ly = y0 + 240;
       for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 13px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500); line = words[i]; ly += 18; } else line = tst; }
       if (line) text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500);
@@ -282,7 +276,7 @@
       }
       text('CAN ' + (c.hp ? c.hp + (boss || mini ? ' (silahına göre artar)' : '') : '—'), 60, by + 82, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
       text('İLK GÖRÜLDÜĞÜ ETAP: ' + (CDX.seen[c.k] || '—') + '   ·   YENİLEN: ' + (CDX.kills[c.k] || 0), 60, by + 100, 11.5, 'rgba(190,215,240,0.85)', 'left', 500);
-    } else text('Bu kart ' + c.from + '. etaptan itibaren karşına çıkabilir.', W / 2, y0 + 250, 13, 'rgba(190,215,240,0.85)', 'center', 500);
+    }
     button({ x: 110, y: y0 + 420, w: 140, h: 36 }, 'GERİ', null, true, true);
   }
   function codexTap(p) {

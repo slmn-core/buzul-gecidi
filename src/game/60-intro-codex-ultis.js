@@ -68,6 +68,17 @@
     ['gh', 'HAYALET', '6 sn kıyılardan geçebilirsin.'], ['x2', 'ÇİFT PUAN', '10 sn tüm puanlar iki kat.'], ['fu', 'YAKIT DOLUMU', 'Yakıtı anında doldurur.']
   ];
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
+  const FORT_POWER_CARDS = [
+    ['dd', 'HASAR ARTIŞI', 'Tur boyunca gemi ve dron atışlarına ek hasar verir.'],
+    ['multi', 'ÇOKLU NAMLU', 'Gemiye ek namlular açar. Sonraki kartlar yaylımı güçlendirir.'],
+    ['drone2', 'YARDIMCI DRONLAR', 'İki güdümlü füze atan yardımcı açar. Seviyeler arttıkça hasar yükselir ve atış aralığı kısalır.'],
+    ['turret', 'ÜS TARETİ', 'Üsse taret kurar ve geliştirir. Sol taret 5. seviyeye ulaşınca sıradaki kart sağ tareti açar.'],
+    ['goldShot', 'ALTIN DARBE', 'Sonraki normal buz bloğunu tek isabette kırar.'],
+    ['goldBoss', 'ALTIN DELİCİ', 'Üstteki sayaçta birikir. Dokunarak hazırla. Sonraki isabet, bekçi dahil hedefi tek vuruşta kırar.']
+  ];
+  for (const [key, n, d] of FORT_POWER_CARDS) {
+    CODEX.push({ k: 'fort_' + key, n, c: 'BUZ ÜSSÜ’NE ÖZEL', d, power: true, fortPower: key });
+  }
   const CDX = (function () { try { const v = JSON.parse(store('bg_codex') || '{}'); return { seen: v.seen || {}, kills: v.kills || {} }; } catch (_) { return { seen: {}, kills: {} }; } })();
   let cdxDirty = 0;
   function cdxSave() { store('bg_codex', JSON.stringify(CDX)); cdxDirty = 0; }
