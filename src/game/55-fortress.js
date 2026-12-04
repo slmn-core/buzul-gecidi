@@ -24,6 +24,8 @@
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [{ id: 7, label: 'KARA DUL' }, { id: 2, label: 'KIZIL ŞİMŞEK' }, { id: 1, label: 'KUTUP TİLKİSİ' }];
   const FORT_ASSIST_DROP = 0.05;
+  const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
+  const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 33;
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
@@ -707,7 +709,7 @@
       shot.y = y0 + (y - y0) * time;
       shot.hits.add(first.id);
       if (shot.assistLance) {
-        fortAssistHit(first, 0.66, 0.11);
+        fortAssistHit(first, 0.78, 0.21);
       } else if (shot.gold) {
         if (first.boss) {
           fortDamage(first, first.maxHp * 0.18, false, false);
@@ -831,7 +833,7 @@
   function fortCallAssist(id) {
     const pilot = window.COS && COS.AVATARS.find(item => item.id === id);
     if (!pilot) return;
-    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, next: 0 };
+    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, next: 0, hits: new Set() };
     A.play('blastReady');
   }
 
@@ -841,38 +843,45 @@
   }
 
   function fortAssistLightning(point) {
-    const excluded = new Set();
-    const points = [point];
-    let origin = point;
-    for (let hop = 0; hop < 4; hop++) {
-      let nearest = null, distance = hop ? 115 : 190;
-      for (const block of F.blocks) {
-        if (block.h <= 0 || excluded.has(block.id)) continue;
-        const gap = Math.hypot(block.x - origin.x, block.y - origin.y);
-        if (gap < distance) { distance = gap; nearest = block; }
-      }
-      if (!nearest) break;
-      excluded.add(nearest.id);
-      origin = { x: nearest.x, y: nearest.y };
-      points.push(origin);
-      fortAssistHit(nearest, 0.82 - hop * 0.14, 0.19 - hop * 0.025);
+    const paths = [];
+    const links = [point];
+    for (let i = 0; i < 4; i++) {
+      const anchor = { x: FORT_BANK + (W - FORT_BANK * 2) * (i + 0.5) / 4, y: FORT_ASSIST_ZONE * (i % 2 ? 0.23 : 0.62) };
+      paths.push([point, anchor]);
+      links.push(anchor);
     }
-    if (points.length > 1) F.parts.push({ k: 'assistBolt', points, x: 0, y: 0, vx: 0, vy: 0, g: 0, tl: 0.36, max: 0.36, life: 1 });
+    const targets = F.blocks.filter(block => block.h > 0 && block.y >= 0 && block.y <= FORT_ASSIST_ZONE)
+      .sort((a, b) => Math.hypot(a.x - point.x, a.y - point.y) - Math.hypot(b.x - point.x, b.y - point.y));
+    for (const [i, block] of targets.entries()) {
+      const end = { x: block.x, y: block.y };
+      let closest = point, distance = Infinity;
+      for (const link of links) {
+        const gap = Math.hypot(link.x - end.x, link.y - end.y);
+        if (gap < distance) { closest = link; distance = gap; }
+      }
+      paths.push([closest, end]); links.push(end);
+      fortAssistHit(block, Math.max(0.43, 0.85 - i * 0.042), 0.23);
+    }
+    F.parts.push({ k: 'assistBolt', paths, x: 0, y: 0, vx: 0, vy: 0, g: 0, tl: 0.64, max: 0.64, life: 1 });
   }
 
   function fortUpdateAssistMines(dt) {
     for (let i = F.assistMines.length - 1; i >= 0; i--) {
       const mine = F.assistMines[i];
       mine.life -= dt;
-      const trigger = F.blocks.some(b => b.h > 0 && Math.abs(b.x - mine.x) < fBW(b) / 2 + 7 && Math.abs(b.y - mine.y) < fBH(b) / 2 + 7);
+      const inRange = (block) => block.h > 0 && !mine.hits.has(block.id) &&
+        Math.hypot(Math.max(0, Math.abs(block.x - mine.x) - fBW(block) / 2),
+          Math.max(0, Math.abs(block.y - mine.y) - fBH(block) / 2)) <= FORT_ASSIST_MINE_RADIUS;
+      const trigger = F.blocks.some(inRange);
       if (trigger) {
         A.play('fortIceHeavy', { x: mine.x });
         for (const b of F.blocks) {
-          if (b.h > 0 && Math.hypot(Math.max(0, Math.abs(b.x - mine.x) - fBW(b) / 2), Math.max(0, Math.abs(b.y - mine.y) - fBH(b) / 2)) < 34) {
-            fortAssistHit(b, 0.78, 0.16);
+          if (inRange(b)) {
+            mine.hits.add(b.id);
+            fortAssistHit(b, 0.9, 0.22);
           }
         }
-        F.parts.push({ k: 'spark', x: mine.x, y: mine.y, r: 34, vx: 0, vy: 0, g: 0, tl: 0.23, max: 0.23, life: 1 });
+        F.parts.push({ k: 'spark', x: mine.x, y: mine.y, r: 57, vx: 0, vy: 0, g: 0, tl: 0.32, max: 0.32, life: 1 });
       }
       if (trigger || mine.life <= 0) F.assistMines.splice(i, 1);
     }
@@ -894,14 +903,19 @@
       return !!F.assist;
     }
     const id = assist.pilot.id;
-    const moments = id === 2 ? [0.49] : [0.24, 0.38, 0.52, 0.66, 0.76];
-    while (assist.next < moments.length && progress >= moments[assist.next]) {
-      const point = fortAssistPoint(assist, moments[assist.next++]);
-      if (assist.next === 1) A.play('blast');
-      if (id === 7) F.assistMines.push({ x: point.x, y: point.y, life: 7 });
-      else if (id === 2) fortAssistLightning(point);
+    const columns = id === 2 ? 1 : id === 7 ? 4 : 9;
+    while (assist.next < columns && progress >= (columns === 1 ? 0.49 : 0.2 + 0.59 * assist.next / (columns - 1))) {
+      const col = assist.next++;
+      if (!col) A.play('blast');
+      const order = assist.side > 0 ? col : columns - 1 - col;
+      const x = FORT_BANK + (W - FORT_BANK * 2) * (order + 0.5) / columns;
+      if (id === 7) {
+        for (let row = 0; row < 4; row++) {
+          F.assistMines.push({ x, y: FORT_ASSIST_ZONE * (row + 0.5) / 4, life: 7, hits: assist.hits });
+        }
+      } else if (id === 2) fortAssistLightning(fortAssistPoint(assist, 0.49));
       else if (F.shots.length < FT.MAX_SHOTS) {
-        F.shots.push({ ...point, vx: assist.side * 98, vy: -630, assistLance: true, hits: new Set(), pierce: 1 });
+        F.shots.push({ x, y: FORT_ASSIST_ZONE, vx: (order - 4) * 6, vy: -690, assistLance: true, hits: assist.hits, pierce: 4 });
       }
     }
     return false;
@@ -1169,14 +1183,21 @@
     if (p.k === 'assistBolt') {
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.strokeStyle = '#ff9f49'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(p.points[0].x, p.points[0].y);
-      for (let i = 1; i < p.points.length; i++) {
-        const from = p.points[i - 1], to = p.points[i];
-        ctx.lineTo((from.x + to.x) / 2 + (i % 2 ? 13 : -13), (from.y + to.y) / 2 - 8);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.beginPath();
+      for (const [index, [from, to]] of p.paths.entries()) {
+        const dx = to.x - from.x, dy = to.y - from.y;
+        const salt = index * 17 + Math.floor((1 - a) * 9);
+        ctx.moveTo(from.x, from.y);
+        for (let i = 1; i < 6; i++) {
+          const wiggle = (hash(salt + i * 2.3) - 0.5) * 0.23;
+          ctx.lineTo(from.x + dx * i / 6 - dy * wiggle, from.y + dy * i / 6 + dx * wiggle);
+        }
         ctx.lineTo(to.x, to.y);
       }
-      ctx.stroke(); ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,111,44,0.48)'; ctx.lineWidth = 14; ctx.stroke();
+      ctx.strokeStyle = '#ffb258'; ctx.lineWidth = 5; ctx.stroke();
+      ctx.strokeStyle = '#fff5d2'; ctx.lineWidth = 1.8; ctx.stroke();
       ctx.restore();
     } else if (p.k === 'goldPulse') {
       fortDrawGoldPulse(p, a);
@@ -1567,7 +1588,9 @@
     if (playing) {
       fortDrawSnow();
       for (const mine of F.assistMines) {
-        glow(mine.x, mine.y, 12, '255,82,108', 0.48);
+        glow(mine.x, mine.y, 18, '255,82,108', 0.61);
+        ctx.strokeStyle = 'rgba(255,114,144,0.31)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(mine.x, mine.y, 15 + Math.sin(G.t * 9 + mine.y) * 3, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#231c32'; ctx.beginPath(); ctx.arc(mine.x, mine.y, 6, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#ff8296'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = '#ffd4da'; ctx.fillRect(mine.x - 1, mine.y - 1, 2, 2);
@@ -1590,7 +1613,10 @@
         const s = F.shots[i];
         if (s.assistLance) {
           ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.vy, s.vx) + Math.PI / 2);
-          glow(0, 0, 13, '131,231,255', 0.68);
+          glow(0, 0, 19, '131,231,255', 0.75);
+          const wake = ctx.createLinearGradient(0, 6, 0, 47);
+          wake.addColorStop(0, '#94eaff'); wake.addColorStop(1, 'rgba(90,178,247,0)');
+          ctx.fillStyle = wake; poly([-4,7, 4,7, 0,47]);
           ctx.fillStyle = '#7edbf2'; poly([0,-17, 3,-5, 0,17, -3,-5]);
           ctx.fillStyle = '#f0fbff'; poly([0,-15, 1.3,-6, 0,10, -1.3,-6]);
           ctx.restore(); continue;
