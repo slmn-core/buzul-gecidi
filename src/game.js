@@ -2622,10 +2622,10 @@
   }
 
   // ---- güncelleme
-  function fortTurretTarget(x, y, hits) {
+  function fortTurretTarget(x, y) {
     let target = null, nearest = Infinity;
     for (const block of F.blocks) {
-      if (block.h <= 0 || block.y >= H * 0.75 || block.y >= y || hits?.has(block.id)) continue;
+      if (block.h <= 0 || block.y >= H * 0.75 || block.y >= y) continue;
       const distance = Math.hypot(block.x - x, block.y - y);
       if (distance < nearest) { target = block; nearest = distance; }
     }
@@ -2645,30 +2645,13 @@
     if (t.cooldown > 0 || Math.abs(t.angle - angle) > 0.06 || F.shots.length >= FT.MAX_SHOTS) return;
     const sx = Math.sin(t.angle), sy = -Math.cos(t.angle), length = 21 + level * 2;
     const x = t.x + sx * length, y = FTURRET.Y + sy * length;
-    F.shots.push({ x, y, launchX: t.x, launchY: FTURRET.Y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, turret: level, target, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
+    F.shots.push({ x, y, launchX: t.x, launchY: FTURRET.Y, vx: sx * FTURRET.SPEED, vy: sy * FTURRET.SPEED, turret: level, hits: new Set(), pierce: level >= 5 ? 2 : level >= 2 ? 1 : 0 });
     t.cooldown = fTurretInterval(level);
     t.recoil = FTURRET.RECOIL;
     A.play('fortCannon', { x });
     for (let i = 0; i < 7; i++) {
       fortPart(x, y, sx * 160 + rand(-55, 55), sy * 160 + rand(-55, 55), rand(0.12, 0.28), rand(1, 3), '#baeefb');
     }
-  }
-  function fortRetargetShell(shot, blockSpeed, dt) {
-    const previous = shot.target;
-    if (previous.h <= 0) {
-      const next = fortTurretTarget(shot.x, shot.y, shot.hits);
-      if (!next) return;
-      shot.target = next;
-      shot.retargeted = true;
-    }
-    if (!shot.retargeted || shot.target.y >= shot.y) return;
-
-    const dx = shot.target.x - shot.x;
-    const dy = shot.target.y - shot.y;
-    const lead = Math.hypot(dx, dy) * blockSpeed / FTURRET.SPEED;
-    const angle = approach(Math.atan2(shot.vx, -shot.vy), Math.atan2(dx, Math.max(8, -dy - lead)), dt * 12);
-    shot.vx = Math.sin(angle) * FTURRET.SPEED;
-    shot.vy = -Math.cos(angle) * FTURRET.SPEED;
   }
   function fortKnockback(block, dx, dy, strength) {
     if (block.h <= 0) return;
@@ -2931,7 +2914,6 @@
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
       const s = F.shots[i];
-      if (s.turret) fortRetargetShell(s, v, dt);
       if (s.homing) {
         s.flight = (s.flight || 0) + dt;
         fortGuideDroneMissile(s, v, dt);
