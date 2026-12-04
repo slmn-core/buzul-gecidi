@@ -442,6 +442,19 @@
       if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill(); }
       text('ÜS ' + F.hp + ' / ' + F.hpMax, W / 2, by - 6, 16, '#ffffff', 'center', 800);
     }
+    if (F.tipT != null && G.mode === 'fort') {      // ilk tur: üç kısa ipucu, bir kez
+      const i = Math.floor(F.tipT / 5), u = F.tipT - i * 5;
+      if (i < FORT_TIPS.length && u > 0.6) {
+        const a = clamp(Math.min((u - 0.6) * 4, (5 - u) * 3), 0, 1), tip = FORT_TIPS[i], y = 318;
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(8,18,30,0.88)'; ctx.beginPath(); ctx.roundRect(26, y, W - 52, 58, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,216,58,0.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+        fitText(tip[0], W / 2, y + 24, 16, W - 76, '#ffd83a', 700);
+        fitText(tip[1], W / 2, y + 44, 12.5, W - 72, '#e6f3fa', 500);
+        for (let d = 0; d < FORT_TIPS.length; d++) { ctx.fillStyle = d === i ? '#ffd83a' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - 10 + d * 10, y + 68, 2.5, 0, 6.3); ctx.fill(); }
+        ctx.restore();
+      }
+    }
     if (F.bannerT < 1.8) {
       const a = F.bannerT < 0.25 ? F.bannerT / 0.25 : F.bannerT > 1.3 ? (1.8 - F.bannerT) / 0.5 : 1;
       ctx.globalAlpha = clamp(a, 0, 1);

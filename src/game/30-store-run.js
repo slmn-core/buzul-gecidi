@@ -18,7 +18,7 @@
     store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA));
     G.toasts.push({ title: 'TEST · TÜM GEMİ VE PİLOTLAR AÇILDI', sub: '', reward: 0, t: 0 }); A.play('lapDone');
   }
-  function openStore(tab) { G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
+  function openStore(tab) { if (unlGate('store')) return; G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
   function closeStore() { G.stOwnedOnly = false; G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); } }
   function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; if (G.ownA.includes(it.id)) store('bg_av', String(it.id)); } else { G.sled = it.id; if (G.ownS.includes(it.id)) store('bg_sled', String(it.id)); } }

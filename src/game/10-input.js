@@ -198,6 +198,7 @@
       if (act === 'codex') { openPage('codex'); return; }
       if (act === 'share') { shareScore(); return; }
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
+      if (act === 'daily' && unlGate('daily')) return;
       if (act === 'daily' && G.mode === 'title' && fortDay()) { openFort(); return; }      // bugünün modu Buz Kalesi
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
       if (act === 'weekly') { openFort(); return; }      // sağ şerit: Buz Kalesi

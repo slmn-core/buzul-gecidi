@@ -48,7 +48,37 @@
   const mapSt = () => ({ best: G.best, last: G.last, bossCp: G.bossCp, maxLv: MAXLV, bossEvery: BOSS_EVERY, coins: G.coins,
     stars: (k) => window.META ? META.stars(k) : 0, name: (k) => LV.info(k).name, cost: (k) => k <= 0 ? 0 : contCost(k),
     bossName: (k) => LV.info(k).boss ? BOSS_NAMES[Math.floor(k / BOSS_EVERY) % 10] : null, isBoss: (k) => !!LV.info(k).boss });
+  // ---- Kademeli açılma: yeni oyuncuda menü sade başlar, etap bitirdikçe açılır (eski oyuncularda hepsi açık)
+  const UNLOCK_AT = { store: 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
+  const UNLOCK_NAME = { store: 'MAĞAZA', meta: 'GÖREVLER', map: 'HARİTA', codex: 'KARTLAR', daily: 'GÜNÜN ETABI', weekly: 'BUZ ÜSSÜ', lb: 'LİDERLİK' };
+  const UNL = { lv: 0, fresh: {} };
+  (function () {
+    const s = store('bg_unl');
+    if (s != null && s !== '') UNL.lv = parseInt(s, 10) || 0;
+    else {      // ilk kez: daha önce oynamış herkes tam açık başlar
+      const old = G.best > 0 || G.coins > 0 || (parseInt(store('bg_fly') || '0', 10) || 0) > 60 || !!store('bg_fort');
+      UNL.lv = old ? 3 : 0; store('bg_unl', String(UNL.lv));
+    }
+    for (const k of (store('bg_unl_new') || '').split(',')) if (UNLOCK_AT[k]) UNL.fresh[k] = 1;
+  })();
+  const unlLocked = (k) => !cfg.test && (UNLOCK_AT[k] || 0) > UNL.lv;
+  const unlFresh = (k) => !!UNL.fresh[k];
+  function unlSeen(k) { if (UNL.fresh[k]) { delete UNL.fresh[k]; store('bg_unl_new', Object.keys(UNL.fresh).join(',')); } }
+  function unlSync() {      // menü her çizildiğinde: ilerleme arttıysa yeni düğmeleri aç ve duyur
+    const lv = Math.min(3, G.best | 0);
+    if (lv <= UNL.lv) return;
+    const names = [];
+    for (const k in UNLOCK_AT) if (UNLOCK_AT[k] > UNL.lv && UNLOCK_AT[k] <= lv) { UNL.fresh[k] = 1; names.push(UNLOCK_NAME[k]); }
+    UNL.lv = lv; store('bg_unl', String(lv)); store('bg_unl_new', Object.keys(UNL.fresh).join(','));
+    G.unlNote = { msg: 'YENİ AÇILDI · ' + names.join(', '), t0: G.t, good: true }; A.play('lapDone');
+  }
+  function unlGate(k) {      // true: kilitli, açma
+    if (!unlLocked(k)) { unlSeen(k); return false; }
+    G.unlNote = { msg: UNLOCK_NAME[k] + ' · ETAP ' + UNLOCK_AT[k] + '’İ BİTİRİNCE AÇILIR', t0: G.t, good: false }; A.play('deny');
+    return true;
+  }
   function openPage(m) {
+    if (UNLOCK_AT[m] && unlGate(m)) return;
     if (m === 'map' && !window.MAP) return; if (m === 'meta' && !window.META) return;
     if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('hit'); return; }
     if (m === 'codex') { G.mode = 'codex'; G.cdSel = null; G.cdScroll = 0; G.drag = null; A.play('hit'); return; }

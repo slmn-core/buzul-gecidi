@@ -140,8 +140,14 @@
   const fRateDisplay = (level) => Math.round(fRateAt(level) * FORT_PLAY_SPEED * 10);
 
   // ---- akış
-  function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
+  function openFort() { if (unlGate('weekly')) return; G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
+  const FORT_TIPS = [
+    ['GEMİYİ SAĞA SOLA SÜRÜKLE', IS_TOUCH ? 'Parmağını kaydır; ateş kendiliğinden açılır.' : 'Fareyle sürükle ya da ok tuşlarını kullan; ateş otomatik.'],
+    ['DÜŞEN KARTLARI TOPLA', 'Kırdığın buzlardan kart düşer; üstüne git, gücün artar.'],
+    ['ÜSSÜ KORU', 'Buzlar aşağı inerse üs canı azalır. Can biterse tur sona erer.']
+  ];
   function fortStart() {
+    F.tipT = store('bg_fort_tips') === '1' || F.sv.best > 0 || F.sv.cleared > 0 ? null : 0;      // daha önce oynayanlara gösterme
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];

@@ -28,7 +28,21 @@
     ctx.restore();
   }
 
+  function titleLock(x, y, col) {      // küçük asma kilit
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y - 3, 5, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x - 7.5, y - 3, 15, 11, 2.5); ctx.fill();
+    ctx.restore();
+  }
+  function titleNewTag(xr, y) {      // sağ üst köşeye "YENİ" etiketi
+    const k = 0.5 + 0.5 * Math.sin(G.t * 5);
+    ctx.save(); ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.roundRect(xr - 32, y, 34, 15, 7.5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,210,' + (0.5 + 0.5 * k) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.font = '700 9.5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff'; ctx.fillText('YENİ', xr - 15, y + 11);
+    ctx.restore();
+  }
   function drawTitle() {
+    unlSync();
     dim(0.7);
     for (let q = 0; q < 30; q++) {      // yıldızlar
       const sx2 = hash(q * 7.3) * W, sy2 = 20 + hash(q * 3.1 + 1) * 230, tw = 0.35 + 0.65 * Math.abs(Math.sin(G.t * (0.8 + hash(q) * 2) + q));
@@ -121,15 +135,45 @@
         ctx.beginPath(); ctx.arc(cx - 9, cy - 6, 3, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 9, cy - 6, 3, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
       }
       ctx.lineCap = 'butt';
+      const uk = ['store', 'map', 'meta', 'lb', 'codex'][k];
+      if (unlLocked(uk)) {      // kilitli kare: karart, kilit ve koşul
+        ctx.fillStyle = 'rgba(6,12,22,0.86)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        titleLock(cx, cy - 1, 'rgba(190,215,240,0.6)');
+        fitText('ETAP ' + UNLOCK_AT[uk] + ' SONRASI', cx, b.y + 54, 9, b.w - 4, 'rgba(190,215,240,0.6)', 700);
+        continue;
+      }
+      if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
       if (k === 0) {      // altın zeminde gölgesiz, keskin koyu yazı
         ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1402'; ctx.fillText(tiles[i][1], cx, b.y + 54);
       } else {
         fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, '#ffffff', 700);
       }
     }
-    if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    button({ ...BTN.titleDaily, palette: UI_ICE_STEEL }, 'GÜNÜN ETABI', null, true, true);
-    button({ ...BTN.titleWeekly, palette: UI_ICE_NAVY }, FORT_TITLE, null, true, true);
+    if (!unlLocked('meta') && window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
+    for (const [uk, b, pal, label] of [['daily', BTN.titleDaily, UI_ICE_STEEL, 'GÜNÜN ETABI'], ['weekly', BTN.titleWeekly, UI_ICE_NAVY, FORT_TITLE]]) {
+      if (unlLocked(uk)) {
+        ctx.fillStyle = 'rgba(8,18,30,0.6)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+        titleLock(b.x + 20, b.y + b.h / 2, 'rgba(190,215,240,0.6)');
+        fitText(label + ' · ETAP 3’Ü BİTİRİNCE AÇILIR', b.x + b.w / 2 + 10, b.y + b.h / 2 + 4, 12, b.w - 50, 'rgba(190,215,240,0.6)', 700);
+      } else {
+        button({ ...b, palette: pal }, label, null, true, true);
+        if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
+      }
+    }
+    if (G.unlNote) {      // açılma / kilit bildirimi
+      const n = G.unlNote, tt = G.t - n.t0, a = Math.min(1, tt * 6, (2.8 - tt) / 0.5);
+      if (tt > 2.8 || tt < 0) G.unlNote = null;
+      else {
+        ctx.save(); ctx.globalAlpha = Math.max(0, a);
+        ctx.font = '700 ' + (12.5 * txtScale()) + 'px ' + FONT; const w = Math.min(W - 24, ctx.measureText(n.msg).width + 30), y = 62 - (1 - Math.min(1, tt * 6)) * 10;
+        ctx.fillStyle = n.good ? 'rgba(20,70,40,0.95)' : 'rgba(8,18,30,0.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 30, 15); ctx.fill();
+        ctx.strokeStyle = n.good ? '#7dffb0' : 'rgba(255,233,184,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
+        fitText(n.msg, W / 2, y + 20, 12.5, w - 20, n.good ? '#d6ffe6' : '#ffe9b8', 700);
+        ctx.restore();
+      }
+    }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
     iconBtn(BTN.titleHelp, icoBook, false);

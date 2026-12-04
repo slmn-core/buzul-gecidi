@@ -458,6 +458,7 @@
     F.bg += dt;
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
+    if (F.tipT != null && G.mode === 'fort') { F.tipT += dt; if (F.tipT > FORT_TIPS.length * 5) { F.tipT = null; store('bg_fort_tips', '1'); } }
     if (G.mode === 'fortIntro') fortIntroTick(dt);
     if (G.mode === 'fort' && !fortUpdateAssist(dt)) {
       fortUpdateAssistMines(dt);

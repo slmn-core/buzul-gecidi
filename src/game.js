@@ -465,6 +465,7 @@
       if (act === 'codex') { openPage('codex'); return; }
       if (act === 'share') { shareScore(); return; }
       if (act === 'endless') { if (isMouse) mouse.active = true; startEndless(); if (isMouse) return; }
+      if (act === 'daily' && unlGate('daily')) return;
       if (act === 'daily' && G.mode === 'title' && fortDay()) { openFort(); return; }      // bugünün modu Buz Kalesi
       if (act === 'daily') { if (isMouse) mouse.active = true; startDaily(); if (isMouse) return; }
       if (act === 'weekly') { openFort(); return; }      // sağ şerit: Buz Kalesi
@@ -623,7 +624,37 @@
   const mapSt = () => ({ best: G.best, last: G.last, bossCp: G.bossCp, maxLv: MAXLV, bossEvery: BOSS_EVERY, coins: G.coins,
     stars: (k) => window.META ? META.stars(k) : 0, name: (k) => LV.info(k).name, cost: (k) => k <= 0 ? 0 : contCost(k),
     bossName: (k) => LV.info(k).boss ? BOSS_NAMES[Math.floor(k / BOSS_EVERY) % 10] : null, isBoss: (k) => !!LV.info(k).boss });
+  // ---- Kademeli açılma: yeni oyuncuda menü sade başlar, etap bitirdikçe açılır (eski oyuncularda hepsi açık)
+  const UNLOCK_AT = { store: 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
+  const UNLOCK_NAME = { store: 'MAĞAZA', meta: 'GÖREVLER', map: 'HARİTA', codex: 'KARTLAR', daily: 'GÜNÜN ETABI', weekly: 'BUZ ÜSSÜ', lb: 'LİDERLİK' };
+  const UNL = { lv: 0, fresh: {} };
+  (function () {
+    const s = store('bg_unl');
+    if (s != null && s !== '') UNL.lv = parseInt(s, 10) || 0;
+    else {      // ilk kez: daha önce oynamış herkes tam açık başlar
+      const old = G.best > 0 || G.coins > 0 || (parseInt(store('bg_fly') || '0', 10) || 0) > 60 || !!store('bg_fort');
+      UNL.lv = old ? 3 : 0; store('bg_unl', String(UNL.lv));
+    }
+    for (const k of (store('bg_unl_new') || '').split(',')) if (UNLOCK_AT[k]) UNL.fresh[k] = 1;
+  })();
+  const unlLocked = (k) => !cfg.test && (UNLOCK_AT[k] || 0) > UNL.lv;
+  const unlFresh = (k) => !!UNL.fresh[k];
+  function unlSeen(k) { if (UNL.fresh[k]) { delete UNL.fresh[k]; store('bg_unl_new', Object.keys(UNL.fresh).join(',')); } }
+  function unlSync() {      // menü her çizildiğinde: ilerleme arttıysa yeni düğmeleri aç ve duyur
+    const lv = Math.min(3, G.best | 0);
+    if (lv <= UNL.lv) return;
+    const names = [];
+    for (const k in UNLOCK_AT) if (UNLOCK_AT[k] > UNL.lv && UNLOCK_AT[k] <= lv) { UNL.fresh[k] = 1; names.push(UNLOCK_NAME[k]); }
+    UNL.lv = lv; store('bg_unl', String(lv)); store('bg_unl_new', Object.keys(UNL.fresh).join(','));
+    G.unlNote = { msg: 'YENİ AÇILDI · ' + names.join(', '), t0: G.t, good: true }; A.play('lapDone');
+  }
+  function unlGate(k) {      // true: kilitli, açma
+    if (!unlLocked(k)) { unlSeen(k); return false; }
+    G.unlNote = { msg: UNLOCK_NAME[k] + ' · ETAP ' + UNLOCK_AT[k] + '’İ BİTİRİNCE AÇILIR', t0: G.t, good: false }; A.play('deny');
+    return true;
+  }
   function openPage(m) {
+    if (UNLOCK_AT[m] && unlGate(m)) return;
     if (m === 'map' && !window.MAP) return; if (m === 'meta' && !window.META) return;
     if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('hit'); return; }
     if (m === 'codex') { G.mode = 'codex'; G.cdSel = null; G.cdScroll = 0; G.drag = null; A.play('hit'); return; }
@@ -989,7 +1020,7 @@
     store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA));
     G.toasts.push({ title: 'TEST · TÜM GEMİ VE PİLOTLAR AÇILDI', sub: '', reward: 0, t: 0 }); A.play('lapDone');
   }
-  function openStore(tab) { G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
+  function openStore(tab) { if (unlGate('store')) return; G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
   function closeStore() { G.stOwnedOnly = false; G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); } }
   function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; if (G.ownA.includes(it.id)) store('bg_av', String(it.id)); } else { G.sled = it.id; if (G.ownS.includes(it.id)) store('bg_sled', String(it.id)); } }
@@ -2340,8 +2371,14 @@
   const fRateDisplay = (level) => Math.round(fRateAt(level) * FORT_PLAY_SPEED * 10);
 
   // ---- akış
-  function openFort() { G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
+  function openFort() { if (unlGate('weekly')) return; G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
+  const FORT_TIPS = [
+    ['GEMİYİ SAĞA SOLA SÜRÜKLE', IS_TOUCH ? 'Parmağını kaydır; ateş kendiliğinden açılır.' : 'Fareyle sürükle ya da ok tuşlarını kullan; ateş otomatik.'],
+    ['DÜŞEN KARTLARI TOPLA', 'Kırdığın buzlardan kart düşer; üstüne git, gücün artar.'],
+    ['ÜSSÜ KORU', 'Buzlar aşağı inerse üs canı azalır. Can biterse tur sona erer.']
+  ];
   function fortStart() {
+    F.tipT = store('bg_fort_tips') === '1' || F.sv.best > 0 || F.sv.cleared > 0 ? null : 0;      // daha önce oynayanlara gösterme
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
@@ -3126,6 +3163,7 @@
     F.bg += dt;
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
+    if (F.tipT != null && G.mode === 'fort') { F.tipT += dt; if (F.tipT > FORT_TIPS.length * 5) { F.tipT = null; store('bg_fort_tips', '1'); } }
     if (G.mode === 'fortIntro') fortIntroTick(dt);
     if (G.mode === 'fort' && !fortUpdateAssist(dt)) {
       fortUpdateAssistMines(dt);
@@ -3674,6 +3712,19 @@
       if (fr > 0) { ctx.fillStyle = col; rr(bx, by, bw * fr, bh, bh / 2); ctx.fill(); }
       if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill(); }
       text('ÜS ' + F.hp + ' / ' + F.hpMax, W / 2, by - 6, 16, '#ffffff', 'center', 800);
+    }
+    if (F.tipT != null && G.mode === 'fort') {      // ilk tur: üç kısa ipucu, bir kez
+      const i = Math.floor(F.tipT / 5), u = F.tipT - i * 5;
+      if (i < FORT_TIPS.length && u > 0.6) {
+        const a = clamp(Math.min((u - 0.6) * 4, (5 - u) * 3), 0, 1), tip = FORT_TIPS[i], y = 318;
+        ctx.save(); ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(8,18,30,0.88)'; ctx.beginPath(); ctx.roundRect(26, y, W - 52, 58, 12); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,216,58,0.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+        fitText(tip[0], W / 2, y + 24, 16, W - 76, '#ffd83a', 700);
+        fitText(tip[1], W / 2, y + 44, 12.5, W - 72, '#e6f3fa', 500);
+        for (let d = 0; d < FORT_TIPS.length; d++) { ctx.fillStyle = d === i ? '#ffd83a' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - 10 + d * 10, y + 68, 2.5, 0, 6.3); ctx.fill(); }
+        ctx.restore();
+      }
     }
     if (F.bannerT < 1.8) {
       const a = F.bannerT < 0.25 ? F.bannerT / 0.25 : F.bannerT > 1.3 ? (1.8 - F.bannerT) / 0.5 : 1;
@@ -6036,7 +6087,21 @@
     ctx.restore();
   }
 
+  function titleLock(x, y, col) {      // küçük asma kilit
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y - 3, 5, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x - 7.5, y - 3, 15, 11, 2.5); ctx.fill();
+    ctx.restore();
+  }
+  function titleNewTag(xr, y) {      // sağ üst köşeye "YENİ" etiketi
+    const k = 0.5 + 0.5 * Math.sin(G.t * 5);
+    ctx.save(); ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.roundRect(xr - 32, y, 34, 15, 7.5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,240,210,' + (0.5 + 0.5 * k) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.font = '700 9.5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff'; ctx.fillText('YENİ', xr - 15, y + 11);
+    ctx.restore();
+  }
   function drawTitle() {
+    unlSync();
     dim(0.7);
     for (let q = 0; q < 30; q++) {      // yıldızlar
       const sx2 = hash(q * 7.3) * W, sy2 = 20 + hash(q * 3.1 + 1) * 230, tw = 0.35 + 0.65 * Math.abs(Math.sin(G.t * (0.8 + hash(q) * 2) + q));
@@ -6129,15 +6194,45 @@
         ctx.beginPath(); ctx.arc(cx - 9, cy - 6, 3, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke(); ctx.beginPath(); ctx.arc(cx + 9, cy - 6, 3, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
       }
       ctx.lineCap = 'butt';
+      const uk = ['store', 'map', 'meta', 'lb', 'codex'][k];
+      if (unlLocked(uk)) {      // kilitli kare: karart, kilit ve koşul
+        ctx.fillStyle = 'rgba(6,12,22,0.86)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        titleLock(cx, cy - 1, 'rgba(190,215,240,0.6)');
+        fitText('ETAP ' + UNLOCK_AT[uk] + ' SONRASI', cx, b.y + 54, 9, b.w - 4, 'rgba(190,215,240,0.6)', 700);
+        continue;
+      }
+      if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
       if (k === 0) {      // altın zeminde gölgesiz, keskin koyu yazı
         ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1402'; ctx.fillText(tiles[i][1], cx, b.y + 54);
       } else {
         fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, '#ffffff', 700);
       }
     }
-    if (window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    button({ ...BTN.titleDaily, palette: UI_ICE_STEEL }, 'GÜNÜN ETABI', null, true, true);
-    button({ ...BTN.titleWeekly, palette: UI_ICE_NAVY }, FORT_TITLE, null, true, true);
+    if (!unlLocked('meta') && window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
+    for (const [uk, b, pal, label] of [['daily', BTN.titleDaily, UI_ICE_STEEL, 'GÜNÜN ETABI'], ['weekly', BTN.titleWeekly, UI_ICE_NAVY, FORT_TITLE]]) {
+      if (unlLocked(uk)) {
+        ctx.fillStyle = 'rgba(8,18,30,0.6)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
+        ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+        titleLock(b.x + 20, b.y + b.h / 2, 'rgba(190,215,240,0.6)');
+        fitText(label + ' · ETAP 3’Ü BİTİRİNCE AÇILIR', b.x + b.w / 2 + 10, b.y + b.h / 2 + 4, 12, b.w - 50, 'rgba(190,215,240,0.6)', 700);
+      } else {
+        button({ ...b, palette: pal }, label, null, true, true);
+        if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
+      }
+    }
+    if (G.unlNote) {      // açılma / kilit bildirimi
+      const n = G.unlNote, tt = G.t - n.t0, a = Math.min(1, tt * 6, (2.8 - tt) / 0.5);
+      if (tt > 2.8 || tt < 0) G.unlNote = null;
+      else {
+        ctx.save(); ctx.globalAlpha = Math.max(0, a);
+        ctx.font = '700 ' + (12.5 * txtScale()) + 'px ' + FONT; const w = Math.min(W - 24, ctx.measureText(n.msg).width + 30), y = 62 - (1 - Math.min(1, tt * 6)) * 10;
+        ctx.fillStyle = n.good ? 'rgba(20,70,40,0.95)' : 'rgba(8,18,30,0.95)'; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 30, 15); ctx.fill();
+        ctx.strokeStyle = n.good ? '#7dffb0' : 'rgba(255,233,184,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
+        fitText(n.msg, W / 2, y + 20, 12.5, w - 20, n.good ? '#d6ffe6' : '#ffe9b8', 700);
+        ctx.restore();
+      }
+    }
     // üst bar: kılavuz, altın rozeti, en iyi puan rozeti
     iconBtn(BTN.gear, icoGear, false);
     iconBtn(BTN.titleHelp, icoBook, false);
