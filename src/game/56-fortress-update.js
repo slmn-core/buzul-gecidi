@@ -364,7 +364,7 @@
     }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal: 11 sırada bir (görev sonu hariç)
       F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
-      F.supply = { t: 0 }; F.drag = null; F.tx = null; A.play('lapDone');
+      F.supply = { t: 0, full: F.hp >= F.hpMax }; F.drag = null; F.tx = null; A.play('lapDone');
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
   }
@@ -404,20 +404,19 @@
   }
 
   function fortUpdateAssistMines(dt) {
+    const gapTo = (block, mine) => Math.hypot(Math.max(0, Math.abs(block.x - mine.x) - fBW(block) / 2), Math.max(0, Math.abs(block.y - mine.y) - fBH(block) / 2));
     for (let i = F.assistMines.length - 1; i >= 0; i--) {
       const mine = F.assistMines[i];
       mine.life -= dt;
-      const inRange = (block) => block.h > 0 && !mine.hits.has(block.id) &&
-        Math.hypot(Math.max(0, Math.abs(block.x - mine.x) - fBW(block) / 2),
-          Math.max(0, Math.abs(block.y - mine.y) - fBH(block) / 2)) <= FORT_ASSIST_MINE_RADIUS;
-      const trigger = F.blocks.some(inRange);
+      if ((mine.arm -= dt) > 0) continue;      // bırakıldıktan kısa süre sonra kurulur
+      const trigger = F.blocks.some(block => block.h > 0 && gapTo(block, mine) <= 11);      // buz mayına değince patlar
       if (trigger) {
         A.play('fortIceHeavy', { x: mine.x });
         for (const b of F.blocks) {
-          if (inRange(b)) {
-            mine.hits.add(b.id);
-            fortAssistHit(b, 0.9, 0.22);
-          }
+          if (b.h <= 0 || gapTo(b, mine) > FORT_ASSIST_MINE_RADIUS) continue;
+          const again = mine.hits.has(b.id);      // aynı buzu ikinci mayın daha az hırpalar
+          mine.hits.add(b.id);
+          fortAssistHit(b, again ? 0.3 : 0.9, again ? 0.07 : 0.22);
         }
         F.parts.push({ k: 'assistBlast', x: mine.x, y: mine.y, r: FORT_ASSIST_MINE_RADIUS, seed: mine.x * 7 + mine.y, vx: 0, vy: 0, g: 0, tl: 0.6, max: 0.6, life: 1 });
         F.shake = Math.max(F.shake, 5);
@@ -449,8 +448,14 @@
       const order = assist.side > 0 ? col : columns - 1 - col;
       const x = FORT_BANK + (W - FORT_BANK * 2) * (order + 0.5) / columns;
       if (id === 7) {
-        for (let row = 0; row < 4; row++) {
-          F.assistMines.push({ x, y: FORT_ASSIST_ZONE * (row + 0.5) / 4, life: 7, hits: assist.hits });
+        for (let row = 0; row < 4; row++) {      // dağınık serpiştir: rastgele yer, birbirine çok yakın düşmesin
+          let mx = x, my = FORT_ASSIST_ZONE * (row + 0.5) / 4;
+          for (let attempt = 0; attempt < 14; attempt++) {
+            const cx = rand(FORT_BANK + 16, W - FORT_BANK - 16), cy = rand(46, FORT_ASSIST_ZONE - 12);
+            mx = cx; my = cy;
+            if (!F.assistMines.some(other => Math.hypot(other.x - cx, other.y - cy) < 52)) break;
+          }
+          F.assistMines.push({ x: mx, y: my, life: 9, arm: 0.35, hits: assist.hits });
         }
       } else if (id === 2) fortAssistLightning(fortAssistPoint(assist, 0.49));
       else if (F.shots.length < FT.MAX_SHOTS) {

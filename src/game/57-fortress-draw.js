@@ -476,7 +476,7 @@
     g.addColorStop(0, 'rgba(3,9,16,0.85)'); g.addColorStop(1, 'rgba(3,9,16,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 74);
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
-    text((F.endless ? 'SONSUZ +' + fEndlessDepth() : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : ''), W / 2, 56, 12, F.rush ? '#ffd95a' : '#9fe8ff', 'center', 700);
+    text((F.endless ? 'SONSUZ +' + fEndlessDepth() : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : '') + (F.shield ? '  ·  KALKAN ×' + F.shield : ''), W / 2, 56, 12, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 'center', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') {
@@ -842,7 +842,8 @@
     text('İKMAL GELDİ', W / 2, 196, 32, '#ffd83a', 'center', 700);
     text('Birini seç · ' + Math.max(0, Math.ceil(FORT_SUPPLY.WAIT - s.t)) + ' sn', W / 2, 222, 13, 'rgba(230,243,250,0.85)', 'center', 500);
     const heal = Math.min(F.hpMax - F.hp, Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR));
-    const opts = [[FB.supA, 'ÜSSÜ ONAR', heal > 0 ? '+' + heal + ' üs canı  (' + F.hp + ' → ' + (F.hp + heal) + ')' : 'üs canı zaten tam', '#7dffb0'],
+    const opts = [s.full ? [FB.supA, 'ÜS KALKANI', 'sonraki ' + FORT_SUPPLY.SHIELD + ' buz çarpması üsse hasar vermez', '#8de4ef']
+      : [FB.supA, 'ÜSSÜ ONAR', '+' + heal + ' üs canı  (' + F.hp + ' → ' + (F.hp + heal) + ')', '#7dffb0'],
       [FB.supB, 'HIZLI ATIŞ', 'gemi ve taretler %' + Math.round((FORT_SUPPLY.RUSH - 1) * 100) + ' hızlı · sonraki ikmale kadar', '#ffd95a']];
     for (const [b, title, sub2, col] of opts) {
       ctx.fillStyle = 'rgba(8,18,30,0.94)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12); ctx.fill();

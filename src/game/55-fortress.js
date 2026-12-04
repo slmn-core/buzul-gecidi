@@ -36,7 +36,7 @@
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
   // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
-  const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12 };
+  const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3 };      // SHIELD: can tamken onarım yerine sunulur
   const fEndlessDepth = () => F.endless ? Math.max(0, Math.floor((F.rowsSpawned - F.endlessFrom) / FT.ROWS)) : 0;      // sonsuzda geçen dalga
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
@@ -162,7 +162,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
-    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -184,7 +184,8 @@
   }
   function fortSupplyPick(choice) {      // 0: üssü onar · 1: hızlı atış (sonraki ikmale kadar)
     if (!F.supply) return;
-    if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
+    if (choice === 0 && F.supply.full) { F.shield += FORT_SUPPLY.SHIELD; F.rush = false; F.banner = 'ÜS KALKANI'; }
+    else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
     else { F.rush = true; F.banner = 'HIZLI ATIŞ'; }
     F.supply = null; F.bannerT = 0; F.drag = null; A.play('buy');
   }
@@ -428,7 +429,14 @@
     if (b.boss) { F.shake = 9; F.flash = 0.25; A.setBossMode(false); vib(60); }
   }
   function fortLoseLife(b) {      // üsse değen her blok üs canından düşer (boss daha çok)
-    b.h = 0; F.hp = Math.max(0, F.hp - Math.ceil((b.boss ? FT.BOSS_HIT : FT.HIT) * (fStyle() === 2 ? 0.75 : 1))); F.hpHit = 0.6; F.impactX = b.x;
+    b.h = 0;
+    if (F.shield > 0) {      // üs kalkanı: çarpma hasarsız geçer
+      F.shield--; F.impactX = b.x; F.flash = 0.12; A.play('fortIceHit', { x: b.x }); fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
+      F.banner = F.shield ? 'KALKAN TUTTU · ' + F.shield + ' KALDI' : 'KALKAN TÜKENDİ'; F.bannerT = 0;
+      if (b.boss) A.setBossMode(false);
+      return;
+    }
+    F.hp = Math.max(0, F.hp - Math.ceil((b.boss ? FT.BOSS_HIT : FT.HIT) * (fStyle() === 2 ? 0.75 : 1))); F.hpHit = 0.6; F.impactX = b.x;
     F.shake = 10; F.flash = 0.3; A.play('fortIceHeavy', { x: b.x }); vib(90);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, sp = rand(80, 220); fortPart(b.x, FT.LINE_Y - 2, Math.cos(a) * sp, -Math.abs(Math.sin(a)) * sp, rand(0.4, 0.8), rand(3, 7), i % 3 ? '#b8eaff' : '#ffb270'); }
     fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
