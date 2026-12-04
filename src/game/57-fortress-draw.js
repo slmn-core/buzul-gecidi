@@ -479,13 +479,7 @@
     fitText((F.endless ? 'SONSUZ +' + fEndlessRows() + ' SIRA' + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : '') + (F.shield ? '  ·  KALKAN ×' + F.shield : ''), W / 2, 56, 12, 300, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    if (G.mode === 'fort') {
-      fortDrawAuto();
-      if (FORT_PILOT_PREVIEW) FORT_ASSISTS.forEach((pilot, i) => {
-        button({ ...FB.assist[i], palette: UI_ICE_NAVY }, '', null, false, true);
-        buttonText(FB.assist[i], pilot.label, 14, '#ffffff');
-      });
-    }
+    if (G.mode === 'fort') fortDrawAuto();
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -499,7 +493,7 @@
     if (goldStock) {
       const b = FB.goldStock;
       button({ ...b, palette: { fill: '#77521e', border: '#ffe18a' } },
-        'ALTIN DELİCİ ×' + ffmt(goldStock), null, false, true);
+        fmodName('goldBoss') + ' ×' + ffmt(goldStock), null, false, true);
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
       const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };

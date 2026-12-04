@@ -2250,10 +2250,9 @@
   const FORT_DRONE_FLIGHT = { speed: 380, turnRate: 4.5, lifetime: 6 };
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN DELİCİ', color: '#fff0a1' } };
-  const FORT_PILOT_PREVIEW = params.has('test');
+  const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
-  const FORT_ASSISTS = [{ id: 7, label: 'KARA DUL' }, { id: 2, label: 'KIZIL ŞİMŞEK' }, { id: 1, label: 'KUTUP TİLKİSİ' }];
+  const FORT_ASSISTS = [7, 2, 1];
   const FORT_ASSIST_DROP = 0.02;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
@@ -2295,8 +2294,8 @@
       return available[Math.floor(Math.random() * available.length)] || null;
     }
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance + FORT_ASSIST_DROP && window.COS) {
-      const candidates = FORT_ASSISTS.filter(pilot => pilot.id !== G.av);
-      return 'assist' + candidates[Math.floor(Math.random() * candidates.length)].id;
+      const candidates = FORT_ASSISTS.filter(id => id !== G.av);
+      return 'assist' + candidates[Math.floor(Math.random() * candidates.length)];
     }
     return null;
   }
@@ -3264,7 +3263,6 @@
 
   // ---- girdi
   const FB = {
-    assist: FORT_ASSISTS.map((_, i) => ({ x: 21 + i * 107, y: 489, w: 104, h: 33 })),
     goldStock: { x: 213, y: 65, w: 127, h: 37 },
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
@@ -3302,10 +3300,6 @@
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) { if (F.missionWon) fortContinue(); else fortStart(); } else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
       if (F.supply) { if (F.supply.t > 0.5) { if (inBtn(p, FB.supA)) fortSupplyPick(0); else if (inBtn(p, FB.supB)) fortSupplyPick(1); else if (inBtn(p, FB.supC)) fortSupplyPick(2); } return; }
-      if (FORT_PILOT_PREVIEW) {
-        const index = FB.assist.findIndex(button => inBtn(p, button));
-        if (index >= 0) { if (!F.assist) fortCallAssist(FORT_ASSISTS[index].id); return; }
-      }
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
@@ -3814,13 +3808,7 @@
     fitText((F.endless ? 'SONSUZ +' + fEndlessRows() + ' SIRA' + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : '') + (F.shield ? '  ·  KALKAN ×' + F.shield : ''), W / 2, 56, 12, 300, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
-    if (G.mode === 'fort') {
-      fortDrawAuto();
-      if (FORT_PILOT_PREVIEW) FORT_ASSISTS.forEach((pilot, i) => {
-        button({ ...FB.assist[i], palette: UI_ICE_NAVY }, '', null, false, true);
-        buttonText(FB.assist[i], pilot.label, 14, '#ffffff');
-      });
-    }
+    if (G.mode === 'fort') fortDrawAuto();
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -3834,7 +3822,7 @@
     if (goldStock) {
       const b = FB.goldStock;
       button({ ...b, palette: { fill: '#77521e', border: '#ffe18a' } },
-        'ALTIN DELİCİ ×' + ffmt(goldStock), null, false, true);
+        fmodName('goldBoss') + ' ×' + ffmt(goldStock), null, false, true);
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
       const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
@@ -4290,8 +4278,8 @@
     ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
     ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %2.'],
-    ['goldShot', 'ALTIN DARBE', 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
-    ['goldBoss', 'ALTIN DELİCİ', 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
+    ['goldShot', fmodName('goldShot'), 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
+    ['goldBoss', fmodName('goldBoss'), 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];
   for (const [key, n, d] of FORT_POWER_CARDS) {
     CODEX.push({ k: 'fort_' + key, n, c: 'BUZ ÜSSÜ’NE ÖZEL', d, power: true, fortPower: key });

@@ -19,10 +19,9 @@
   const FORT_DRONE_FLIGHT = { speed: 380, turnRate: 4.5, lifetime: 6 };
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN DELİCİ', color: '#fff0a1' } };
-  const FORT_PILOT_PREVIEW = params.has('test');
+  const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
-  const FORT_ASSISTS = [{ id: 7, label: 'KARA DUL' }, { id: 2, label: 'KIZIL ŞİMŞEK' }, { id: 1, label: 'KUTUP TİLKİSİ' }];
+  const FORT_ASSISTS = [7, 2, 1];
   const FORT_ASSIST_DROP = 0.02;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
@@ -64,8 +63,8 @@
       return available[Math.floor(Math.random() * available.length)] || null;
     }
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance + FORT_ASSIST_DROP && window.COS) {
-      const candidates = FORT_ASSISTS.filter(pilot => pilot.id !== G.av);
-      return 'assist' + candidates[Math.floor(Math.random() * candidates.length)].id;
+      const candidates = FORT_ASSISTS.filter(id => id !== G.av);
+      return 'assist' + candidates[Math.floor(Math.random() * candidates.length)];
     }
     return null;
   }

@@ -520,7 +520,6 @@
 
   // ---- girdi
   const FB = {
-    assist: FORT_ASSISTS.map((_, i) => ({ x: 21 + i * 107, y: 489, w: 104, h: 33 })),
     goldStock: { x: 213, y: 65, w: 127, h: 37 },
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
@@ -558,10 +557,6 @@
     if (md === 'fortOver') { if (F.overT <= 0.8) return; if (inBtn(p, FB.oAgain)) { if (F.missionWon) fortContinue(); else fortStart(); } else if (inBtn(p, FB.oShop)) fortOpenShop('fortOver'); else if (inBtn(p, FB.oMenu)) fortToTitle(); return; }
     if (md === 'fort') {
       if (F.supply) { if (F.supply.t > 0.5) { if (inBtn(p, FB.supA)) fortSupplyPick(0); else if (inBtn(p, FB.supB)) fortSupplyPick(1); else if (inBtn(p, FB.supC)) fortSupplyPick(2); } return; }
-      if (FORT_PILOT_PREVIEW) {
-        const index = FB.assist.findIndex(button => inBtn(p, button));
-        if (index >= 0) { if (!F.assist) fortCallAssist(FORT_ASSISTS[index].id); return; }
-      }
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
