@@ -28,6 +28,9 @@
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 33;
+  // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
+  const FORT_SUPPLY = { EVERY: 11, REPAIR: 0.35, RUSH: 1.3, WAIT: 12 };
+  const fEndlessDepth = () => F.endless ? Math.max(0, Math.floor((F.rowsSpawned - F.endlessFrom) / FT.ROWS)) : 0;      // sonsuzda geçen dalga
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
   const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
@@ -152,6 +155,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -167,10 +171,19 @@
   function fortContinue() {
     if (!F.missionWon || G.mode !== 'fortOver') return;
     F.endless = true; F.missionWon = false; G.mode = 'fort';
+    F.endlessFrom = F.rowsSpawned; F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY; F.supply = null;
+    F.banner = 'SONSUZ MOD'; F.bannerT = 0;
     A.resume(); A.startMusic();
+  }
+  function fortSupplyPick(choice) {      // 0: üssü onar · 1: hızlı atış (sonraki ikmale kadar)
+    if (!F.supply) return;
+    if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
+    else { F.rush = true; F.banner = 'HIZLI ATIŞ'; }
+    F.supply = null; F.bannerT = 0; F.drag = null; A.play('buy');
   }
   function fortEnd(victory = false) {
     if (G.mode !== 'fort' && G.mode !== 'fortPause') return;
+    F.supply = null;
     G.mode = 'fortOver'; F.overT = 0; F.drag = null;
     F.missionWon = victory;
     if (victory) {
@@ -222,7 +235,7 @@
     const rid = F.rowId + 1;
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = y; F.gap = FT.ROW_GAP + 50;
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
@@ -231,17 +244,19 @@
         ? (F.rowInWave === 1 ? 'fragile' : 'armored')
         : null;
       const patterned = (F.rowsSpawned > 10 || w >= 30) && F.rowInWave % 2 === 1;
-      if (patterned) lanes.splice(lanes.indexOf((w + F.rowInWave) % NL), 1);
-      const n = lanes.length;
+      const deep = fEndlessDepth();
+      const full = deep > 0 && F.rowInWave === 2;      // sonsuz: her dalgada bir sıra boşluksuz zırhlı duvar
+      if (patterned && !full) lanes.splice(lanes.indexOf((w + F.rowInWave) % NL), 1);
+      const n = lanes.length, armorN = full ? Math.min(NL, 1 + Math.floor(deep / 3)) : 0;
       for (let q = 0; q < n; q++) {
-        const kind = q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : null;
+        const kind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : null;
         const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : 1;
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
         const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
         const mod = fortDrop(w);
-        F.blocks.push({ id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, kind, weakOffset, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
+        F.blocks.push({ deep, id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, kind, weakOffset, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
       }
-      F.lastRowY = y; F.gap = FT.ROW_GAP; F.rowId = rid;
+      F.lastRowY = y; F.gap = FT.ROW_GAP * Math.max(0.6, 1 - 0.04 * deep); F.rowId = rid;      // sonsuzda sıralar sıklaşır
     }
     if (++F.rowInWave >= FT.ROWS) { F.rowInWave = 0; F.wave++; }
   }

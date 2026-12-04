@@ -404,7 +404,7 @@
     g.addColorStop(0, 'rgba(3,9,16,0.85)'); g.addColorStop(1, 'rgba(3,9,16,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 74);
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
-    text(F.endless ? 'SONSUZ' : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA', W / 2, 56, 12, '#9fe8ff', 'center', 700);
+    text((F.endless ? 'SONSUZ +' + fEndlessDepth() : Math.min(F.rowsCleared, FORT_MISSION_ROWS) + ' / ' + FORT_MISSION_ROWS + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : ''), W / 2, 56, 12, F.rush ? '#ffd95a' : '#9fe8ff', 'center', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') {
@@ -634,6 +634,7 @@
     ctx.restore();
     drawVignette();
     if (playing) fortHud();
+    if (F.supply && G.mode === 'fort') fortDrawSupply();
     if (G.mode === 'fort' && F.assist) fortDrawAssist(F.assist);
     if (G.mode === 'fortMenu') fortDrawMenu();
     else if (G.mode === 'fortShop') fortDrawShop();
@@ -744,10 +745,27 @@
     }
     button(FB.sBack, 'GERİ', null, false, true);
   }
+  function fortDrawSupply() {      // ikmal seçimi: iki büyük düğme
+    const s = F.supply, a = Math.min(1, s.t * 4);
+    ctx.save(); ctx.globalAlpha = a;
+    dim(0.62);
+    text('İKMAL GELDİ', W / 2, 196, 32, '#ffd83a', 'center', 700);
+    text('Birini seç · ' + Math.max(0, Math.ceil(FORT_SUPPLY.WAIT - s.t)) + ' sn', W / 2, 222, 13, 'rgba(230,243,250,0.85)', 'center', 500);
+    const heal = Math.min(F.hpMax - F.hp, Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR));
+    const opts = [[FB.supA, 'ÜSSÜ ONAR', heal > 0 ? '+' + heal + ' üs canı  (' + F.hp + ' → ' + (F.hp + heal) + ')' : 'üs canı zaten tam', '#7dffb0'],
+      [FB.supB, 'HIZLI ATIŞ', 'gemi ve taretler %' + Math.round((FORT_SUPPLY.RUSH - 1) * 100) + ' hızlı · sonraki ikmale kadar', '#ffd95a']];
+    for (const [b, title, sub2, col] of opts) {
+      ctx.fillStyle = 'rgba(8,18,30,0.94)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+      fitText(title, W / 2, b.y + 30, 22, b.w - 24, col, 700);
+      fitText(sub2, W / 2, b.y + 54, 12.5, b.w - 24, '#e6f3fa', 500);
+    }
+    ctx.restore();
+  }
   function fortDrawOver() {
     dim(Math.min(0.7, F.overT * 1.2));
     text(F.missionWon ? 'ÜS SAVUNULDU' : 'ÜS DÜŞTÜ', W / 2, 160, 40, '#ffffff', 'center', 700);
-    text(FORT_TITLE, W / 2, 186, 14, '#9fe8ff', 'center', 500);
+    text(F.endless ? 'SONSUZ MODDA +' + fEndlessDepth() + ' DALGA DAYANDIN' : FORT_TITLE, W / 2, 186, 14, '#9fe8ff', 'center', 500);
     text('ULAŞILAN DALGA', W / 2, 226, 12, 'rgba(190,215,240,0.85)', 'center', 500);
     text(String(F.reached), W / 2, 274, 50, '#ffffff', 'center', 700);
     text(F.newBest ? 'YENİ REKOR!' : 'EN İYİ DALGA  ' + F.sv.best, W / 2, 302, 15, F.newBest ? '#7dffb0' : '#ffcf8a', 'center', 700);
@@ -757,4 +775,10 @@
     button(FB.oAgain, F.missionWon ? 'SONSUZA DEVAM' : 'TEKRAR', null, true, true);
     button(FB.oShop, FORT_UPGRADES, null, false, true);
     button(FB.oMenu, 'MENÜ', null, false, true);
+    if (FUP.some((u) => F.sv.crystals >= fCost(u, F.sv.levels[u.k]))) {      // kristal bir yükseltmeye yetiyor: mağazaya çağır
+      const b = FB.oShop, k = 0.5 + 0.5 * Math.sin(G.t * 5);
+      ctx.strokeStyle = 'rgba(159,232,255,' + (0.45 + 0.55 * k) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4, 11); ctx.stroke();
+      ctx.fillStyle = '#ff6a2a'; ctx.beginPath(); ctx.roundRect(b.x + b.w - 96, b.y - 9, 98, 16, 8); ctx.fill();
+      ctx.font = '700 9.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText('YÜKSELTME ALINABİLİR', b.x + b.w - 47, b.y + 2.5);
+    }
   }
