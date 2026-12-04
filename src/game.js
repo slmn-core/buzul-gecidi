@@ -817,7 +817,7 @@
       ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
       ctx.strokeStyle = boss ? 'rgba(255,122,209,0.6)' : mini ? 'rgba(255,207,138,0.6)' : 'rgba(190,215,240,0.4)'; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.roundRect(b.x + 2, b.y + 2, b.w - 4, 70, 9); ctx.clip();
-      { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.62 : mini ? 1.0 : c.power ? 2.2 : 1.7, G.t + i); }
+      { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(b.x + b.w / 2, b.y + 38, 34, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.18); ctx.restore(); codexPortrait(c, b.x + b.w / 2, b.y + 38, boss ? 0.56 : mini ? 0.9 : c.power ? 1.95 : 1.53, G.t + i); }
       ctx.restore();
       fitText(c.n, b.x + b.w / 2, b.y + 90, 11.5, b.w - 8, '#ffffff', 700);
       text(c.c, b.x + b.w / 2, b.y + 106, 9.5, c.fortPower ? '#8fe9fa' : 'rgba(190,215,240,0.85)', 'center', 500);
@@ -835,7 +835,7 @@
     ctx.strokeStyle = boss ? 'rgba(255,122,209,0.7)' : mini ? 'rgba(255,207,138,0.7)' : 'rgba(190,215,240,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(34, y0 + 12, 292, 150, 12); ctx.clip();
     ctx.fillStyle = 'rgba(2,10,20,0.6)'; ctx.fillRect(34, y0 + 12, 292, 150);
-    { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.2 : mini ? 2.0 : c.power ? 4 : 3.2, G.t); }
+    { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, y0 + 88, 70, boss ? '255,122,209' : mini ? '255,200,120' : '110,170,255', 0.25); ctx.restore(); codexPortrait(c, W / 2, y0 + 88, boss ? 1.08 : mini ? 1.8 : c.power ? 3.55 : 2.9, G.t); }
     ctx.restore();
     text(c.n, W / 2, y0 + 192, 22, '#ffffff', 'center', 700);
     text(c.c + (!c.power ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
@@ -2219,8 +2219,8 @@
   const FORT_DRONE_FLIGHT = { speed: 380, turnRate: 4.5, lifetime: 6 };
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN KIRICI', color: '#fff0a1' } };
-  const FMOD_HUD = [...FMOD_KEYS, 'turret', 'goldShot'];
+  const FGOLD = { goldShot: { name: 'ALTIN DARBE', color: '#ffda56' }, goldBoss: { name: 'ALTIN DELİCİ', color: '#fff0a1' } };
+  const FMOD_HUD = [...FMOD_KEYS, 'turret'];
   const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
     multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'iki dron açar, sonraki kartlar hasarı ve atış sıklığını artırır'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
@@ -2285,7 +2285,7 @@
     return d;
   }
   const F = {
-    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], goldArmed: false, drops: [], flyers: [], mods: {},
+    sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
     auto: store('bg_fort_auto') === '1', autoX: W / 2, autoCd: 0,
@@ -2321,7 +2321,6 @@
   function fortStart() {
     const L = F.sv.levels;
     F.mods = {};
-    F.goldArmed = false;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -2422,20 +2421,13 @@
     else if (!chain) A.play('fortIceHit', { x: b.x });
   }
   function fortDirectDamage(block, damage, impactX) {
+    if (block.boss && block.goldWeak > 0 && impactX != null && Math.abs(impactX - block.x) <= 24) return damage * 1.65;
     if (block.kind !== 'armored') return damage;
     const weakHit = impactX != null && Math.abs(impactX - block.x - block.weakOffset) <= 8;
     return damage * (weakHit ? 2.1 : 0.75);
   }
   function fortHit(b, base, sx) {
     const m = F.mods;
-    const gold = F.goldArmed && fLv('goldBoss') > 0 ? 'goldBoss'
-      : !b.boss && fLv('goldShot') > 0 ? 'goldShot' : null;
-    if (gold) {
-      m[gold]--;
-      if (gold === 'goldBoss') F.goldArmed = false;
-      fortDamage(b, b.h, true, false, sx ?? b.x);
-      return;
-    }
     let d = fortDirectDamage(b, base, sx);
     if (sx != null) fortChips(b, sx);
     const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
@@ -2571,7 +2563,34 @@
     if (b.boss) A.setBossMode(false);
     if (F.hp <= 0) fortEnd();
   }
+  function fortGoldPulse() {
+    const x = F.x, y = FT.SHIP_Y - 14, radius = 145;
+    F.parts.push({ k: 'goldPulse', x, y, r: radius, vx: 0, vy: 0, g: 0, tl: 0.46, max: 0.46, life: 1 });
+    for (const block of F.blocks) {
+      if (block.h <= 0) continue;
+      const dx = block.x - x, dy = block.y - y;
+      const edgeDx = Math.max(0, Math.abs(dx) - fBW(block) / 2);
+      const edgeDy = Math.max(0, Math.abs(dy) - fBH(block) / 2);
+      if (Math.hypot(edgeDx, edgeDy) > radius) continue;
+      fortDamage(block, block.maxHp * (block.boss ? 0.06 : 0.28), false, true);
+      fortKnockback(block, dx, dy - 18, 98);
+      if (block.boss && block.h > 0) block.goldWeak = 4;
+    }
+  }
+
+  function fortFireGold() {
+    if (F.shots.length >= FT.MAX_SHOTS) return;
+    F.mods.goldBoss--;
+    F.shots.push({ x: F.x, y: FT.SHIP_Y - 18, vx: 0, vy: -FT.SHOT_V * 1.25, gold: true, hits: new Set(), pierce: 2 });
+    A.play('fortCannon', { x: F.x });
+  }
+
   function fortActivate(k) {
+    if (k === 'goldShot') {
+      fortGoldPulse();
+      A.play('powerUp');
+      return;
+    }
     if (k === 'turret' && fTurretLevel(1) >= FTURRET.MAX) return;
     const previous = fWallStrength();
     const oldDroneLevel = fDroneLevel();
@@ -2854,7 +2873,13 @@
       shot.x = x0 + (x - x0) * time;
       shot.y = y0 + (y - y0) * time;
       shot.hits.add(first.id);
-      fortTurretImpact(first, shot);
+      if (shot.gold) {
+        if (first.boss) {
+          fortDamage(first, first.maxHp * 0.18, false, false);
+          return true;
+        }
+        fortDamage(first, first.h, true, false, shot.x);
+      } else fortTurretImpact(first, shot);
       if (shot.pierce === 0) return true;
       shot.pierce--;
     }
@@ -2895,6 +2920,7 @@
       if (b.flash > 0) b.flash -= dt * 8;
       b.prevX = b.x; b.prevY = b.y;
       fortMoveIce(b, v, dt);
+      if (b.goldWeak > 0) b.goldWeak = Math.max(0, b.goldWeak - dt / FORT_PLAY_SPEED);
       if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
     if (G.mode !== 'fort') return;
@@ -2926,7 +2952,7 @@
       let gone = s.homing
         ? s.flight > FORT_DRONE_FLIGHT.lifetime || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
         : s.y < -90 || s.x < 0 || s.x > W;
-      if (s.turret) gone = fortShellCollisions(s, x0, y0) || gone;
+      if (s.turret || s.gold) gone = fortShellCollisions(s, x0, y0) || gone;
       else if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
           const b = F.blocks[j];
@@ -3034,8 +3060,7 @@
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
-        F.goldArmed = !F.goldArmed;
-        A.play('hit');
+        fortFireGold();
         return;
       }
       if (F.auto) return;
@@ -3107,6 +3132,11 @@
       ctx.fillStyle = '#fff3ba'; ctx.fillRect(b.weakOffset - 1, 2, 2, 2);
       ctx.restore();
     }
+    if (b.goldWeak > 0) {
+      glow(b.x, b.y, 27, '255,192,83', 0.72);
+      ctx.strokeStyle = '#ffd889'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(b.x - 23, b.y - 13, 46, 26, 6); ctx.stroke();
+    }
     if (b.mod) {
       const side = b.weakOffset > 0 ? -1 : 1;
       const x = b.x + side * (w / 2 - 13), y = b.y;
@@ -3138,7 +3168,14 @@
   }
   function fortDrawPart(p) {
     const a = clamp(p.life, 0, 1);
-    if (p.k === 'frostFracture') {
+    if (p.k === 'goldPulse') {
+      const r = Math.max(1, p.r * (1 - a ** 2));
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = '#ffdb89'; ctx.lineWidth = 2 + a * 5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+      glow(p.x, p.y, r, '255,201,104', 0.22);
+      ctx.restore();
+    } else if (p.k === 'frostFracture') {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.beginPath(); ctx.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 6); ctx.clip();
@@ -3382,9 +3419,8 @@
     const goldStock = fLv('goldBoss');
     if (goldStock) {
       const b = FB.goldStock;
-      const label = F.goldArmed ? 'HAZIR' : 'ALTIN DELİCİ';
-      button({ ...b, palette: F.goldArmed ? { fill: '#77521e', border: '#ffe18a' } : UI_ICE_NAVY },
-        label + ' ×' + ffmt(goldStock), null, false, true);
+      button({ ...b, palette: { fill: '#77521e', border: '#ffe18a' } },
+        'ALTIN DELİCİ ×' + ffmt(goldStock), null, false, true);
     }
     {      // üs canı çubuğu: geminin altındaki boşlukta
       const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
@@ -3460,7 +3496,7 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
       const dd = fLv('dd') > 0;
       for (let i = 0; i < F.shots.length; i++) {
-        const s = F.shots[i]; if (s.homing || s.turret) continue;
+        const s = F.shots[i]; if (s.homing || s.turret || s.gold) continue;
         const ul = Math.hypot(s.vx, s.vy) || 1, tx = -s.vx / ul * 18, ty = -s.vy / ul * 18;
         glow(s.x, s.y, 9, dd ? '255,170,110' : '255,220,140', 0.7);
         const g = ctx.createLinearGradient(s.x, s.y, s.x + tx, s.y + ty); g.addColorStop(0, 'rgba(255,240,200,0.9)'); g.addColorStop(1, 'rgba(255,170,80,0)');
@@ -3470,6 +3506,13 @@
       ctx.fillStyle = '#fffbe8';
       for (let i = 0; i < F.shots.length; i++) {
         const s = F.shots[i];
+        if (s.gold) {
+          ctx.save(); ctx.translate(s.x, s.y);
+          glow(0, 2, 17, '255,196,70', 0.72);
+          ctx.fillStyle = '#f6b43e'; poly([0,-13, 5,-2, 2,10, 0,18, -2,10, -5,-2]);
+          ctx.fillStyle = '#fff0b7'; poly([0,-12, 2,-2, 0,7, -2,-2]);
+          ctx.restore(); continue;
+        }
         if (s.turret) { fortDrawShell(s); continue; }
         if (!s.homing) { ctx.fillRect(s.x - 1.5, s.y - 5, 3, 9); continue; }
         fortDrawDroneMissile(s);
@@ -3683,20 +3726,20 @@
     { k: 'boss9', n: 'BUZULUN TANRISI', c: 'BEKÇİ', d: 'Buzulun efendisi. Bütün desenler sırayla; özel: Yargı.', hp: 1190, atk: 5, spd: 4, dng: 5, pts: 2500, from: 100 }
   ];
   const PW_CARDS = [
-    ['pw', 'GÜÇLENDİRME', 'Silahı bir kademe güçlendirir (16 kademe). Tam güçte misil yağmuru.'],
-    ['sh', 'KALKAN', 'Bir darbeyi emer.'], ['wing', 'YARDIMCI DRONLAR', 'İki yanda uçup güdümlü füze atar; 3 kademe.'],
-    ['mag', 'MIKNATIS', 'Yakındaki altın ve güçlendirmeleri çeker; 3 kademe.'], ['wd', 'RÜZGÂR KALKANI', 'Ölene kadar rüzgârdan etkilenmezsin.'],
-    ['sk', 'SÜZÜLME MOTORU', 'Kıyıdan bir kez süzülerek geçirir; karada 5 sn kalma.'], ['tm', 'ZAMAN YAVAŞLATMA', '4 sn düşmanlar ve mermiler yavaşlar.'],
+    ['pw', 'GÜÇLENDİRME', 'Silahı yükseltir. 16. kademede füze yağmuru başlatır.'],
+    ['sh', 'KALKAN', 'Bir darbeyi emer.'], ['wing', 'YARDIMCI DRONLAR', 'İki yardımcı dron güdümlü füze atar. 3 kademe.'],
+    ['mag', 'MIKNATIS', 'Yakındaki altını ve kartları çeker. 3 kademe.'], ['wd', 'RÜZGÂR KALKANI', 'Can kaybedene kadar rüzgârı engeller.'],
+    ['sk', 'SÜZÜLME MOTORU', 'Kıyıyı bir kez aşmanı sağlar. Karada süre 5 sn.'], ['tm', 'ZAMAN YAVAŞLATMA', '4 sn düşmanlar ve mermiler yavaşlar.'],
     ['gh', 'HAYALET', '6 sn kıyılardan geçebilirsin.'], ['x2', 'ÇİFT PUAN', '10 sn tüm puanlar iki kat.'], ['fu', 'YAKIT DOLUMU', 'Yakıtı anında doldurur.']
   ];
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
-    ['dd', 'HASAR ARTIŞI', 'Tur boyunca gemi ve dron atışlarına ek hasar verir.'],
-    ['multi', 'ÇOKLU NAMLU', 'Gemiye ek namlular açar. Sonraki kartlar yaylımı güçlendirir.'],
-    ['drone2', 'YARDIMCI DRONLAR', 'İki güdümlü füze atan yardımcı açar. Seviyeler arttıkça hasar yükselir ve atış aralığı kısalır.'],
-    ['turret', 'ÜS TARETİ', 'Üsse taret kurar ve geliştirir. Sol taret 5. seviyeye ulaşınca sıradaki kart sağ tareti açar.'],
-    ['goldShot', 'ALTIN DARBE', 'Sonraki normal buz bloğunu tek isabette kırar.'],
-    ['goldBoss', 'ALTIN DELİCİ', 'Üstteki sayaçta birikir. Dokunarak hazırla. Sonraki isabet, bekçi dahil hedefi tek vuruşta kırar.']
+    ['dd', 'HASAR ARTIŞI', 'Tur boyunca gemi ve dron hasarını artırır.'],
+    ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar ve yaylımı güçlendirir.'],
+    ['drone2', 'YARDIMCI DRONLAR', 'İki dron açar. Yükseltmeler hasarı ve atış sıklığını artırır.'],
+    ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
+    ['goldShot', 'ALTIN DARBE', 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
+    ['goldBoss', 'ALTIN DELİCİ', 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];
   for (const [key, n, d] of FORT_POWER_CARDS) {
     CODEX.push({ k: 'fort_' + key, n, c: 'BUZ ÜSSÜ’NE ÖZEL', d, power: true, fortPower: key });

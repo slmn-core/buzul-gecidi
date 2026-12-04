@@ -61,20 +61,20 @@
     { k: 'boss9', n: 'BUZULUN TANRISI', c: 'BEKÇİ', d: 'Buzulun efendisi. Bütün desenler sırayla; özel: Yargı.', hp: 1190, atk: 5, spd: 4, dng: 5, pts: 2500, from: 100 }
   ];
   const PW_CARDS = [
-    ['pw', 'GÜÇLENDİRME', 'Silahı bir kademe güçlendirir (16 kademe). Tam güçte misil yağmuru.'],
-    ['sh', 'KALKAN', 'Bir darbeyi emer.'], ['wing', 'YARDIMCI DRONLAR', 'İki yanda uçup güdümlü füze atar; 3 kademe.'],
-    ['mag', 'MIKNATIS', 'Yakındaki altın ve güçlendirmeleri çeker; 3 kademe.'], ['wd', 'RÜZGÂR KALKANI', 'Ölene kadar rüzgârdan etkilenmezsin.'],
-    ['sk', 'SÜZÜLME MOTORU', 'Kıyıdan bir kez süzülerek geçirir; karada 5 sn kalma.'], ['tm', 'ZAMAN YAVAŞLATMA', '4 sn düşmanlar ve mermiler yavaşlar.'],
+    ['pw', 'GÜÇLENDİRME', 'Silahı yükseltir. 16. kademede füze yağmuru başlatır.'],
+    ['sh', 'KALKAN', 'Bir darbeyi emer.'], ['wing', 'YARDIMCI DRONLAR', 'İki yardımcı dron güdümlü füze atar. 3 kademe.'],
+    ['mag', 'MIKNATIS', 'Yakındaki altını ve kartları çeker. 3 kademe.'], ['wd', 'RÜZGÂR KALKANI', 'Can kaybedene kadar rüzgârı engeller.'],
+    ['sk', 'SÜZÜLME MOTORU', 'Kıyıyı bir kez aşmanı sağlar. Karada süre 5 sn.'], ['tm', 'ZAMAN YAVAŞLATMA', '4 sn düşmanlar ve mermiler yavaşlar.'],
     ['gh', 'HAYALET', '6 sn kıyılardan geçebilirsin.'], ['x2', 'ÇİFT PUAN', '10 sn tüm puanlar iki kat.'], ['fu', 'YAKIT DOLUMU', 'Yakıtı anında doldurur.']
   ];
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
-    ['dd', 'HASAR ARTIŞI', 'Tur boyunca gemi ve dron atışlarına ek hasar verir.'],
-    ['multi', 'ÇOKLU NAMLU', 'Gemiye ek namlular açar. Sonraki kartlar yaylımı güçlendirir.'],
-    ['drone2', 'YARDIMCI DRONLAR', 'İki güdümlü füze atan yardımcı açar. Seviyeler arttıkça hasar yükselir ve atış aralığı kısalır.'],
-    ['turret', 'ÜS TARETİ', 'Üsse taret kurar ve geliştirir. Sol taret 5. seviyeye ulaşınca sıradaki kart sağ tareti açar.'],
-    ['goldShot', 'ALTIN DARBE', 'Sonraki normal buz bloğunu tek isabette kırar.'],
-    ['goldBoss', 'ALTIN DELİCİ', 'Üstteki sayaçta birikir. Dokunarak hazırla. Sonraki isabet, bekçi dahil hedefi tek vuruşta kırar.']
+    ['dd', 'HASAR ARTIŞI', 'Tur boyunca gemi ve dron hasarını artırır.'],
+    ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar ve yaylımı güçlendirir.'],
+    ['drone2', 'YARDIMCI DRONLAR', 'İki dron açar. Yükseltmeler hasarı ve atış sıklığını artırır.'],
+    ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
+    ['goldShot', 'ALTIN DARBE', 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
+    ['goldBoss', 'ALTIN DELİCİ', 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];
   for (const [key, n, d] of FORT_POWER_CARDS) {
     CODEX.push({ k: 'fort_' + key, n, c: 'BUZ ÜSSÜ’NE ÖZEL', d, power: true, fortPower: key });
