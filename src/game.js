@@ -2318,6 +2318,8 @@
       : 51 + 10 * Math.floor((cleared - 50) / 10);
     return Math.max(save.startFloor, checkpoint, save.missionStart);
   }
+  const fortRowOffset = (wave) => (wave - 1) * FT.ROWS;
+  const fortSectionEnd = (offset) => (Math.floor(offset / FORT_MISSION_ROWS) + 1) * FORT_MISSION_ROWS;
   function fCost(upgrade, level) {
     const growth = 1 + 0.45 * level + 0.16 * level ** 2 + 0.004 * level ** 3;
     return 2 * Math.ceil(upgrade.c0 * growth / 2);
@@ -2393,12 +2395,14 @@
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
-    F.rowsSpawned = 0; F.nextMissionRow = FORT_MISSION_ROWS; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
+    F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(F.sv); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
+    const offset = fortRowOffset(F.startWave);
+    F.nextMissionRow = fortSectionEnd(offset) - offset;
     F.openingHp = fOpeningHp(L, F.startWave);
     F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
@@ -2416,7 +2420,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
-    F.banner = 'HEDEF · ' + F.nextMissionRow + '. SIRA'; F.bannerT = 0;
+    F.banner = 'HEDEF · ' + (fortRowOffset(F.startWave) + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
@@ -3810,7 +3814,12 @@
     g.addColorStop(0, 'rgba(3,9,16,0.85)'); g.addColorStop(1, 'rgba(3,9,16,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 74);
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
-    fitText((F.endless ? 'SIRA ' + F.rowsCleared + ' / ' + F.nextMissionRow + ' · SONSUZ +' + fEndlessRows() + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : F.rowsCleared + ' / ' + F.nextMissionRow + ' SIRA') + (F.rush ? '  ·  HIZLI ATIŞ' : '') + (F.shield ? '  ·  KALKAN ×' + F.shield : ''), W / 2, 56, 12, 300, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 700);
+    const offset = fortRowOffset(F.startWave);
+    const row = offset + Math.min(F.rowsCleared + 1, F.nextMissionRow);
+    const goal = offset + F.nextMissionRow;
+    const record = F.endless ? ' · SONSUZ +' + fEndlessRows() + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : '';
+    fitText('SIRA ' + row + ' / ' + goal + record + (F.rush ? ' · HIZLI ATIŞ' : '') + (F.shield ? ' · KALKAN ×' + F.shield : ''),
+      W / 2, 56, 12, 300, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 700);
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') fortDrawAuto();
@@ -4115,11 +4124,11 @@
       fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ' · üs tarzı yok'), W / 2, 367, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
       fitText(st ? st.d : 'Üs tarzı olan pilotlar: NOVA, ROKET, AYAZ', W / 2, 384, 11.5, 308, 'rgba(225,238,250,0.9)', 500);
     }
-    text(FORT_MISSION_ROWS + ' sırayı savun, yeni başlangıç aç.',
+    text('Bölümü tamamla, bir sonraki sıradan başla.',
       W / 2, 398, 11.5, '#9fe8ff', 'center', 500);
     text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
-    const sw = fStartAt(F.sv);
-    button(FB.mStart, 'BAŞLA', 'DALGA ' + sw + ' · ' + FORT_MISSION_ROWS + ' SIRA', true, true);
+    const offset = fortRowOffset(fStartAt(F.sv));
+    button(FB.mStart, 'BAŞLA', 'SIRA ' + (offset + 1) + '–' + fortSectionEnd(offset), true, true);
     button({ ...FB.mShop, palette: UI_ICE_NAVY }, FORT_UPGRADES, null, false, true);
     button(FB.mBack, 'GERİ', null, false, true);
     iconBtn(BTN.mute, function () { icoSpeaker(!muted); }, false);
@@ -4197,7 +4206,9 @@
     coinIcon(W / 2 - 70, 335, 5.5, 1); text('+' + F.gold + ' altın  ·  toplam ' + G.coins, W / 2 - 60, 340, 14, '#ffd95a', 'left', 700);
     fortCoin(W / 2 - 70, 361, 5.5); text('+' + ffmt(F.runCry) + ' kristal  ·  ' + F.kills + ' blok', W / 2 - 60, 366, 14, '#9fe8ff', 'left', 700);
     if (F.overT <= 0.8) return;
-    button(FB.oAgain, F.missionWon ? (F.endless ? 'DEVAM · HEDEF ' + (F.nextMissionRow + FORT_MISSION_ROWS) : 'SONSUZA DEVAM') : 'TEKRAR', null, true, true);
+    const nextRow = fortRowOffset(F.startWave) + F.nextMissionRow + 1;
+    button(FB.oAgain, F.missionWon ? (F.endless ? 'DEVAM' : 'SONSUZA DEVAM') : 'TEKRAR',
+      F.missionWon ? 'SIRA ' + nextRow + '–' + (nextRow + FORT_MISSION_ROWS - 1) : null, true, true);
     button(FB.oShop, FORT_UPGRADES, null, false, true);
     button(FB.oMenu, 'MENÜ', null, false, true);
     if (FUP.some((u) => F.sv.crystals >= fCost(u, F.sv.levels[u.k]))) {      // kristal bir yükseltmeye yetiyor: mağazaya çağır

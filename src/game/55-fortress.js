@@ -87,6 +87,8 @@
       : 51 + 10 * Math.floor((cleared - 50) / 10);
     return Math.max(save.startFloor, checkpoint, save.missionStart);
   }
+  const fortRowOffset = (wave) => (wave - 1) * FT.ROWS;
+  const fortSectionEnd = (offset) => (Math.floor(offset / FORT_MISSION_ROWS) + 1) * FORT_MISSION_ROWS;
   function fCost(upgrade, level) {
     const growth = 1 + 0.45 * level + 0.16 * level ** 2 + 0.004 * level ** 3;
     return 2 * Math.ceil(upgrade.c0 * growth / 2);
@@ -162,12 +164,14 @@
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
-    F.rowsSpawned = 0; F.nextMissionRow = FORT_MISSION_ROWS; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
+    F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
     F.startWave = fStartAt(F.sv); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
+    const offset = fortRowOffset(F.startWave);
+    F.nextMissionRow = fortSectionEnd(offset) - offset;
     F.openingHp = fOpeningHp(L, F.startWave);
     F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
@@ -185,7 +189,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
-    F.banner = 'HEDEF · ' + F.nextMissionRow + '. SIRA'; F.bannerT = 0;
+    F.banner = 'HEDEF · ' + (fortRowOffset(F.startWave) + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
