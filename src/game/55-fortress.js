@@ -27,6 +27,14 @@
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 20;
+  const fortRequiredBreaks = () => Math.ceil(F.sectionBlocks / 2);
+  const fortResetSection = () => {
+    F.sectionBlocks = 0; F.sectionBreaks = 0; F.finaleBroken = false; F.goalMissed = false;
+  };
+  function fortFinishSection() {
+    F.goalMissed = F.sectionBreaks < fortRequiredBreaks() || !F.finaleBroken;
+    fortEnd(!F.goalMissed);
+  }
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · güçlendirme kartı şansı +%25' },
@@ -120,7 +128,7 @@
     return d;
   }
   const F = {
-    rowsSpawned: 0, nextMissionRow: FORT_MISSION_ROWS, missionBaseRow: 0, rowsCleared: 0, missionWon: false, endless: false, missionBonus: 0,
+    rowsSpawned: 0, nextMissionRow: FORT_MISSION_ROWS, missionBaseRow: 0, rowsCleared: 0, missionWon: false, sectionBlocks: 0, sectionBreaks: 0, finaleBroken: false, goalMissed: false, endless: false, missionBonus: 0,
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
@@ -164,6 +172,7 @@
     const L = F.sv.levels;
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
+    fortResetSection();
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
     F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
@@ -189,6 +198,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
+    fortResetSection();
     F.banner = 'HEDEF · ' + (fortRowOffset(F.startWave) + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
@@ -207,6 +217,7 @@
     F.missionWon = victory;
     if (victory) {
       F.missionBonus = 100;
+      F.sv.cleared = Math.max(F.sv.cleared, F.wave - 1);
       F.sv.missionStart = Math.max(F.sv.missionStart, F.curWave + 1);
     }
     const earned = Math.min(FT.GOLD_CAP, Math.max(0, F.reached - F.startWave + 1) * FT.GOLD_PER_WAVE) + F.missionBonus;
@@ -249,6 +260,7 @@
   function fortRow(y = FT.TOP_Y) {
     F.rowsSpawned++;
     const w = F.wave;
+    const previousBlocks = F.blocks.length;
     const finale = F.rowsSpawned === F.nextMissionRow;
     const boss = finale || (w % FT.BOSS_EVERY === 0 && F.rowInWave === 0);
     if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03));      // Ayaz: dalga başı onarım
@@ -257,7 +269,7 @@
     const rid = F.rowId + 1;
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, finale, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = y; F.gap = FT.ROW_GAP + 50;
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
@@ -280,6 +292,7 @@
       }
       F.lastRowY = y; F.gap = FT.ROW_GAP * Math.max(0.6, 1 - 0.04 * deep); F.rowId = rid;      // sonsuzda sıralar sıklaşır
     }
+    F.sectionBlocks += F.blocks.length - previousBlocks;
     if (++F.rowInWave >= FT.ROWS) { F.rowInWave = 0; F.wave++; }
   }
 
@@ -421,6 +434,8 @@
     if (F.snow.length > 110) F.snow.splice(0, F.snow.length - 110);
   }
   function fortBreak(b, instantX) {
+    F.sectionBreaks++;
+    if (b.finale) F.finaleBroken = true;
     const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
     fortPowderShatter(b, instantX);

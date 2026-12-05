@@ -487,6 +487,7 @@
     g.addColorStop(0, 'rgba(3,9,16,0.85)'); g.addColorStop(1, 'rgba(3,9,16,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 74);
     text('DALGA ' + F.curWave, 14, 31, 22, F.curWave % FT.BOSS_EVERY === 0 ? '#ffd95a' : '#ffffff', 'left', 700);
+    fitText('KIRILAN BUZ %' + Math.floor(100 * F.sectionBreaks / Math.max(1, F.sectionBlocks)) + ' · HEDEF %50 + BEKÇİ', W / 2 + 36, 31, 11, 146, '#b9e5f3', 700);
     const offset = fortRowOffset(F.startWave);
     const row = offset + Math.min(F.rowsCleared + 1, F.nextMissionRow);
     const goal = offset + F.nextMissionRow;
@@ -860,8 +861,9 @@
   }
   function fortDrawOver() {
     dim(Math.min(0.7, F.overT * 1.2));
-    text(F.missionWon ? 'ÜS SAVUNULDU' : 'ÜS DÜŞTÜ', W / 2, 160, 40, '#ffffff', 'center', 700);
-    if (!F.endless) text(FORT_TITLE, W / 2, 186, 14, '#9fe8ff', 'center', 500);
+    text(F.missionWon ? 'ÜS SAVUNULDU' : F.goalMissed ? 'HEDEF KAÇTI' : 'ÜS DÜŞTÜ', W / 2, 160, 40, '#ffffff', 'center', 700);
+    if (F.goalMissed) fitText('KIRILAN BUZ ' + F.sectionBreaks + ' / ' + fortRequiredBreaks() + ' · BEKÇİ ' + (F.finaleBroken ? 'KIRILDI' : 'KAÇTI'), W / 2, 186, 14, 320, '#ffcf8a', 700);
+    else if (!F.endless) text(FORT_TITLE, W / 2, 186, 14, '#9fe8ff', 'center', 500);
     else if (F.endlessNew) {      // yeni sonsuz rekoru: yanıp sönen yeşil şerit
       const k = 0.65 + 0.35 * Math.sin(G.t * 6);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 184, 120, '125,255,176', 0.16 * k); ctx.restore();
