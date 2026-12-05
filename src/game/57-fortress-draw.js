@@ -339,9 +339,15 @@
     const y = FT.LINE_Y;
     const wall = ctx.createLinearGradient(0, y, 0, H);
     wall.addColorStop(0, '#486776'); wall.addColorStop(0.2, '#203c51'); wall.addColorStop(1, '#0b1a2c');
+    const rim = new Path2D();
+    rim.moveTo(22, y + 8);
+    rim.quadraticCurveTo(W / 2, y - 8, W - 22, y + 8);
+    const base = new Path2D(rim);
+    base.lineTo(W - 22, H);
+    base.lineTo(22, H);
+    base.closePath();
     ctx.fillStyle = wall;
-    poly([22, y + 12, 46, y + 12, 56, y + 4, 105, y + 4, 120, y,
-      240, y, 255, y + 4, 304, y + 4, 314, y + 12, W - 22, y + 12, W - 22, H, 22, H]);
+    ctx.fill(base);
     ctx.fillStyle = '#0c2234';
     for (const x of [49, 260]) {
       ctx.fillRect(x, y + 15, 48, 31);
@@ -353,11 +359,14 @@
       ctx.fillStyle = '#0c2234';
     }
     ctx.strokeStyle = '#8fb7c4'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(22, y); ctx.lineTo(W - 22, y); ctx.stroke();
+    ctx.stroke(rim);
     ctx.fillStyle = '#375466';
     ctx.fillRect(128, y + 5, 104, 4);
     ctx.fillStyle = '#a37248';
-    for (let x = 34; x < W - 25; x += 24) ctx.fillRect(x, y + 3, 5, 2);
+    for (let x = 34; x < W - 25; x += 24) {
+      const edgeOffset = 8 * ((x - W / 2) / (W / 2 - 22)) ** 2;
+      ctx.fillRect(x, y + edgeOffset + 3, 5, 2);
+    }
     if (F.hpHit > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       glow(F.impactX, y, 30, '231,163,113', F.hpHit * 0.95);
