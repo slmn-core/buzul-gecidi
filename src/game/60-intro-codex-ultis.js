@@ -73,7 +73,7 @@
     ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar. Turda en fazla 2 kart.'],
     ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
-    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %2.'],
+    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %1.'],
     ['goldShot', fmodName('goldShot'), 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
     ['goldBoss', fmodName('goldBoss'), 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];

@@ -22,7 +22,7 @@
   const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [7, 2, 1];
-  const FORT_ASSIST_DROP = 0.02;
+  const FORT_ASSIST_DROP = 0.01;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
@@ -457,16 +457,17 @@
     if (F.hp <= 0) fortEnd();
   }
   function fortGoldPulse() {
-    const x = F.x, y = FT.SHIP_Y - 14, radius = 145;
-    F.parts.push({ k: 'goldPulse', x, y, r: radius, vx: 0, vy: 0, g: 0, tl: 0.95, max: 0.95, life: 1, seed: Math.random() * 1000 });
+    const x = F.x, y = FT.SHIP_Y - 14, radius = W - FORT_BANK * 2, reachY = H / 2;
+    F.parts.push({ k: 'goldPulse', x, y, r: radius, reachY, vx: 0, vy: 0, g: 0, tl: 0.95, max: 0.95, life: 1, seed: Math.random() * 1000 });
     for (const block of F.blocks) {
       if (block.h <= 0) continue;
       const dx = block.x - x, dy = block.y - y;
       const edgeDx = Math.max(0, Math.abs(dx) - fBW(block) / 2);
       const edgeDy = Math.max(0, Math.abs(dy) - fBH(block) / 2);
-      if (Math.hypot(edgeDx, edgeDy) > radius) continue;
-      fortDamage(block, block.maxHp * (block.boss ? 0.06 : 0.28), false, true);
-      fortKnockback(block, dx, dy - 18, 98);
+      const distance = Math.hypot(edgeDx / radius, edgeDy / reachY);
+      if (distance > 1) continue;
+      fortDamage(block, block.maxHp * (block.boss ? 0.18 - distance * 0.06 : 0.60 - distance * 0.24), false, true);
+      fortKnockback(block, dx, dy - 18, 180 - distance * 55);
       if (block.boss && block.h > 0) block.goldWeak = 4;
     }
   }

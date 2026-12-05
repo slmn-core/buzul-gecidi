@@ -379,10 +379,23 @@
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
   }
+  const FORT_ASSIST_LINES = [
+    'DAYAN, YETİŞTİM!', 'ARKANI KOLLUYORUM!', 'BUZLARI BANA BIRAK!', 'YOLU AÇIYORUM!',
+    'ÜSSÜ BIRAKMAYIZ!', 'TAM ZAMANINDA!', 'KANADINDAYIM!', 'SIRA BENDE!',
+    'HATTI TUT!', 'TAKVİYE BURADA!', 'SEN ÜSSE BAK!', 'BERABER KIRARIZ!',
+    'BİR GEÇİŞ YAPACAĞIM!', 'BU DALGA BENDEN!', 'GÖZÜM HEDEFTE!', 'BANA BİR KORİDOR AÇ!',
+    'HATTA GİRİYORUM!', 'BURAYI TUTARIZ!'
+  ];
+  let lastFortAssistLine = -1;
+
   function fortCallAssist(id) {
     const pilot = window.COS && COS.AVATARS.find(item => item.id === id);
     if (!pilot) return;
-    F.assist = { pilot, side: Math.random() < 0.5 ? 1 : -1, time: 0, next: 0, hits: new Set() };
+    const choices = FORT_ASSIST_LINES.length - (lastFortAssistLine >= 0 ? 1 : 0);
+    let lineIndex = Math.floor(Math.random() * choices);
+    if (lastFortAssistLine >= 0 && lineIndex >= lastFortAssistLine) lineIndex++;
+    lastFortAssistLine = lineIndex;
+    F.assist = { pilot, line: FORT_ASSIST_LINES[lineIndex], side: Math.random() < 0.5 ? 1 : -1, time: 0, next: 0, hits: new Set() };
     A.play('blastReady');
   }
 

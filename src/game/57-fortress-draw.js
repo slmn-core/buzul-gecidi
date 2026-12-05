@@ -91,6 +91,7 @@
     ctx.save();
     ctx.beginPath(); ctx.rect(FORT_BANK, 0, W - FORT_BANK * 2, FT.LINE_Y + 4); ctx.clip();
     ctx.translate(p.x, p.y);
+    ctx.scale(1, p.reachY / p.r);
 
     const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 1.24);
     haze.addColorStop(0, 'rgba(150,80,27,0)');
@@ -187,7 +188,7 @@
       const flick = age < 0.12 ? 1 : (0.45 + 0.55 * hash(frame * 5.7)) * a;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      if (age < 0.14) { ctx.fillStyle = 'rgba(255,225,215,' + (0.22 * (1 - age / 0.14)) + ')'; ctx.fillRect(0, 0, W, H); }      // çakma anı
+      if (age < 0.14) { ctx.fillStyle = 'rgba(255,225,215,' + (0.08 * (1 - age / 0.14)) + ')'; ctx.fillRect(0, 0, W, H); }      // çakma anı
       const main = new Path2D(), twigs = new Path2D();
       for (const [index, [from, to]] of p.paths.entries()) {
         const pts = fortBoltPoints(from, to, index * 31 + frame * 13);
@@ -206,14 +207,14 @@
       ctx.strokeStyle = 'rgba(255,60,40,0.16)'; ctx.lineWidth = 18; ctx.stroke(main);
       ctx.strokeStyle = 'rgba(255,110,90,0.5)'; ctx.lineWidth = 6; ctx.stroke(main);
       ctx.strokeStyle = 'rgba(255,120,100,0.4)'; ctx.lineWidth = 3; ctx.stroke(twigs);
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke(main);
+      ctx.strokeStyle = '#fff1ed'; ctx.lineWidth = 1.25; ctx.stroke(main);
       ctx.strokeStyle = 'rgba(255,240,235,0.85)'; ctx.lineWidth = 1; ctx.stroke(twigs);
       ctx.restore();
     } else if (p.k === 'assistBlast') {      // mayın patlaması: beyaz çakma, ateş topu, şok halkası, duman, şarapnel
       const age = 1 - a, r = p.r;
       ctx.save(); ctx.translate(p.x, p.y);
       ctx.globalCompositeOperation = 'lighter';
-      if (age < 0.25) { const k = 1 - age / 0.25; glow(0, 0, r * (0.5 + age * 2.4), '255,250,235', 0.95 * k); }
+      if (age < 0.25) { const k = 1 - age / 0.25; glow(0, 0, r * (0.5 + age * 2.4), '255,237,214', 0.6 * k); }
       const fr = r * (0.25 + 0.75 * Math.min(1, age * 2.6)), fa = Math.max(0, 1 - age * 1.9);
       if (fa > 0) {
         const fire = ctx.createRadialGradient(0, 0, 0, 0, 0, fr);
@@ -234,7 +235,7 @@
         const sa = Math.min(1, (age - 0.18) * 4) * a * 0.55;
         for (let i = 0; i < 6; i++) {
           const ang = i * 1.05 + hash(p.seed + i * 5) * 0.8, d = r * (0.25 + age * 0.55), sr = r * (0.2 + age * 0.3);
-          ctx.fillStyle = 'rgba(38,36,44,' + sa + ')'; ctx.beginPath(); ctx.arc(Math.cos(ang) * d, Math.sin(ang) * d - age * 16, sr, 0, 6.3); ctx.fill();
+          glow(Math.cos(ang) * d, Math.sin(ang) * d - age * 16, sr * 1.6, '88,77,87', sa);
         }
       }
       ctx.restore();
@@ -579,34 +580,28 @@
     if (assist.time < FORT_ASSIST_PANEL_TIME) {
       const elapsed = assist.time;
       const reveal = clamp(elapsed * 14, 0, 1);
-      dim(0.42 * reveal);
+      dim(0.19 * reveal);
       ctx.save();
-      ctx.translate(W / 2 + side * 34 * (1 - reveal), 273);
-      ctx.rotate(-side * 0.055);
-      ctx.globalAlpha = reveal * clamp((FORT_ASSIST_PANEL_TIME - elapsed) * 15, 0, 1);
-      ctx.fillStyle = '#07101c'; ctx.fillRect(-155, -95, 320, 204);
-      ctx.fillStyle = '#fff1d3'; ctx.fillRect(-160, -101, 320, 203);
-      const panel = ctx.createLinearGradient(-145, 90, 140, -90);
-      panel.addColorStop(0, '#142848'); panel.addColorStop(1, 'rgb(' + rgb + ')');
-      ctx.fillStyle = panel; ctx.fillRect(-154, -95, 308, 191);
-      ctx.save(); ctx.beginPath(); ctx.rect(-154, -95, 308, 191); ctx.clip();
-      ctx.fillStyle = 'rgba(7,19,39,0.36)';
-      for (let row = 0; row < 14; row++) for (let col = 0; col < 24; col++) {
-        ctx.beginPath(); ctx.arc(-150 + col * 13, -95 + row * 15, 2 + (col % 4) * 0.48, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(255,241,212,0.53)'; ctx.lineWidth = 2;
-      for (let i = 0; i < 10; i++) {
-        ctx.beginPath(); ctx.moveTo(-183 + i * 34, 110); ctx.lineTo(-47 + i * 34, -116); ctx.stroke();
-      }
-      ctx.restore();
-      COS.drawAvatar(ctx, pilot.id, -79, -1, 49, G.t);
-      ctx.fillStyle = '#081220'; ctx.beginPath(); ctx.roundRect(-21, -49, 165, 58, 15); ctx.fill();
-      ctx.fillStyle = '#fff0aa'; ctx.beginPath(); ctx.roundRect(-18, -46, 159, 52, 13); ctx.fill();
-      poly([-12, 0, -30, 18, 14, 2]);
-      text('DAYAN, YETİŞTİM!', 61, -14, 17, '#222015', 'center', 800);
-      ctx.fillStyle = '#081220'; ctx.fillRect(-24, 29, 163, 36);
-      ctx.fillStyle = '#ffd657'; ctx.fillRect(-21, 32, 157, 30);
-      text('PİLOT ' + pilot.name, 57, 53, 16, '#241804', 'center', 800);
+      ctx.translate(W / 2 + side * 22 * (1 - reveal), 258);
+      ctx.globalAlpha = reveal * clamp((FORT_ASSIST_PANEL_TIME - elapsed) * 12, 0, 1);
+      const panel = ctx.createLinearGradient(-148, 0, 148, 0);
+      panel.addColorStop(0, '#172b42');
+      panel.addColorStop(1, '#08131f');
+      ctx.fillStyle = panel;
+      ctx.beginPath(); ctx.roundRect(-148, -49, 296, 98, 15); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.55)'; ctx.lineWidth = 1; ctx.stroke();
+      glow(-102, 0, 46, rgb, 0.28);
+      COS.drawAvatar(ctx, pilot.id, -102, 0, 33, G.t);
+      ctx.fillStyle = 'rgb(' + rgb + ')';
+      ctx.fillRect(-56, -23, 22, 2);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.font = '700 12px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = '#b8ccdf';
+      ctx.fillText(pilot.name.toLocaleUpperCase('tr'), -56, -9, 188);
+      ctx.font = '800 20px "Barlow Condensed", sans-serif';
+      ctx.fillStyle = '#f1f6fb';
+      ctx.fillText(assist.line, -56, 16, 188);
       ctx.restore();
       return;
     }
@@ -615,12 +610,12 @@
     if (pilot.id === 1) {      // buz fırtınası: beyazlaşan hava, yatay savrulan kar çizgileri
       const gust = Math.sin(progress * Math.PI);
       ctx.save();
-      ctx.fillStyle = 'rgba(200,232,255,' + (0.16 * gust) + ')'; ctx.fillRect(0, 0, W, FT.LINE_Y);
+      ctx.fillStyle = 'rgba(200,232,255,' + (0.085 * gust) + ')'; ctx.fillRect(0, 0, W, FT.LINE_Y);
       ctx.lineCap = 'round';
-      for (let i = 0; i < 46; i++) {
+      for (let i = 0; i < 32; i++) {
         const sp = 620 + hash(i * 3.1) * 520, len = 14 + hash(i * 7.7) * 30;
         const x = ((hash(i * 1.7) * (W + 120) + side * G.t * sp) % (W + 120) + W + 120) % (W + 120) - 60, y = hash(i * 5.3) * FT.LINE_Y + Math.sin(G.t * 3 + i) * 6;
-        ctx.strokeStyle = 'rgba(255,255,255,' + ((0.25 + hash(i * 9.9) * 0.5) * gust) + ')'; ctx.lineWidth = 0.8 + hash(i * 2.9) * 1.4;
+        ctx.strokeStyle = 'rgba(255,255,255,' + ((0.12 + hash(i * 9.9) * 0.35) * gust) + ')'; ctx.lineWidth = 0.8 + hash(i * 2.9) * 1.4;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - side * len, y - len * 0.22); ctx.stroke();
       }
       ctx.restore();
@@ -631,8 +626,8 @@
       const lag = i * 0.029, p = progress - lag;
       if (p < 0) continue;
       const trail = fortAssistPoint(assist, p);
-      const width = (11 - i) * 6;
-      ctx.globalAlpha = (1 - i / 11) * Math.min(1, progress * 8) * 0.72;
+      const width = 29 + i * 2.4;
+      ctx.globalAlpha = (1 - i / 11) * Math.min(1, progress * 8) * 0.43;
       ctx.drawImage(art, 0, 0, 64, 64, trail.x - width, trail.y - width, width * 2, width * 2);
 
     }
