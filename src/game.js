@@ -6330,6 +6330,49 @@
     ctx.font = '700 9.5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff'; ctx.fillText('YENİ', xr - 15, y + 11);
     ctx.restore();
   }
+  const TITLE_BUTTON_SKINS = {
+    launch: ['#a74e23', '#71321f', '#2d1b26', '#ffc282', '255,178,104'],
+    steel: ['#365970', '#203a50', '#101f32', '#81b9cf', '137,208,234'],
+    ice: ['#32617a', '#23425e', '#13283f', '#a2d8ee', '160,220,245'],
+    navy: ['#294861', '#1c324d', '#111f36', '#739dbd', '111,173,222'],
+    gold: ['#705027', '#483320', '#251f20', '#e3b36b', '255,200,114']
+  };
+  function titleButtonFace({ x, y, w, h }, skin, sweep = false) {
+    const [top, mid, bottom, edge, light] = TITLE_BUTTON_SKINS[skin];
+    ctx.save();
+    ctx.translate(x, y);
+    const face = new Path2D();
+    face.moveTo(0, 8); face.lineTo(8, 0); face.lineTo(w - 8, 0); face.lineTo(w, 8);
+    face.lineTo(w, h - 8); face.lineTo(w - 8, h); face.lineTo(8, h); face.lineTo(0, h - 8); face.closePath();
+    ctx.fillStyle = 'rgba(2,8,16,0.75)';
+    ctx.translate(0, 3); ctx.fill(face); ctx.translate(0, -3);
+    const finish = ctx.createLinearGradient(0, 0, 0, h);
+    finish.addColorStop(0, top); finish.addColorStop(0.42, mid); finish.addColorStop(1, bottom);
+    ctx.fillStyle = finish; ctx.fill(face);
+    ctx.save(); ctx.clip(face);
+    ctx.fillStyle = 'rgba(' + light + ',0.11)';
+    poly([0, 0, w * 0.32, 0, w * 0.17, h, 0, h]);
+    poly([w, 0, w * 0.83, 0, w * 0.68, h, w, h]);
+    ctx.strokeStyle = 'rgba(' + light + ',0.23)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(2, h * 0.75); ctx.lineTo(12, h * 0.48); ctx.lineTo(24, h * 0.55);
+    ctx.moveTo(w - 2, h * 0.75); ctx.lineTo(w - 12, h * 0.48); ctx.lineTo(w - 24, h * 0.55);
+    ctx.stroke();
+    if (sweep) {
+      const p = (G.t % 4.8) / 4.8 * (w + 160) - 80;
+      const sheen = ctx.createLinearGradient(p - 34, 0, p + 34, 0);
+      sheen.addColorStop(0, 'rgba(' + light + ',0)');
+      sheen.addColorStop(0.5, 'rgba(' + light + ',0.18)');
+      sheen.addColorStop(1, 'rgba(' + light + ',0)');
+      ctx.fillStyle = sheen; ctx.fillRect(p - 34, 0, 68, h);
+    }
+    ctx.restore();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = edge; ctx.stroke(face);
+    ctx.strokeStyle = 'rgba(' + light + ',0.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(9, 3); ctx.lineTo(w - 9, 3); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawTitle() {
     unlSync();
     dim(0.7);
@@ -6374,37 +6417,24 @@
     ctx.fillStyle = '#ffd95a'; ctx.fillRect(124, cy0 + 57, 130 * lvProgress(), 4);
     text(lv >= LV_MIN.length ? 'en üst seviye' : 'sonraki seviye ' + Math.max(0, Math.ceil(LV_MIN[lv] - G.fly / 60)) + ' dk uçuşta', 124, cy0 + 76, 10.5, 'rgba(190,215,240,0.75)', 'left', 500);
 
-    {      // yeni oyun: sade düğme, yalnız yazı yumuşakça yanıp söner
-      const b = BTN.titleNew, k = 0.5 + 0.5 * Math.sin(G.t * 2.4);
-      button(b, '', null, true, true);
-      ctx.globalAlpha = 0.5 + 0.5 * k;
-      buttonText(b, 'YENİ OYUN', 20, '#ffffff');
-      ctx.globalAlpha = 1;
-    }
+    titleButtonFace(BTN.titleNew, 'launch', true);
+    buttonText(BTN.titleNew, 'YENİ OYUN', 20, '#fff5e8');
+    const cont = BTN.titleCont;
+    const sh = G.deny > 0 ? Math.sin(G.deny * 60) * 4 : 0;
+    const contRect = { ...cont, x: cont.x + sh };
+    titleButtonFace(contRect, 'navy');
     if (G.last > 0) {
       const ck = contK(G.last), cost = contCost(ck), can = G.coins >= cost;
-      const sh = G.deny > 0 ? Math.sin(G.deny * 60) * 4 : 0;
-      button(BTN.titleCont, contLabel(ck), (cost ? cost + ' altın' : 'BEDAVA'), false, can, sh);
-    } else { const b = BTN.titleCont; ctx.strokeStyle = 'rgba(190,215,240,0.2)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.stroke(); ctx.setLineDash([]); text('DEVAM · ilk fenerden sonra açılır', W / 2, b.y + 25, 12.5, 'rgba(190,215,240,0.55)', 'center', 700); }
+      buttonText(contRect, contLabel(ck), 15, '#f2f7ff', -7);
+      buttonText(contRect, cost ? cost + ' altın' : 'BEDAVA', 11, can ? '#ffd894' : '#ff9e8b', 8);
+    } else buttonText(contRect, 'DEVAM · ilk fenerden sonra açılır', 12, '#9ab3c9');
     // dört kare: mağaza, harita, görevler, liderlik
     const tiles = [[BTN.titleStore, 'MAĞAZA', 0], [BTN.titleMap, 'HARİTA', 1], [BTN.titleQuests, 'GÖREVLER', 2], [BTN.titleLb, 'LİDERLİK', 3], [BTN.titleCodex, 'KARTLAR', 4]];
     for (let i = 0; i < tiles.length; i++) {
       const b = tiles[i][0], cx = b.x + b.w / 2, cy = b.y + 24, k = tiles[i][2];
-      if (k === 0) {      // mağaza: altın degrade, parıltı, kayan ışık şeridi
-        const pk = 0.5 + 0.5 * Math.sin(G.t * 2.6);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, b.y + b.h / 2, 46, '255,190,80', 0.18 + 0.14 * pk); ctx.restore();
-        const sg = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); sg.addColorStop(0, '#ffcf5a'); sg.addColorStop(0.55, '#f39a1e'); sg.addColorStop(1, '#c7650c');
-        ctx.fillStyle = sg; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
-        ctx.save(); ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.clip();
-        const sx = b.x - 30 + ((G.t * 50) % (b.w + 80)); ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(sx, b.y); ctx.lineTo(sx + 14, b.y); ctx.lineTo(sx - 6, b.y + b.h); ctx.lineTo(sx - 20, b.y + b.h); ctx.closePath(); ctx.fill();
-        ctx.restore();
-        ctx.strokeStyle = 'rgba(255,245,200,' + (0.6 + 0.4 * pk) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.stroke();
-        ctx.strokeStyle = '#3a1e04'; ctx.fillStyle = '#3a1e04';
-      } else {
-        ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10); ctx.fill();
-        ctx.strokeStyle = 'rgba(190,215,240,0.35)'; ctx.lineWidth = 1.2; ctx.stroke();
-        ctx.strokeStyle = '#ffe9b8'; ctx.fillStyle = '#ffe9b8';
-      }
+      const ink = k === 0 ? '#ffe2a7' : '#d8efff';
+      titleButtonFace(b, k === 0 ? 'gold' : 'navy');
+      ctx.fillStyle = ink; ctx.strokeStyle = ink;
       ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (k === 0) {      // çanta
         ctx.beginPath(); ctx.roundRect(cx - 9, cy - 5, 18, 14, 3); ctx.stroke();
@@ -6433,21 +6463,17 @@
         continue;
       }
       if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
-      if (k === 0) {      // altın zeminde gölgesiz, keskin koyu yazı
-        ctx.font = '700 10.5px ' + FONT; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1402'; ctx.fillText(tiles[i][1], cx, b.y + 54);
-      } else {
-        fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, '#ffffff', 700);
-      }
+      fitText(tiles[i][1], cx, b.y + 54, 10, b.w - 4, ink, 700);
     }
     if (!unlLocked('meta') && window.META && META.quests().some((q) => !q.done)) { ctx.fillStyle = '#ff6a5a'; ctx.beginPath(); ctx.arc(BTN.titleQuests.x + BTN.titleQuests.w - 7, BTN.titleQuests.y + 7, 4.5, 0, 6.3); ctx.fill(); }
-    for (const [uk, b, pal, label] of [['daily', BTN.titleDaily, UI_ICE_STEEL, 'GÜNÜN ETABI'], ['weekly', BTN.titleWeekly, UI_ICE_NAVY, FORT_TITLE]]) {
-      if (unlLocked(uk)) {
-        ctx.fillStyle = 'rgba(8,18,30,0.6)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 9); ctx.fill();
-        ctx.strokeStyle = 'rgba(190,215,240,0.22)'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
-        titleLock(b.x + 20, b.y + b.h / 2, 'rgba(190,215,240,0.6)');
-        fitText(label + ' · 3. ETABI BİTİRİNCE AÇILIR', b.x + b.w / 2 + 10, b.y + b.h / 2 + 4, 12, b.w - 50, 'rgba(190,215,240,0.6)', 700);
+    for (const [uk, b, skin, label] of [['daily', BTN.titleDaily, 'steel', 'GÜNÜN ETABI'], ['weekly', BTN.titleWeekly, 'ice', FORT_TITLE]]) {
+      const locked = unlLocked(uk);
+      titleButtonFace(b, locked ? 'navy' : skin);
+      if (locked) {
+        buttonText(b, label, 13, '#d0e3ef', -7);
+        buttonText(b, '3. ETABI BİTİRİNCE AÇILIR', 10, '#9ab3c9', 8);
       } else {
-        button({ ...b, palette: pal }, label, null, true, true);
+        buttonText(b, label, 17, '#f1faff');
         if (unlFresh(uk)) titleNewTag(b.x + b.w - 2, b.y - 3);
       }
     }
