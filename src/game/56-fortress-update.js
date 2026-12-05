@@ -373,7 +373,7 @@
       fortEnd(true);
       return;
     }
-    if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal: 11 sırada bir (görev sonu hariç)
+    if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal aralığı dolduğunda (görev sonu hariç)
       F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
       F.supply = { t: 0, full: F.hp >= F.hpMax, cry: Math.ceil(fCryAt(F.curWave) * FORT_SUPPLY.CRY) }; F.drag = null; F.tx = null; A.play('lapDone');
     }
