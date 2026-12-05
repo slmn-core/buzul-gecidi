@@ -3410,6 +3410,7 @@
       ctx.beginPath(); ctx.roundRect(x - 11, y - 11, 22, 22, 6);
       ctx.fillStyle = 'rgba(7,26,43,0.88)'; ctx.fill();
       fortDrawModule(b.mod, x, y, 0.76);
+      return;
     }
     const num = fWhole(b.hp); let fs = b.boss ? 20 : 15; ctx.font = '700 ' + fs + 'px ' + FONT; const tw = ctx.measureText(num).width; if (tw > w - 8) fs *= (w - 8) / tw;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,30,55,0.9)'; ctx.font = '700 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.strokeText(num, b.x, b.y + fs * 0.36); ctx.fillStyle = '#ffffff'; ctx.fillText(num, b.x, b.y + fs * 0.36);
