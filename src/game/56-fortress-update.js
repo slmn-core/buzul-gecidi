@@ -339,11 +339,14 @@
     }
     // kırılan blokları at
     for (let i = F.blocks.length - 1; i >= 0; i--) if (F.blocks[i].h <= 0) { F.blocks[i] = F.blocks[F.blocks.length - 1]; F.blocks.pop(); }
+    let cleared = F.wave - 1;
     let rowsCleared = F.rowsSpawned;
     for (const block of F.blocks) {
+      cleared = Math.min(cleared, block.wave - 1);
       rowsCleared = Math.min(rowsCleared, block.row - F.missionBaseRow - 1);
     }
     F.rowsCleared = rowsCleared;
+    F.sv.cleared = Math.max(F.sv.cleared, cleared);
     // yeni sıra: önceki sıra yeterince indiyse (ya da ekran boşsa) ve ekranda en çok 16 blok kalacaksa
     if (F.rowsSpawned < F.nextMissionRow && (F.lastRowY >= FT.TOP_Y + F.gap || F.blocks.length === 0) && F.blocks.length <= FT.MAX_BLOCKS - FT.LANES.length) {
       fortRow(F.blocks.length === 0 ? FT.TOP_Y + FT.ROW_GAP / 2 : FT.TOP_Y);
@@ -367,7 +370,7 @@
       }
     }
     if (F.rowsCleared >= F.nextMissionRow) {
-      fortFinishSection();
+      fortEnd(true);
       return;
     }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal aralığı dolduğunda (görev sonu hariç)
