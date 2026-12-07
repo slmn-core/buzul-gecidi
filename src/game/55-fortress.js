@@ -9,7 +9,7 @@
   const FT = {
     LANES: [75, 145, 215, 285], LANE_WIDTH: 70, R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: 20, ROW_GAP: 108,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 7, MOD_P: 0.08, OPENING_MOD_P: 0.04, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 11, FINALE_HP: 14, MOD_P: 0.045, OPENING_MOD_P: 0.025, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.025, GOLD_BOSS_P: 0.01, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FORT_PLAY_SPEED = 0.5625;
@@ -23,11 +23,11 @@
   const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [7, 2, 1];
-  const FORT_ASSIST_DROP = 0.01;
+  const FORT_ASSIST_DROP = 0.005;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
-  const FORT_MISSION_ROWS = 20;
+  const FORT_MISSION_ROWS = 50;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · güçlendirme kartı şansı +%25' },
@@ -105,7 +105,7 @@
   const fSpeedAt = (w) => Math.min(96, 40 + 1.4 * w);      // hızlı akış
 
   function loadFort() {
-    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, hp: 0 }, best: 0, cleared: 0, startFloor: 1, missionStart: 1, endlessBest: 0 };
+    const d = { crystals: 0, levels: { dmg: 0, rate: 0, crit: 0, drone: 0, hp: 0 }, best: 0, cleared: 0, startFloor: 1, missionStart: 1, missionRow: 0, endlessBest: 0 };
     try {
       const o = JSON.parse(store('bg_fort') || 'null');
       if (o && typeof o === 'object') {
@@ -114,6 +114,7 @@
         const legacyLevel = clamp(Math.floor(+o.levels?.start || 0), 0, 10);
         d.startFloor = Math.max(1 + legacyLevel * 5, clamp(Math.floor(+o.startFloor || 1), 1, 51));
         d.missionStart = Math.max(1, Math.floor(+o.missionStart || 1));
+        d.missionRow = Math.max(0, Math.floor(+o.missionRow || 0));
         d.endlessBest = Math.max(0, Math.floor(+o.endlessBest || 0));      // sonsuz mod rekoru (ek sıra)
         if (o.levels) for (const k in d.levels) d.levels[k] = Math.max(0, Math.floor(+o.levels[k] || 0));
       }
@@ -121,7 +122,7 @@
     return d;
   }
   const F = {
-    rowsSpawned: 0, nextMissionRow: FORT_MISSION_ROWS, missionBaseRow: 0, rowsCleared: 0, missionWon: false, endless: false, missionBonus: 0,
+    rowsSpawned: 0, nextMissionRow: FORT_MISSION_ROWS, missionBaseRow: 0, startRowOffset: 0, guardianBreach: false, rowsCleared: 0, missionWon: false, endless: false, missionBonus: 0,
     sv: loadFort(), blocks: [], shots: [], nums: [], parts: [], snow: [], drops: [], flyers: [], mods: {},
     wave: 1, rowInWave: 0, curWave: 1, lastRowY: 0, gap: 0, hp: FT.BASE_HP, hpMax: FT.BASE_HP, hpShow: FT.BASE_HP, hpHit: 0, impactX: W / 2, x: W / 2, tx: null, vx: 0, fireCd: 0, droneCd: 0,
     turrets: FTURRET.MOUNTS.map(x => ({ x, angle: 0, cooldown: 0, recoil: 0 })),
@@ -170,8 +171,10 @@
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
-    F.startWave = fStartAt(F.sv); F.wave = F.startWave; F.curWave = F.wave; F.rowInWave = 0; F.lastRowY = FT.TOP_Y; F.gap = 0;
-    const offset = fortRowOffset(F.startWave);
+    const offset = Math.max(fortRowOffset(fStartAt(F.sv)), F.sv.missionRow);
+    F.startRowOffset = offset; F.guardianBreach = false;
+    F.startWave = 1 + Math.floor(offset / FT.ROWS);
+    F.wave = F.curWave = F.startWave; F.rowInWave = offset % FT.ROWS; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.nextMissionRow = fortSectionEnd(offset) - offset;
     F.openingHp = fOpeningHp(L, F.startWave);
     F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
@@ -190,7 +193,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
-    F.banner = 'HEDEF · ' + (fortRowOffset(F.startWave) + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
+    F.banner = 'HEDEF · ' + (F.startRowOffset + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
@@ -208,7 +211,7 @@
     F.missionWon = victory;
     if (victory) {
       F.missionBonus = 100;
-      F.sv.missionStart = Math.max(F.sv.missionStart, F.curWave + 1);
+      F.sv.missionRow = Math.max(F.sv.missionRow, F.startRowOffset + F.nextMissionRow);
     }
     const earned = Math.min(FT.GOLD_CAP, Math.max(0, F.reached - F.startWave + 1) * FT.GOLD_PER_WAVE) + F.missionBonus;
     const payout = Math.max(0, earned - F.gold);
@@ -257,7 +260,7 @@
     if (finale && F.rowInWave !== 0) { F.banner = 'SON SIRA · BEKÇİ BLOK'; F.bannerT = 0; A.setBossMode(true); }
     const rid = F.rowId + 1;
     if (boss) {
-      const hp = Math.ceil(fHpAt(w) * FT.BOSS_HP * rand(0.9, 1.1));
+      const hp = Math.ceil(fHpAt(w) * (finale ? FT.FINALE_HP : FT.BOSS_HP) * rand(0.9, 1.1));
       F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = y; F.gap = FT.ROW_GAP + 50;
     } else {
@@ -445,10 +448,11 @@
   function fortLoseLife(b) {
     const integrity = clamp(b.h / b.maxHp, 0, 1);
     b.h = 0;
+    if (b.boss) F.guardianBreach = true;
     if (F.shield > 0) {      // üs kalkanı: çarpma hasarsız geçer
       F.shield--; F.impactX = b.x; F.flash = 0.12; A.play('fortIceHit', { x: b.x }); fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
       F.banner = F.shield ? 'KALKAN TUTTU · ' + F.shield + ' KALDI' : 'KALKAN TÜKENDİ'; F.bannerT = 0;
-      if (b.boss) A.setBossMode(false);
+      if (b.boss) fortEnd();
       return;
     }
     const baseDamage = b.boss ? FT.BOSS_HIT : FT.HIT;
@@ -460,8 +464,7 @@
     F.shake = 10; F.flash = 0.3; A.play('fortIceHeavy', { x: b.x }); vib(90);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, sp = rand(80, 220); fortPart(b.x, FT.LINE_Y - 2, Math.cos(a) * sp, -Math.abs(Math.sin(a)) * sp, rand(0.4, 0.8), rand(3, 7), i % 3 ? '#b8eaff' : '#ffb270'); }
     fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
-    if (b.boss) A.setBossMode(false);
-    if (F.hp <= 0) fortEnd();
+    if (b.boss || F.hp <= 0) fortEnd();
   }
   function fortGoldPulse() {
     const x = F.x, y = FT.SHIP_Y - 14, radius = W - FORT_BANK * 2, reachY = H / 2;
