@@ -324,6 +324,10 @@
     if (inPlay !== sideHidden) { sideHidden = inPlay; document.body.classList.toggle('playing', inPlay); }
     const hide = mouse.active && G.mode === 'playing';
     if (hide !== cursorHidden) { cursorHidden = hide; canvas.style.cursor = hide ? 'none' : ''; }
+    if (G.mode === 'playing' && G.wormhole > 0) {
+      G.wormhole = Math.max(0, G.wormhole - dt);
+      return;
+    }
     G.shake = Math.max(0, G.shake - dt * 22);
     G.flash = Math.max(0, G.flash - dt);
     G.deny = Math.max(0, G.deny - dt);
@@ -361,6 +365,7 @@
       A.stopEngine(); A.setWind(0);
     } else if (G.mode === 'playing') {
       updatePlayer(dt);
+      if (G.wormhole > 0) return;
       if (G.weekly && G.wkOn) G.wkT += dt;
       const edt = G.slowT > 0 ? dt * 0.45 : dt;      // zaman yavaşlatma: düşmanlar yavaş, sen değilsin
       if (G.slowT > 0) G.slowT -= dt; if (G.ghostT > 0) G.ghostT -= dt; if (G.x2T > 0) G.x2T -= dt;

@@ -193,6 +193,7 @@
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
+  const WORMHOLE_DURATION = 1.4;
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
   // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
   const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };
@@ -241,7 +242,7 @@
     sled: parseInt(store('bg_sled') || '0', 10) || 0, av: parseInt(store('bg_av') || '0', 10) || 0,      // mağaza: seçili kızak ve avatar
     fly: parseFloat(store('bg_fly') || '0') || 0, flySave: 5, lvSeen: 0, breath: 0, goldAcc: 0,      // toplam uçuş süresi (sn)
     set: loadSet(), hitStop: 0, combo: 0, comboT: 0, comboBest: 0, edge: 0, slowT: 0, ghostT: 0, x2T: 0, lowFx: false, frameAvg: 16, slowAcc: 0,
-    toasts: [], card: null, ev: null, st: { t0: 0, shots: 0, hits: 0, coins: 0, deaths: 0 }, tut: store('bg_tut') !== '1', tutStep: 0, tutT: 0, tutMsg: '',
+    toasts: [], card: null, wormhole: 0, ev: null, st: { t0: 0, shots: 0, hits: 0, coins: 0, deaths: 0 }, tut: store('bg_tut') !== '1', tutStep: 0, tutT: 0, tutMsg: '',
     ownS: loadJ('bg_sleds', [0]), ownA: loadJ('bg_avs', [0]), ownT: loadJ('bg_trails', [0]), trail: parseInt(store('bg_trail') || '0', 10) || 0, stTab: 0, stCur: 0, stKb: false, stDeny: -1, stBuyT: 9,
     mode: 'title', t: 0, score: 0, hi: parseInt(store('bg_hi') || '0', 10) || 0, newHi: false,
     lives: 3, sec: 0, heat: 100, nextLife: 10000, checkpoint: 40,

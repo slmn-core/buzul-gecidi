@@ -280,6 +280,10 @@
       else A.play('gate');
       arm(G.sec + 1);
       setBanner(G.sec); cloudPush();
+      if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
+          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        G.wormhole = WORMHOLE_DURATION;
+      }
       for (let i = 0; i < 22; i++) {
         const sx = i % 2 ? W / 2 - GATE : W / 2 + GATE;
         part(sx, gy, rand(-40, 40), rand(-20, 90), rand(0.4, 1), rand(1.5, 3), i % 3 ? '#ffe9b8' : '#7dffb0', true);

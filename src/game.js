@@ -194,6 +194,7 @@
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
+  const WORMHOLE_DURATION = 1.4;
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
   // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
   const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };
@@ -242,7 +243,7 @@
     sled: parseInt(store('bg_sled') || '0', 10) || 0, av: parseInt(store('bg_av') || '0', 10) || 0,      // mağaza: seçili kızak ve avatar
     fly: parseFloat(store('bg_fly') || '0') || 0, flySave: 5, lvSeen: 0, breath: 0, goldAcc: 0,      // toplam uçuş süresi (sn)
     set: loadSet(), hitStop: 0, combo: 0, comboT: 0, comboBest: 0, edge: 0, slowT: 0, ghostT: 0, x2T: 0, lowFx: false, frameAvg: 16, slowAcc: 0,
-    toasts: [], card: null, ev: null, st: { t0: 0, shots: 0, hits: 0, coins: 0, deaths: 0 }, tut: store('bg_tut') !== '1', tutStep: 0, tutT: 0, tutMsg: '',
+    toasts: [], card: null, wormhole: 0, ev: null, st: { t0: 0, shots: 0, hits: 0, coins: 0, deaths: 0 }, tut: store('bg_tut') !== '1', tutStep: 0, tutT: 0, tutMsg: '',
     ownS: loadJ('bg_sleds', [0]), ownA: loadJ('bg_avs', [0]), ownT: loadJ('bg_trails', [0]), trail: parseInt(store('bg_trail') || '0', 10) || 0, stTab: 0, stCur: 0, stKb: false, stDeny: -1, stBuyT: 9,
     mode: 'title', t: 0, score: 0, hi: parseInt(store('bg_hi') || '0', 10) || 0, newHi: false,
     lives: 3, sec: 0, heat: 100, nextLife: 10000, checkpoint: 40,
@@ -1277,6 +1278,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
+    G.wormhole = 0;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
@@ -1649,6 +1651,10 @@
       else A.play('gate');
       arm(G.sec + 1);
       setBanner(G.sec); cloudPush();
+      if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
+          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        G.wormhole = WORMHOLE_DURATION;
+      }
       for (let i = 0; i < 22; i++) {
         const sx = i % 2 ? W / 2 - GATE : W / 2 + GATE;
         part(sx, gy, rand(-40, 40), rand(-20, 90), rand(0.4, 1), rand(1.5, 3), i % 3 ? '#ffe9b8' : '#7dffb0', true);
@@ -4949,6 +4955,10 @@
     if (inPlay !== sideHidden) { sideHidden = inPlay; document.body.classList.toggle('playing', inPlay); }
     const hide = mouse.active && G.mode === 'playing';
     if (hide !== cursorHidden) { cursorHidden = hide; canvas.style.cursor = hide ? 'none' : ''; }
+    if (G.mode === 'playing' && G.wormhole > 0) {
+      G.wormhole = Math.max(0, G.wormhole - dt);
+      return;
+    }
     G.shake = Math.max(0, G.shake - dt * 22);
     G.flash = Math.max(0, G.flash - dt);
     G.deny = Math.max(0, G.deny - dt);
@@ -4986,6 +4996,7 @@
       A.stopEngine(); A.setWind(0);
     } else if (G.mode === 'playing') {
       updatePlayer(dt);
+      if (G.wormhole > 0) return;
       if (G.weekly && G.wkOn) G.wkT += dt;
       const edt = G.slowT > 0 ? dt * 0.45 : dt;      // zaman yavaşlatma: düşmanlar yavaş, sen değilsin
       if (G.slowT > 0) G.slowT -= dt; if (G.ghostT > 0) G.ghostT -= dt; if (G.x2T > 0) G.x2T -= dt;
@@ -6584,6 +6595,63 @@
     }
   }
 
+  function drawWormhole(time) {
+    const t = 1 - time / WORMHOLE_DURATION;
+    const opacity = Math.min(1, t * 7, (1 - t) * 5);
+    const x = W / 2 + Math.sin(t * Math.PI * 2) * 18;
+    const y = H * 0.42;
+    const spread = Math.hypot(W, H) * 0.83;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    const depth = ctx.createRadialGradient(x, y, 8, x, y, spread * 0.75);
+    depth.addColorStop(0, '#080d24');
+    depth.addColorStop(0.34, '#12254d');
+    depth.addColorStop(0.72, '#244e75');
+    depth.addColorStop(1, '#6b749d');
+    ctx.fillStyle = depth; ctx.fillRect(0, 0, W, H);
+    ctx.translate(x, y);
+    ctx.scale(0.77, 1);
+    for (let i = 0; i < 8; i++) {
+      const z = (i / 8 + t * 1.55) % 1;
+      const r = 17 + z ** 2.4 * spread;
+      ctx.globalAlpha = opacity * Math.sin(z * Math.PI);
+      ctx.beginPath();
+      for (let j = 0; j <= 24; j++) {
+        const a = j / 24 * Math.PI * 2;
+        const ridge = r * (1 + 0.07 * Math.cos(a * 5 + i + t * 4));
+        const rx = Math.cos(a) * ridge, ry = Math.sin(a) * ridge;
+        if (j === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#111a39'; ctx.lineWidth = 3 + z * 17; ctx.stroke();
+      ctx.strokeStyle = i % 3 === 0 ? '#ab9ad4' : '#65bcd9';
+      ctx.lineWidth = 1 + z * 5; ctx.stroke();
+    }
+    const streaks = G.lowFx ? 26 : 52;
+    for (let i = 0; i < streaks; i++) {
+      const a = hash(i + 81) * Math.PI * 2 + t * 0.44;
+      const z = (hash(i * 3.7 + 6) + t * (1.05 + hash(i * 8) * 0.8)) % 1;
+      const r = 25 + z ** 2 * spread;
+      const tail = 4 + z * z * 116;
+      const thick = 0.7 + z * z * 8;
+      ctx.save(); ctx.rotate(a);
+      ctx.globalAlpha = opacity * Math.sin(z * Math.PI) * 0.82;
+      ctx.fillStyle = ['#bdf5ff', '#64d7e8', '#c5abf0', '#ffd3a4'][i % 4];
+      poly([r - tail, 0, r, -thick, r + 6, 0, r, thick]);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    const shipY = H * (0.77 - t * 0.32);
+    ctx.translate(x + (P.x - W / 2) * (1 - t) * 0.6, shipY);
+    ctx.scale(2.8 - t * 2.3, 2.8 - t * 2.3);
+    ctx.fillStyle = '#ffc27e'; poly([-5, 10, 5, 10, 0, 29]);
+    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t);
+    else { ctx.fillStyle = '#e97d43'; poly([0, -14, 9, 9, -9, 9]); }
+    ctx.restore();
+  }
+
   function render() {
     ctx.setTransform(px, 0, 0, px, 0, 0);
     ctx.textBaseline = 'alphabetic';
@@ -6648,6 +6716,7 @@
       }
     }
     if (comboT > 0.3) text('BEKÇİYE ATLANIYOR  ' + Math.ceil(3 - comboT), W / 2, 140, 16, '#7dffb0', 'center', 700);
+    if (G.mode === 'playing' && G.wormhole > 0) drawWormhole(G.wormhole);
     // sürüm etiketi: karartmaların da üstünde, oyun sırasında dahil her zaman görünür
     ctx.globalAlpha = 1;
     if (G.mode === 'intro') drawIntro();

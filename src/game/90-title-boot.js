@@ -295,6 +295,63 @@
     }
   }
 
+  function drawWormhole(time) {
+    const t = 1 - time / WORMHOLE_DURATION;
+    const opacity = Math.min(1, t * 7, (1 - t) * 5);
+    const x = W / 2 + Math.sin(t * Math.PI * 2) * 18;
+    const y = H * 0.42;
+    const spread = Math.hypot(W, H) * 0.83;
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    const depth = ctx.createRadialGradient(x, y, 8, x, y, spread * 0.75);
+    depth.addColorStop(0, '#080d24');
+    depth.addColorStop(0.34, '#12254d');
+    depth.addColorStop(0.72, '#244e75');
+    depth.addColorStop(1, '#6b749d');
+    ctx.fillStyle = depth; ctx.fillRect(0, 0, W, H);
+    ctx.translate(x, y);
+    ctx.scale(0.77, 1);
+    for (let i = 0; i < 8; i++) {
+      const z = (i / 8 + t * 1.55) % 1;
+      const r = 17 + z ** 2.4 * spread;
+      ctx.globalAlpha = opacity * Math.sin(z * Math.PI);
+      ctx.beginPath();
+      for (let j = 0; j <= 24; j++) {
+        const a = j / 24 * Math.PI * 2;
+        const ridge = r * (1 + 0.07 * Math.cos(a * 5 + i + t * 4));
+        const rx = Math.cos(a) * ridge, ry = Math.sin(a) * ridge;
+        if (j === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#111a39'; ctx.lineWidth = 3 + z * 17; ctx.stroke();
+      ctx.strokeStyle = i % 3 === 0 ? '#ab9ad4' : '#65bcd9';
+      ctx.lineWidth = 1 + z * 5; ctx.stroke();
+    }
+    const streaks = G.lowFx ? 26 : 52;
+    for (let i = 0; i < streaks; i++) {
+      const a = hash(i + 81) * Math.PI * 2 + t * 0.44;
+      const z = (hash(i * 3.7 + 6) + t * (1.05 + hash(i * 8) * 0.8)) % 1;
+      const r = 25 + z ** 2 * spread;
+      const tail = 4 + z * z * 116;
+      const thick = 0.7 + z * z * 8;
+      ctx.save(); ctx.rotate(a);
+      ctx.globalAlpha = opacity * Math.sin(z * Math.PI) * 0.82;
+      ctx.fillStyle = ['#bdf5ff', '#64d7e8', '#c5abf0', '#ffd3a4'][i % 4];
+      poly([r - tail, 0, r, -thick, r + 6, 0, r, thick]);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = opacity;
+    const shipY = H * (0.77 - t * 0.32);
+    ctx.translate(x + (P.x - W / 2) * (1 - t) * 0.6, shipY);
+    ctx.scale(2.8 - t * 2.3, 2.8 - t * 2.3);
+    ctx.fillStyle = '#ffc27e'; poly([-5, 10, 5, 10, 0, 29]);
+    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t);
+    else { ctx.fillStyle = '#e97d43'; poly([0, -14, 9, 9, -9, 9]); }
+    ctx.restore();
+  }
+
   function render() {
     ctx.setTransform(px, 0, 0, px, 0, 0);
     ctx.textBaseline = 'alphabetic';
@@ -359,6 +416,7 @@
       }
     }
     if (comboT > 0.3) text('BEKÇİYE ATLANIYOR  ' + Math.ceil(3 - comboT), W / 2, 140, 16, '#7dffb0', 'center', 700);
+    if (G.mode === 'playing' && G.wormhole > 0) drawWormhole(G.wormhole);
     // sürüm etiketi: karartmaların da üstünde, oyun sırasında dahil her zaman görünür
     ctx.globalAlpha = 1;
     if (G.mode === 'intro') drawIntro();
