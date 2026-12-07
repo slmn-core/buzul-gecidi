@@ -2246,7 +2246,7 @@
   const FT = {
     LANES: [75, 145, 215, 285], LANE_WIDTH: 70, R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: 20, ROW_GAP: 108,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 11, FINALE_HP: 14, MOD_P: 0.045, OPENING_MOD_P: 0.025, OPENING_DROP_WAVES: 3, GOLD_SHOT_P: 0.025, GOLD_BOSS_P: 0.01, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 11, FINALE_HP: 14, GOLD_SHOT_P: 0.025, GOLD_BOSS_P: 0.01, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FORT_PLAY_SPEED = 0.5625;
@@ -2260,6 +2260,7 @@
   const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [7, 2, 1];
+  const FORT_DROP_EVERY = 5;
   const FORT_ASSIST_DROP = 0.005;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
@@ -2267,7 +2268,7 @@
   const FORT_MISSION_ROWS = 50;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
   const FORT_STYLE = {
-    0: { n: 'KART AVCISI', d: 'Kartları uzaktan toplar · güçlendirme kartı şansı +%25' },
+    0: { n: 'KART AVCISI', d: 'Kartları daha uzaktan toplar' },
     1: { n: 'TEK HEDEF', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
     2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' }
   };
@@ -2291,20 +2292,17 @@
   const fortCardAvailable = (key) => !FORT_CARD_CAP[key] || fLv(key) < FORT_CARD_CAP[key];
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
   const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), fLv('turret'));
-  function fortDrop(wave) {
+  function fortDrop() {
+    if ((F.startRowOffset + F.rowsSpawned) % FORT_DROP_EVERY !== 0) return null;
     const roll = Math.random();
     if (roll < FT.GOLD_BOSS_P) return 'goldBoss';
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
-    const normalChance = (wave - F.startWave < FT.OPENING_DROP_WAVES ? FT.OPENING_MOD_P : FT.MOD_P) * (fStyle() === 0 ? 1.25 : 1);
-    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance) {
-      const available = [...FMOD_KEYS, 'turret'].filter(fortCardAvailable);
-      return available[Math.floor(Math.random() * available.length)] || null;
-    }
-    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + normalChance + FORT_ASSIST_DROP && window.COS) {
+    if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P + FORT_ASSIST_DROP && window.COS) {
       const candidates = FORT_ASSISTS.filter(id => id !== G.av);
       return 'assist' + candidates[Math.floor(Math.random() * candidates.length)];
     }
-    return null;
+    const available = [...FMOD_KEYS, 'turret'].filter(fortCardAvailable);
+    return available.length ? available[Math.floor(Math.random() * available.length)] : 'goldShot';
   }
   // Kalıcı geliştirmelerde fiyat seviye arttıkça kademeli yükselir.
   const FUP = [
@@ -2496,9 +2494,10 @@
     if (F.rowInWave === 0) { F.curWave = w; F.banner = boss ? 'DALGA ' + w + ' · BEKÇİ BLOK' : 'DALGA ' + w; F.bannerT = 0; if (boss) A.setBossMode(true); A.setIntensity(clamp(0.45 + 0.04 * (w % 10), 0, 1)); }
     if (finale && F.rowInWave !== 0) { F.banner = 'SON SIRA · BEKÇİ BLOK'; F.bannerT = 0; A.setBossMode(true); }
     const rid = F.rowId + 1;
+    const rowCard = fortDrop();
     if (boss) {
       const hp = Math.ceil(fHpAt(w) * (finale ? FT.FINALE_HP : FT.BOSS_HP) * rand(0.9, 1.1));
-      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: fortDrop(w), motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
+      F.blocks.push({ id: ++F.id, x: W / 2, y: y, r: FT.BOSS_R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), deep: fEndlessDepth(), flash: 0, mod: rowCard, motion: Math.floor(w / 10) % 2 ? 'sway' : 'surge', motionT: 0, boss: true, wave: w, seed: F.id, row: ++F.rowId, cr: fortCracks(280, 42, F.id, true), cs: 0 });
       F.lastRowY = y; F.gap = FT.ROW_GAP + 50;
     } else {
       const NL = FT.LANES.length, lanes = FT.LANES.map((_, i) => i);
@@ -2516,7 +2515,7 @@
         const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : 1;
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
         const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
-        const mod = fortDrop(w);
+        const mod = q === 0 ? rowCard : null;
         F.blocks.push({ deep, id: ++F.id, x: FT.LANES[lanes[q]], y: y, r: FT.R, h: hp, hp: hp, maxHp: hp, tier: Math.min(9, Math.floor((w - 1) / 5)), flash: 0, mod: mod, kind, weakOffset, boss: false, wave: w, seed: F.id, row: rid, cr: fortCracks(FT.LANE_WIDTH, 32, F.id, false), cs: 0 });
       }
       F.lastRowY = y; F.gap = FT.ROW_GAP * Math.max(0.6, 1 - 0.04 * deep); F.rowId = rid;      // sonsuzda sıralar sıklaşır
@@ -3143,7 +3142,7 @@
         F.banner = 'SONSUZ BONUSU · +' + ffmt(bonus) + ' KRİSTAL'; F.bannerT = 0; A.play('buy');
       }
     }
-    if (F.rowsCleared >= F.nextMissionRow) {
+    if (F.rowsCleared >= F.nextMissionRow && F.drops.length === 0) {
       fortEnd(true);
       return;
     }
@@ -4334,7 +4333,7 @@
     ['multi', 'ÇOKLU NAMLU', 'İlk kart çift, ikinci kart üçlü atış açar.'],
     ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
-    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %0,5.'],
+    ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Her 5. sıradaki kartın takviye olma şansı %0,5.'],
     ['goldShot', fmodName('goldShot'), 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
     ['goldBoss', fmodName('goldBoss'), 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']
   ];

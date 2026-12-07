@@ -374,7 +374,7 @@
         F.banner = 'SONSUZ BONUSU · +' + ffmt(bonus) + ' KRİSTAL'; F.bannerT = 0; A.play('buy');
       }
     }
-    if (F.rowsCleared >= F.nextMissionRow) {
+    if (F.rowsCleared >= F.nextMissionRow && F.drops.length === 0) {
       fortEnd(true);
       return;
     }
