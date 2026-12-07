@@ -115,6 +115,7 @@
     if (F.autoCd <= 0) {
       F.autoCd = 0.14;
       let best = -Infinity, cardScore = -Infinity, cardX = null, threatScore = -Infinity, threatX = null;
+      const cardPriorityY = FT.LINE_Y - 3 * FT.ROW_GAP;
       F.autoX = F.x;
       for (const b of F.blocks) {
         if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
@@ -122,7 +123,7 @@
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
         if (b.y >= H / 2 && score > threatScore) { threatScore = score; threatX = x; }
-        const usableCard = b.mod && fortCardAvailable(b.mod);
+        const usableCard = b.y >= cardPriorityY && b.mod && fortCardAvailable(b.mod);
         if (usableCard && score > cardScore) { cardScore = score; cardX = x; }
       }
       let collecting = false;
@@ -138,7 +139,8 @@
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
       if (turretDrop) F.autoX = turretDrop.x;
-      else if (!collecting) F.autoX = threatX ?? cardX ?? F.autoX;
+      else if (cardX !== null) F.autoX = cardX;
+      else if (!collecting) F.autoX = threatX ?? F.autoX;
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
