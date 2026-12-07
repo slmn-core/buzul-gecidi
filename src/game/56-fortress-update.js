@@ -87,9 +87,8 @@
     const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
     const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
     const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
-    add(0, 0);
-    if (multi) { add(-9, -70); add(9, 70); }
-    if (multi > 1) { add(-16, -150); add(16, 150); }
+    if (multi !== 1) add(0, 0);
+    if (multi > 0) { add(-9, -70); add(9, 70); }
   }
   const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4]];
   function fDronePos(i) {
@@ -115,13 +114,14 @@
     F.autoCd -= dt;
     if (F.autoCd <= 0) {
       F.autoCd = 0.14;
-      let best = -Infinity, cardScore = -Infinity, cardX = null;
+      let best = -Infinity, cardScore = -Infinity, cardX = null, threatScore = -Infinity, threatX = null;
       F.autoX = F.x;
       for (const b of F.blocks) {
         if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
         const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x + (b.weakOffset || 0);
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
+        if (b.y >= H / 2 && score > threatScore) { threatScore = score; threatX = x; }
         const usableCard = b.mod && fortCardAvailable(b.mod);
         if (usableCard && score > cardScore) { cardScore = score; cardX = x; }
       }
@@ -138,7 +138,7 @@
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
       if (turretDrop) F.autoX = turretDrop.x;
-      else if (!collecting && cardX !== null) F.autoX = cardX;
+      else if (!collecting) F.autoX = threatX ?? cardX ?? F.autoX;
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
@@ -203,11 +203,12 @@
     if (Math.abs(block.kickX) + Math.abs(block.kickY) < 0.5) block.kickX = block.kickY = 0;
   }
 
-  function fortShellContact(block, x0, y0, x1, y1) {
+  function fortShellContact(block, x0, y0, x1, y1, radius) {
     let enter = 0, exit = 1;
+    const hull = radius + (block.boss && radius > 0 ? 3 : 0);
     const axes = [
-      [x0 - block.prevX, x1 - block.x, fBW(block) / 2 + 3],
-      [y0 - block.prevY, y1 - block.y, fBH(block) / 2 + 4]
+      [x0 - (block.prevX ?? block.x), x1 - block.x, fBW(block) / 2 + (hull || 3)],
+      [y0 - (block.prevY ?? block.y), y1 - block.y, fBH(block) / 2 + (hull || 4)]
     ];
     for (const [start, end, half] of axes) {
       const delta = end - start;
@@ -225,11 +226,12 @@
 
   function fortShellCollisions(shot, x0, y0) {
     const { x, y } = shot;
+    const radius = shot.turret ? fortShellRadius(shot.turret) : 0;
     while (true) {
       let first = null, time = Infinity;
       for (const block of F.blocks) {
         if (block.h <= 0 || shot.hits.has(block.id)) continue;
-        const contact = fortShellContact(block, x0, y0, x, y);
+        const contact = fortShellContact(block, x0, y0, x, y, radius);
         if (contact < time) { first = block; time = contact; }
       }
       if (!first) break;
@@ -244,7 +246,10 @@
           return true;
         }
         fortDamage(first, first.h, true, false, shot.x);
-      } else fortTurretImpact(first, shot);
+      } else {
+        fortTurretImpact(first, shot);
+        if (first.boss && first.h > 0) return true;
+      }
       if (shot.pierce === 0) return true;
       shot.pierce--;
     }

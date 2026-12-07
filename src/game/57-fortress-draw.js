@@ -545,7 +545,7 @@
     }
   }
   function fortDrawShell(shot) {
-    const radius = (3.2 + shot.turret * 0.35) * FORT_SHELL_DRAW_SCALE;
+    const radius = fortShellRadius(shot.turret);
     ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx) + Math.PI / 2);
     ctx.scale(radius, radius);
     const wake = ctx.createLinearGradient(0, 0.7, 0, 3.9);

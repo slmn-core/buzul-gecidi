@@ -2254,6 +2254,7 @@
   const FORT_WALL_RESTITUTION = 0.72;
   const FORT_SHELL_DRAW_SCALE = 1.5;
   const FORT_DRONE_FLIGHT = { speed: 380, turnRate: 4.5, lifetime: 6 };
+  const fortShellRadius = (level) => (3.2 + level * 0.35) * FORT_SHELL_DRAW_SCALE;
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
   const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
@@ -2278,7 +2279,7 @@
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3, turret: FTURRET.MAX * 2 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
   const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', 'ek namlu, sonra daha güçlü yaylım'], drone2: ['YARDIMCI DRONLAR', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+    multi: ['ÇOKLU NAMLU', 'ilk kart çift, ikinci kart üçlü atış açar'], drone2: ['YARDIMCI DRONLAR', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
@@ -2852,9 +2853,8 @@
     const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
     const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
     const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
-    add(0, 0);
-    if (multi) { add(-9, -70); add(9, 70); }
-    if (multi > 1) { add(-16, -150); add(16, 150); }
+    if (multi !== 1) add(0, 0);
+    if (multi > 0) { add(-9, -70); add(9, 70); }
   }
   const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4]];
   function fDronePos(i) {
@@ -2880,13 +2880,14 @@
     F.autoCd -= dt;
     if (F.autoCd <= 0) {
       F.autoCd = 0.14;
-      let best = -Infinity, cardScore = -Infinity, cardX = null;
+      let best = -Infinity, cardScore = -Infinity, cardX = null, threatScore = -Infinity, threatX = null;
       F.autoX = F.x;
       for (const b of F.blocks) {
         if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
         const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x + (b.weakOffset || 0);
         const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
         if (score > best) { best = score; F.autoX = x; }
+        if (b.y >= H / 2 && score > threatScore) { threatScore = score; threatX = x; }
         const usableCard = b.mod && fortCardAvailable(b.mod);
         if (usableCard && score > cardScore) { cardScore = score; cardX = x; }
       }
@@ -2903,7 +2904,7 @@
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
       if (turretDrop) F.autoX = turretDrop.x;
-      else if (!collecting && cardX !== null) F.autoX = cardX;
+      else if (!collecting) F.autoX = threatX ?? cardX ?? F.autoX;
     }
     F.x = approach(F.x, F.autoX, 360 * dt);
   }
@@ -2968,11 +2969,12 @@
     if (Math.abs(block.kickX) + Math.abs(block.kickY) < 0.5) block.kickX = block.kickY = 0;
   }
 
-  function fortShellContact(block, x0, y0, x1, y1) {
+  function fortShellContact(block, x0, y0, x1, y1, radius) {
     let enter = 0, exit = 1;
+    const hull = radius + (block.boss && radius > 0 ? 3 : 0);
     const axes = [
-      [x0 - block.prevX, x1 - block.x, fBW(block) / 2 + 3],
-      [y0 - block.prevY, y1 - block.y, fBH(block) / 2 + 4]
+      [x0 - (block.prevX ?? block.x), x1 - block.x, fBW(block) / 2 + (hull || 3)],
+      [y0 - (block.prevY ?? block.y), y1 - block.y, fBH(block) / 2 + (hull || 4)]
     ];
     for (const [start, end, half] of axes) {
       const delta = end - start;
@@ -2990,11 +2992,12 @@
 
   function fortShellCollisions(shot, x0, y0) {
     const { x, y } = shot;
+    const radius = shot.turret ? fortShellRadius(shot.turret) : 0;
     while (true) {
       let first = null, time = Infinity;
       for (const block of F.blocks) {
         if (block.h <= 0 || shot.hits.has(block.id)) continue;
-        const contact = fortShellContact(block, x0, y0, x, y);
+        const contact = fortShellContact(block, x0, y0, x, y, radius);
         if (contact < time) { first = block; time = contact; }
       }
       if (!first) break;
@@ -3009,7 +3012,10 @@
           return true;
         }
         fortDamage(first, first.h, true, false, shot.x);
-      } else fortTurretImpact(first, shot);
+      } else {
+        fortTurretImpact(first, shot);
+        if (first.boss && first.h > 0) return true;
+      }
       if (shot.pierce === 0) return true;
       shot.pierce--;
     }
@@ -3909,7 +3915,7 @@
     }
   }
   function fortDrawShell(shot) {
-    const radius = (3.2 + shot.turret * 0.35) * FORT_SHELL_DRAW_SCALE;
+    const radius = fortShellRadius(shot.turret);
     ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx) + Math.PI / 2);
     ctx.scale(radius, radius);
     const wake = ctx.createLinearGradient(0, 0.7, 0, 3.9);
@@ -4321,7 +4327,7 @@
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
     ['dd', 'HASAR ARTIŞI', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
-    ['multi', 'ÇOKLU NAMLU', 'Ek namlu açar. Turda en fazla 2 kart.'],
+    ['multi', 'ÇOKLU NAMLU', 'İlk kart çift, ikinci kart üçlü atış açar.'],
     ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
     ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Düşme şansı %1.'],
