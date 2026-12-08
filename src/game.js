@@ -2310,7 +2310,7 @@
   const FT = {
     LANES: [75, 145, 215, 285], LANE_WIDTH: 70, R: 26, BOSS_R: 36, SHIP_Y: 557, LINE_Y: 590, TOP_Y: 20, ROW_GAP: 108,
     ROWS: 4, MAX_BLOCKS: 20, MAX_SHOTS: 90, MAX_NUMS: 36, MAX_PARTS: 260, MAX_COINS: 24,
-    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 11, FINALE_HP: 14, GOLD_SHOT_P: 0.025, GOLD_BOSS_P: 0.01, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
+    HP0: 3.5, HP_GROW: 1.09, BOSS_EVERY: 10, BOSS_HP: 11, FINALE_HP: 14, GOLD_SHOT_P: 0.05, GOLD_BOSS_P: 0.02, BASE_HP: 115, HIT: 7, BOSS_HIT: 35,
     FIRE0: 4, SHOT_V: 640, GOLD_PER_WAVE: 6, GOLD_CAP: 300
   };
   const FORT_PLAY_SPEED = 0.5625;
@@ -2325,7 +2325,7 @@
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [7, 2, 1];
   const FORT_DROP_EVERY = 5;
-  const FORT_ASSIST_DROP = 0.005;
+  const FORT_ASSIST_DROP = 0.04;
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
@@ -2383,7 +2383,9 @@
   const fDroneDamage = (level) => level > 0 ? 0.5 + 0.18 * (level - 1) : 0;
   const fWallStrength = () => 1 + 0.11 * FMOD_KEYS.reduce((total, key) => total + fLv(key), fLv('turret'));
   function fortDrop() {
-    if ((F.startRowOffset + F.rowsSpawned) % FORT_DROP_EVERY !== 0) return null;
+    if (F.nextDrop == null) F.nextDrop = F.rowsSpawned + FORT_DROP_EVERY;      // kart aralığı: 4–7 sıra arası rastgele
+    if (F.rowsSpawned < F.nextDrop) return null;
+    F.nextDrop = F.rowsSpawned + 4 + Math.floor(Math.random() * 4);
     const roll = Math.random();
     if (roll < FT.GOLD_BOSS_P) return 'goldBoss';
     if (roll < FT.GOLD_BOSS_P + FT.GOLD_SHOT_P) return 'goldShot';
@@ -2495,7 +2497,7 @@
     F.endlessFrom = 0; F.supply = null; F.nextSupply = fSupplyEvery(); F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0; F.lastHitRow = 0; F.bossKills = 0; F.chainKills = 0; F.stylePulse = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
-    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
+    F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0; F.nextDrop = null;
     const offset = Math.max(fortRowOffset(fStartAt(F.sv)), F.sv.missionRow);
     F.startRowOffset = offset; F.guardianBreach = false;
     F.startWave = 1 + Math.floor(offset / FT.ROWS);
