@@ -2321,7 +2321,7 @@
   const fortShellRadius = (level) => (3.2 + level * 0.35) * FORT_SHELL_DRAW_SCALE;
   const FTURRET = { MAX: 5, INTERVAL: 3, INTERVAL_STEP: 0.5, SPEED: 490, RECOIL: 0.22, Y: FT.LINE_Y - 1, MOUNTS: [73, W - 73] };
   const FMOD_KEYS = ['dd', 'multi', 'drone2'];      // yalnız hasarı etkileyen güçlendirmeler düşer
-  const FGOLD = { goldShot: { name: 'KUM CEPHESİ', color: '#ffda56' }, goldBoss: { name: 'HAT KIRAN', color: '#fff0a1' } };
+  const FGOLD = { goldShot: { name: 'ALTIN DALGA', color: '#ffda56' }, goldBoss: { name: 'ALTIN MERMİ', color: '#fff0a1' } };
   const FORT_ASSIST_PANEL_TIME = 0.95;
   const FORT_ASSISTS = [7, 2, 1];
   const FORT_DROP_EVERY = 5;
@@ -2332,15 +2332,15 @@
   const FORT_MISSION_ROWS = 50;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (anahtar = COS.AVATARS id)
   const FORT_STYLE = {
-    0: { n: 'KART AVCISI', d: 'Kartları daha uzaktan toplar' },
-    1: { n: 'TEK HEDEF', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
-    2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' },
-    3: { n: 'KESKİN GÖZ', d: 'Kritik vuruş şansı +%8' },
-    4: { n: 'İKMAL USTASI', d: 'İkmal 4 sıra erken gelir · onarım %35 yerine %50' },
-    5: { n: 'KRİSTAL TACI', d: 'Kırılan buzlardan %25 fazla kristal' },
-    6: { n: 'TARET USTASI', d: 'Üs taretleri %25 hızlı dolar' },
-    7: { n: 'BEKÇİ AVCISI', d: 'Gemi atışları bekçi bloklara %40 fazla hasar verir' },
-    8: { n: 'ÇELİK ÜS', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
+    0: { n: 'MIKNATIS', d: 'Kartları daha uzaktan toplar' },
+    1: { n: 'ODAK', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
+    2: { n: 'SİPER', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' },
+    3: { n: 'NİŞANCI', d: 'Kritik vuruş şansı +%8' },
+    4: { n: 'LOJİSTİK', d: 'İkmal 4 sıra erken gelir · onarım %35 yerine %50' },
+    5: { n: 'MADENCİ', d: 'Kırılan buzlardan %25 fazla kristal' },
+    6: { n: 'MÜHENDİS', d: 'Üs taretleri %25 hızlı dolar' },
+    7: { n: 'DEV AVCISI', d: 'Gemi atışları bekçi bloklara %40 fazla hasar verir' },
+    8: { n: 'KALE', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
   // Günün görevi: tarihe göre seçilir, günde bir kez kristal verir (bg_fort_daily = tamamlanan gün)
@@ -2369,8 +2369,8 @@
   const fEndlessDepth = () => F.endless ? Math.max(0, Math.floor((F.rowsSpawned - F.endlessFrom) / FT.ROWS)) : 0;      // sonsuzda geçen dalga
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3, turret: FTURRET.MAX * 2 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
-  const FMOD_FALLBACK = { turret: ['ÜS TARETİ'], dd: ['HASAR ARTIŞI', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['ÇOKLU NAMLU', 'ilk kart çift, ikinci kart üçlü atış açar'], drone2: ['YARDIMCI DRONLAR', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+  const FMOD_FALLBACK = { turret: ['NÖBET TARETİ'], dd: ['AĞIR MERMİ', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
+    multi: ['YELPAZE ATIŞ', 'ilk kart çift, ikinci kart üçlü atış açar'], drone2: ['KANAT DRONU', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
@@ -2398,11 +2398,11 @@
   }
   // Kalıcı geliştirmelerde fiyat seviye arttıkça kademeli yükselir.
   const FUP = [
-    { k: 'dmg', n: 'HASAR', d: 'seviye başına silah hasarı', c0: 20 },
-    { k: 'rate', n: 'ATIŞ HIZI', d: 'seviye başına daha sık atış', c0: 25 },
-    { k: 'crit', n: 'KRİTİK ŞANSI', d: 'artan kritik şansı · kritik ×3', c0: 30 },
-    { k: 'drone', n: 'DRON', d: 'açılan dronlara hasar ve atış sıklığı', c0: 150 },
-    { k: 'hp', n: 'ÜS DAYANIKLILIĞI', d: 'her seviye +15 üs canı', c0: 40 }
+    { k: 'dmg', n: 'ATEŞ GÜCÜ', d: 'seviye başına silah hasarı', c0: 20 },
+    { k: 'rate', n: 'SERİ ATIŞ', d: 'seviye başına daha sık atış', c0: 25 },
+    { k: 'crit', n: 'KRİTİK VURUŞ', d: 'artan kritik şansı · kritik ×3', c0: 30 },
+    { k: 'drone', n: 'DRON ZIRHI', d: 'açılan dronlara hasar ve atış sıklığı', c0: 150 },
+    { k: 'hp', n: 'ÜS ZIRHI', d: 'her seviye +15 üs canı', c0: 40 }
   ];
   const fDmgAt = (l) => Math.max(l + 1, Math.round(1.25 ** Math.min(60, l) * (1 + Math.max(0, l - 60) * 0.12) ** 1.5));
   const fRateAt = (l) => FT.FIRE0 * (1 + 0.08 * Math.min(25, l) + 0.5 * Math.log1p(Math.max(0, l - 25) / 8));
@@ -4204,7 +4204,7 @@
       ctx.textAlign = 'left';
       ctx.font = '700 12px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#b8ccdf';
-      ctx.fillText(pilot.name.toLocaleUpperCase('tr'), -56, -9, 188);
+      ctx.fillText(pilot.name.toLocaleUpperCase('tr') + ({ 7: ' · MAYIN TARLASI', 2: ' · YILDIRIM', 1: ' · BUZ FIRTINASI' }[pilot.id] || ''), -56, -9, 188);
       ctx.font = '800 20px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#f1f6fb';
       ctx.fillText(assist.line, -56, 16, 188);
@@ -4623,10 +4623,10 @@
   ];
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
-    ['dd', 'HASAR ARTIŞI', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
-    ['multi', 'ÇOKLU NAMLU', 'İlk kart çift, ikinci kart üçlü atış açar.'],
-    ['drone2', 'YARDIMCI DRONLAR', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
-    ['turret', 'ÜS TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
+    ['dd', 'AĞIR MERMİ', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
+    ['multi', 'YELPAZE ATIŞ', 'İlk kart çift, ikinci kart üçlü atış açar.'],
+    ['drone2', 'KANAT DRONU', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
+    ['turret', 'NÖBET TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
     ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Her 5. sıradaki kartın takviye olma şansı %0,5.'],
     ['goldShot', fmodName('goldShot'), 'Topladığında yakındaki buzları çatlatıp savurur. Bekçinin zayıf noktasını 4 sn açar.'],
     ['goldBoss', fmodName('goldBoss'), 'Üstte birikir. Sayaca dokununca geminin hizasında 3 normal buza kadar kırar.']

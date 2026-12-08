@@ -715,7 +715,7 @@
       ctx.textAlign = 'left';
       ctx.font = '700 12px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#b8ccdf';
-      ctx.fillText(pilot.name.toLocaleUpperCase('tr'), -56, -9, 188);
+      ctx.fillText(pilot.name.toLocaleUpperCase('tr') + ({ 7: ' · MAYIN TARLASI', 2: ' · YILDIRIM', 1: ' · BUZ FIRTINASI' }[pilot.id] || ''), -56, -9, 188);
       ctx.font = '800 20px "Barlow Condensed", sans-serif';
       ctx.fillStyle = '#f1f6fb';
       ctx.fillText(assist.line, -56, 16, 188);
