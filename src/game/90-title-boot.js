@@ -268,6 +268,12 @@
     text(G.newHi ? (G.daily ? 'BUGÜNÜN REKORU!' : 'YENİ REKOR!') : (G.daily ? 'BUGÜNÜN EN İYİSİ  ' : 'EN İYİ  ') + String(G.daily ? dailyBest() : G.hi).padStart(6, '0'), W / 2, 332, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
     coinIcon(W / 2 - 78, 361, 5.5, 1);
     text('bu yolculukta +' + G.runCoins + '  ·  toplam ' + G.coins, W / 2 - 68, 366, 14, '#ffd95a', 'left', 700);
+    if (G.later && G.later.length) {      // turda biriken madalya/görev/rütbe/kart: tek satır
+      const L = G.later, c = (k) => L.filter((o) => o.kind === k).length, parts = [];
+      if (c('m')) parts.push(c('m') + ' MADALYA'); if (c('q')) parts.push(c('q') + ' GÖREV'); if (c('r')) parts.push('RÜTBE'); if (c('k')) parts.push(c('k') + ' YENİ KART');
+      const rw = L.reduce((s, o) => s + (o.reward || 0), 0);
+      fitText('BU TURDA · ' + parts.join(' · ') + (rw ? '  ·  +' + rw + ' altın' : ''), W / 2, 388, 12, 300, '#7dffb0', 700);
+    }
     if (G.overT <= 0.8) return;
     if (G.daily) {
       button(BTN.overA, 'YENİDEN DENE', null, true, true);

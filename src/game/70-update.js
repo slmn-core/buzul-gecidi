@@ -353,7 +353,7 @@
       {      // seçili pilotla uçuş süresi → pilot rütbesi
         const r0 = pilotRank(G.av); PFLY[G.av] = pilotSec(G.av) + dt;
         const r1 = pilotRank(G.av);
-        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); G.toasts.push({ title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
+        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); toast({ kind: 'r', title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
       }
       if (G.flySave <= 0.0001 || G.flySave === 5) store('bg_pfly', JSON.stringify(PFLY));
       const lv = pilotLevel();

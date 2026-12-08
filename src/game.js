@@ -1330,7 +1330,7 @@
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = testLoadout;
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
-    G.runCoins = 0; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
+    G.runCoins = 0; G.later = []; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;
     G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; discharges.length = 0; clearUltis();
     G.slowT = 0; G.ghostT = 0; G.x2T = 0; G.combo = 0; G.comboT = 0; G.comboBest = 0; G.ev = null; meteors.length = 0; G.runFly0 = G.fly; G.runT0 = G.fly;
@@ -1345,14 +1345,18 @@
   }
 
   const comboMult = () => G.combo >= 20 ? 3 : G.combo >= 12 ? 2.5 : G.combo >= 8 ? 2 : G.combo >= 4 ? 1.5 : 1;
+  function toast(o) {      // tur içinde ekranı bölmesin: oyun sonunda tek satır özet
+    if (G.mode === 'playing' || G.mode === 'dying' || G.mode === 'paused' || G.mode === 'tip') { (G.later || (G.later = [])).push(o); return; }
+    G.toasts.push(o);
+  }
   function metaNote(notes) {      // görev/madalya bildirimi: altın ekle, tost göster
     if (!notes || !notes.length) return;
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
       if (n.reward) { G.coins += n.reward; store('bg_coins', String(G.coins)); }
-      G.toasts.push({ title: (n.kind === 'quest' ? 'GÖREV TAMAM · ' : 'MADALYA · ') + n.title, sub: n.sub || '', reward: n.reward || 0, t: 0 });
+      toast({ kind: n.kind === 'quest' ? 'q' : 'm', title: (n.kind === 'quest' ? 'GÖREV TAMAM · ' : 'MADALYA · ') + n.title, sub: n.sub || '', reward: n.reward || 0, t: 0 });
     }
-    A.play('extraLife');
+    if (G.mode !== 'playing' && G.mode !== 'dying') A.play('extraLife');
   }
   function addScore(n) {
     G.score += n;
@@ -4623,7 +4627,7 @@
   const CDX = (function () { try { const v = JSON.parse(store('bg_codex') || '{}'); return { seen: v.seen || {}, kills: v.kills || {} }; } catch (_) { return { seen: {}, kills: {} }; } })();
   let cdxDirty = 0;
   function cdxSave() { store('bg_codex', JSON.stringify(CDX)); cdxDirty = 0; }
-  function codexSee(k) { if (CDX.seen[k]) return; CDX.seen[k] = G.sec + 1; cdxSave(); G.toasts.push({ title: 'YENİ KART · ' + ((CODEX.find((c) => c.k === k) || {}).n || k), sub: 'Koleksiyona eklendi', reward: 0, t: 0 }); A.play('blastReady'); }
+  function codexSee(k) { if (CDX.seen[k]) return; CDX.seen[k] = G.sec + 1; cdxSave(); toast({ kind: 'k', title: 'YENİ KART · ' + ((CODEX.find((c) => c.k === k) || {}).n || k), sub: 'Koleksiyona eklendi', reward: 0, t: 0 }); A.play('blastReady'); }
   function codexKill(k) { CDX.kills[k] = (CDX.kills[k] || 0) + 1; if (++cdxDirty >= 10) cdxSave(); }
   const cdxKey = (e) => e.type === 'boss' ? 'boss' + (e.kind || 0) : e.type === 'mini' ? 'mini' + (e.mk || 0) : e.type;
   const ULTI_NAMES = ['RADAR SÜPÜRMESİ', 'ÖRÜMCEK ATILIMI', 'FIRTINA', 'BOMBARDIMAN', 'DON DALGASI', 'KUYRUK SÜPÜRMESİ', 'ÖLÜM BAKIŞI', 'YER SARSINTISI', 'KARANLIK', 'YARGI'];
@@ -5273,7 +5277,7 @@
       {      // seçili pilotla uçuş süresi → pilot rütbesi
         const r0 = pilotRank(G.av); PFLY[G.av] = pilotSec(G.av) + dt;
         const r1 = pilotRank(G.av);
-        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); G.toasts.push({ title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
+        if (r1 > r0) { const nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT'; pop(P.x, P.wy + 90, nm + ' RÜTBE ' + r1 + '!', '#ffd95a'); A.play('extraLife'); toast({ kind: 'r', title: nm + ' · RÜTBE ' + r1, sub: RANK_GAIN[G.av] ? RANK_GAIN[G.av][r1 - 1] : '', reward: 0, t: 0 }); store('bg_pfly', JSON.stringify(PFLY)); }
       }
       if (G.flySave <= 0.0001 || G.flySave === 5) store('bg_pfly', JSON.stringify(PFLY));
       const lv = pilotLevel();
@@ -7166,6 +7170,12 @@
     text(G.newHi ? (G.daily ? 'BUGÜNÜN REKORU!' : 'YENİ REKOR!') : (G.daily ? 'BUGÜNÜN EN İYİSİ  ' : 'EN İYİ  ') + String(G.daily ? dailyBest() : G.hi).padStart(6, '0'), W / 2, 332, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
     coinIcon(W / 2 - 78, 361, 5.5, 1);
     text('bu yolculukta +' + G.runCoins + '  ·  toplam ' + G.coins, W / 2 - 68, 366, 14, '#ffd95a', 'left', 700);
+    if (G.later && G.later.length) {      // turda biriken madalya/görev/rütbe/kart: tek satır
+      const L = G.later, c = (k) => L.filter((o) => o.kind === k).length, parts = [];
+      if (c('m')) parts.push(c('m') + ' MADALYA'); if (c('q')) parts.push(c('q') + ' GÖREV'); if (c('r')) parts.push('RÜTBE'); if (c('k')) parts.push(c('k') + ' YENİ KART');
+      const rw = L.reduce((s, o) => s + (o.reward || 0), 0);
+      fitText('BU TURDA · ' + parts.join(' · ') + (rw ? '  ·  +' + rw + ' altın' : ''), W / 2, 388, 12, 300, '#7dffb0', 700);
+    }
     if (G.overT <= 0.8) return;
     if (G.daily) {
       button(BTN.overA, 'YENİDEN DENE', null, true, true);

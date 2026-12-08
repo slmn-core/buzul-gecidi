@@ -285,7 +285,7 @@
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = testLoadout;
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
-    G.runCoins = 0; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
+    G.runCoins = 0; G.later = []; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;
     G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; discharges.length = 0; clearUltis();
     G.slowT = 0; G.ghostT = 0; G.x2T = 0; G.combo = 0; G.comboT = 0; G.comboBest = 0; G.ev = null; meteors.length = 0; G.runFly0 = G.fly; G.runT0 = G.fly;
@@ -300,14 +300,18 @@
   }
 
   const comboMult = () => G.combo >= 20 ? 3 : G.combo >= 12 ? 2.5 : G.combo >= 8 ? 2 : G.combo >= 4 ? 1.5 : 1;
+  function toast(o) {      // tur içinde ekranı bölmesin: oyun sonunda tek satır özet
+    if (G.mode === 'playing' || G.mode === 'dying' || G.mode === 'paused' || G.mode === 'tip') { (G.later || (G.later = [])).push(o); return; }
+    G.toasts.push(o);
+  }
   function metaNote(notes) {      // görev/madalya bildirimi: altın ekle, tost göster
     if (!notes || !notes.length) return;
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
       if (n.reward) { G.coins += n.reward; store('bg_coins', String(G.coins)); }
-      G.toasts.push({ title: (n.kind === 'quest' ? 'GÖREV TAMAM · ' : 'MADALYA · ') + n.title, sub: n.sub || '', reward: n.reward || 0, t: 0 });
+      toast({ kind: n.kind === 'quest' ? 'q' : 'm', title: (n.kind === 'quest' ? 'GÖREV TAMAM · ' : 'MADALYA · ') + n.title, sub: n.sub || '', reward: n.reward || 0, t: 0 });
     }
-    A.play('extraLife');
+    if (G.mode !== 'playing' && G.mode !== 'dying') A.play('extraLife');
   }
   function addScore(n) {
     G.score += n;
