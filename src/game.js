@@ -4389,12 +4389,8 @@
     }
     {      // seçili pilotun üs tarzı
       const st = FORT_STYLE[G.av], nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT';
-      fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ' · üs tarzı yok'), W / 2, 367, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
-      fitText(st ? st.d : '', W / 2, 384, 11.5, 308, 'rgba(225,238,250,0.9)', 500);
+      fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ''), W / 2, 386, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
     }
-    text('Bölümü tamamla, bir sonraki sıradan başla.',
-      W / 2, 398, 11.5, '#9fe8ff', 'center', 500);
-    text('Ödül: bu turda geçilen dalga × ' + FT.GOLD_PER_WAVE + ' altın (en çok ' + FT.GOLD_CAP + ')', W / 2, 412, 11.5, '#ffd95a', 'center', 500);
     const offset = fortRowOffset(fStartAt(F.sv));
     button(FB.mStart, 'BAŞLA', 'SIRA ' + (offset + 1) + '–' + fortSectionEnd(offset), true, true);
     button({ ...FB.mShop, palette: UI_ICE_NAVY }, FORT_UPGRADES, null, false, true);
