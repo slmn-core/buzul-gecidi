@@ -3425,7 +3425,7 @@
     introGo: { x: 150, y: 577, w: 174, h: 42 }, introBack: { x: 36, y: 577, w: 100, h: 42 },
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
-    auto: { x: 107, y: 10, w: 146, h: 34 },
+    auto: { x: W - 92, y: 10, w: 38, h: 38 },
     mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 548, w: 140, h: 36 },
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
@@ -4059,9 +4059,8 @@
     const offset = F.startRowOffset;
     const row = offset + Math.min(F.rowsCleared + 1, F.nextMissionRow);
     const goal = offset + F.nextMissionRow;
-    const record = F.endless ? ' · SONSUZ +' + fEndlessRows() + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : '';
-    fitText('SIRA ' + row + ' / ' + goal + record + (F.rush ? ' · HIZLI ATIŞ' : '') + (F.shield ? ' · KALKAN ×' + F.shield : ''),
-      W / 2, 56, 12, 300, F.rush ? '#ffd95a' : F.shield ? '#8de4ef' : '#9fe8ff', 700);
+    const record = 0 && F.endless ? ' · SONSUZ +' + fEndlessRows() + (F.sv.endlessBest ? ' · REKOR +' + F.sv.endlessBest : '') : '';
+    void row; void goal; void record;      // sıra satırı kaldırıldı (v235)
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') fortDrawAuto();
@@ -4095,7 +4094,7 @@
     }
     if (G.mode === 'fort' || G.mode === 'fortPause') {      // üst şerit, DALGA ile duraklat arası: pilot tarzı ve günün görevi (üssü kapatmasın)
       const pill = (y, label, col, glowA) => {
-        const x = 136, w = 166;
+        const x = 128, w = 134;
         if (glowA > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x + w / 2, y + 9, w * 0.6, '255,216,58', glowA * 0.5); ctx.restore(); }
         ctx.fillStyle = 'rgba(3,9,16,0.6)'; ctx.beginPath(); ctx.roundRect(x, y, w, 18, 9); ctx.fill();
         ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
@@ -4350,8 +4349,9 @@
   }
 
   function fortDrawAuto() {
-    const palette = F.auto ? UI_ICE_STEEL : UI_ICE_NAVY;
-    button({ ...FB.auto, palette }, 'OTOMATİK PİLOT · ' + (F.auto ? 'AÇIK' : 'KAPALI'), null, false, true);
+    iconBtn(FB.auto, function () {      // küçük yuvarlak düğme: "A" = otomatik pilot, açıkken sarı
+      text('A', 0, 6, 17, F.auto ? '#ffd95a' : 'rgba(210,228,245,0.55)', 'center', 800);
+    }, F.auto);
   }
 
   function fortDrawMenu() {
