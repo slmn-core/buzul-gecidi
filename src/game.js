@@ -20,7 +20,7 @@
   const MAG_DROP = 0.0225, MAG_MAX = 3, MAG_R = [0, 43, 58, 75], MAG_T = [0, 6, 9, 12];      // mıknatıs: %5 düşer; 3 kademe: çekim yarıçapı ve süresi (sn)
   const WING_DROP = 0.0225, WING_MAX = 3, SHIELD_MAX = 1, SHIELD_SHARE = 0.25;      // kanat yardımcıları: %5 (3 kademe); güçlendirmelerin dörtte biri kalkan
   const POWER_DROP = 0.06, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
-  const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 ? 2 : 1;
+  const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 || continueGear()?.double ? 2 : 1;
   const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? prv('rate') : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10/15/15 (rütbeye göre)      // atış/sn: 1-3. kademe hızlandırır
   const blastCdMax = () => Math.max(5, BLAST_CD * (1 - 0.04 * G.power)) * (G.sled === 1 ? 0.75 : 1);      // Kutup Tilkisi: −%25
   const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? prv('nuke') : 1);      // Roket: −%40/50/60 (rütbeye göre)
@@ -193,7 +193,7 @@
   const pilotLevel = () => { let l = 1; for (let i = 1; i < LV_MIN.length; i++) if (G.fly / 60 >= LV_MIN[i]) l = i + 1; return l; };
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
-  const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
+  const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1, shop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
   const WORMHOLE_DURATION = 1.4;
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
   // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
@@ -350,12 +350,7 @@
     pad.fire = b(0);
     if (FORT_MODES[G.mode]) { fortPad(hit); return; }      // Buz Kalesi kendi kol tuşlarını okur
     if (G.mode === 'playing' && mouse.active && (x || pad.up || pad.down || pad.fire)) mouse.active = false;   // kolu tutan kolla oynar
-    if (G.mode === 'shop') {      // kol: A silahsız, Y alınabilen en iyisi
-      if (hit[0]) shopPick(shopBest());
-      else if (hit[1]) shopBack();
-      else if (hit[3]) shopPick(SHOP.length - 1);
-      return;
-    }
+    if (G.mode === 'shop') { shopPad(hit); return; }
     if (G.mode === 'tip') { if (hit[0] || hit[9]) tipClose(); return; }
     if (G.mode === 'dshop') { if (hit[0] || hit[9]) beginDaily(); else if (hit[1]) G.mode = 'title'; return; }
     if (G.mode === 'intro') { if (hit[0]) introTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) introEnd(); return; }
@@ -424,11 +419,7 @@
     if (FORT_MODES[G.mode]) { fortPointer(p, e, isMouse); return; }
     if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('hit'); } return; }
     if (G.mode === 'tip') { if (inBtn(p, TIP_BTN) || IS_TOUCH === false) tipClose(); else if (inBtn(p, { x: 36, y: 206, w: 288, h: 266 })) tipClose(); return; }
-    if (G.mode === 'shop') {
-      if (inBtn(p, BTN.storeBack)) { shopBack(); return; }
-      for (let i = 0; i < SHOP.length; i++) if (inBtn(p, shopBtn(i))) { if (isMouse) mouse.active = true; shopPick(i); break; }
-      return;
-    }
+    if (G.mode === 'shop') { shopPointer(p, isMouse); return; }
     if (G.mode === 'map') { mapResult(MAP.pointerDown(p, mapSt())); G.drag = { map: true }; return; }
     if (G.mode === 'meta') {
       const h = META.hitTest(p, G.metaTab || 0);
@@ -938,55 +929,106 @@
   }
   // Altın harcayıp k. etabın başından devam et (puan sıfırlanır)
   // altın yetmezse son yenilen bekçinin ardından bedava başla
-  // Devam ekranı: iki seçenek — öldüğün andaki silahla (altın karşılığı) ya da silahsız (bedava)
-  const PW_NAMES = { 1: 'HIZLI ATIŞ', 2: 'HIZLI ATIŞ II', 3: 'HIZLI ATIŞ III', 4: 'ÇİFT ATIŞ', 5: 'ÇİFT YAYLIM', 6: 'ÜÇLÜ ATIŞ', 9: 'DÖRTLÜ ATIŞ', 10: 'ÜÇLÜ YAYLIM', 11: 'ÇAPRAZ ATIŞ', 13: 'DELİCİ MERMİ', 15: 'YELPAZE ATIŞ', 16: 'TAM GÜÇ' };
-  const pwName = (p) => { let n = ''; for (const k in PW_NAMES) if (+k <= p) n = PW_NAMES[k]; return n; };
-  const shopOpts = () => {
-    const pw = G.shopPw | 0, o = [];
-    if (pw > 0) o.push({ lv: pw, c: contCost(G.shopK) + 15 * pw, label: 'SİLAHLI DEVAM ET' });
-    o.push({ lv: 0, c: contCost(G.shopK), label: 'SİLAHSIZ DEVAM ET' });
-    return o;
-  };
-  const SHOP = { get length() { return shopOpts().length; } };      // eski çağrılar için
-  const shopBtn = (i) => ({ x: 40, y: 392 + i * 54, w: 280, h: 44 });
+  const CONTINUE_GEAR = [
+    { key: 'wing', name: 'YARDIMCI DRON', detail: 'Sol yanında ateş eder', icon: 'wing', price: 110 },
+    { key: 'double', name: 'ÇİFT ATIŞ', detail: 'En az iki namludan ateş', icon: 'pw', price: 90 },
+    { key: 'mag', name: 'MIKNATIS', detail: 'Yakındaki altın ve kartları çeker', icon: 'mag', price: 60 },
+    { key: 'shield', name: 'BUZ KALKANI', detail: 'Bir darbeyi karşılar', icon: 'sh', price: 70 },
+    { key: 'fuel', name: 'YEDEK YAKIT', detail: 'Yakıt %20’ye inince bir kez +35', icon: 'fu', price: 50 }
+  ];
+  const CONTINUE_SETS = [
+    { name: 'HÜCUM SETİ', detail: 'Dron + Çift Atış + Kalkan', keys: ['wing', 'double', 'shield'], price: 230 },
+    { name: 'TOPLAYICI SETİ', detail: 'Mıknatıs + Kalkan + Yakıt', keys: ['mag', 'shield', 'fuel'], price: 150 }
+  ];
+  const continueGear = () => G.continueGear;
+  const wingLevel = () => Math.max(G.wing, continueGear()?.wing ? 1 : 0);
+  const magLevel = () => Math.max(G.mag, continueGear()?.mag ? 1 : 0);
+  const shieldLevel = () => G.shield + Number(!!continueGear()?.shield);
+  const wingSides = () => G.wing ? [-1, 1] : [-1];
+  const SHOP_ITEMS = [...CONTINUE_GEAR, ...CONTINUE_SETS];
+  const SHOP_GO = { x: 24, y: 491, w: 312, h: 44 };
+  const SHOP_PLAIN = { x: 24, y: 541, w: 312, h: 39 };
+  const shopBtn = (i) => ({ x: 24, y: i < 5 ? 125 + i * 48 : 378 + (i - 5) * 49, w: 312, h: 43 });
+  function shopDiscount(set) {
+    return CONTINUE_GEAR.filter(item => set.keys.includes(item.key)).reduce((sum, item) => sum + item.price, 0) - set.price;
+  }
+  function shopCost() {
+    const chosen = G.shopSelection;
+    const items = CONTINUE_GEAR.reduce((sum, item) => sum + (chosen.has(item.key) ? item.price : 0), 0);
+    const discount = Math.max(0, ...CONTINUE_SETS.map(set => set.keys.every(key => chosen.has(key)) ? shopDiscount(set) : 0));
+    return contCost(G.shopK) + items - discount;
+  }
   function shopBack() {
     G.mode = G.shopFrom || 'title';
     G.drag = null;
     A.play('hit');
   }
-  function shopPick(i) {
-    const o = shopOpts()[i];
-    if (!o || G.coins < o.c) { G.deny = 0.5; A.play('deny'); return; }
-    G.coins -= o.c; store('bg_coins', String(G.coins));
-    startGame(G.shopK);
-    if (o.lv) { G.power = G.powerBase = o.lv; A.play('powerUp'); pop(P.x, P.wy + 40, 'SİLAH KUŞANDIN', '#ff9a4d'); }
+  function shopToggle(i) {
+    const item = SHOP_ITEMS[i];
+    const keys = item.keys || [item.key];
+    const selected = keys.every(key => G.shopSelection.has(key));
+    for (const key of keys) {
+      if (selected) G.shopSelection.delete(key);
+      else G.shopSelection.add(key);
+    }
+    A.play('hit');
   }
-  function shopBest() { const o = shopOpts(); return G.coins >= o[0].c ? 0 : o.length - 1; }      // Enter: alınabiliyorsa silahlı
+  function shopPick(armed) {
+    if (G.mode !== 'shop') return;
+    const equipped = armed && G.shopSelection.size > 0;
+    const cost = equipped ? shopCost() : contCost(G.shopK);
+    if ((armed && !equipped) || G.coins < cost) { G.deny = 0.5; A.play('deny'); return; }
+    const gear = equipped ? Object.fromEntries([...G.shopSelection].map(key => [key, true])) : null;
+    const stage = G.shopK;
+    G.coins -= cost;
+    store('bg_coins', String(G.coins));
+    startGame(stage);
+    G.continueGear = gear;
+    if (gear) { A.play('powerUp'); pop(P.x, P.wy + 40, 'EKİPMAN HAZIR', '#ffcf8a'); }
+    cloudPush();
+  }
+  function shopPointer(p, isMouse) {
+    if (inBtn(p, BTN.storeBack)) { shopBack(); return; }
+    const i = SHOP_ITEMS.findIndex((_, index) => inBtn(p, shopBtn(index)));
+    if (i >= 0) { G.shopFocus = -1; shopToggle(i); return; }
+    const armed = inBtn(p, SHOP_GO);
+    if (armed || inBtn(p, SHOP_PLAIN)) {
+      if (isMouse) mouse.active = true;
+      shopPick(armed);
+    }
+  }
+  function shopPad(hit) {
+    if (hit[1]) { shopBack(); return; }
+    if (hit[12] || hit[13]) G.shopFocus = clamp(G.shopFocus + (hit[12] ? -1 : 1), 0, SHOP_ITEMS.length - 1);
+    if (hit[0]) { G.shopFocus = Math.max(0, G.shopFocus); shopToggle(G.shopFocus); }
+    if (hit[9]) shopPick(true);
+    if (hit[3]) shopPick(false);
+  }
   function drawShop() {
-    dim(0.8);
-    text('DEVAM ET', W / 2, 150, 32, '#ffffff', 'center', 700);
-    text('ETAP ' + (G.shopK + 1) + '  ·  ' + LV.info(G.shopK).name.toLocaleUpperCase('tr'), W / 2, 178, 13, '#ffcf8a', 'center', 700);
-    const pw = G.shopPw | 0, o = shopOpts();
-    // gemi önizlemesi: silahlı halin ne görüneceği
-    ctx.fillStyle = 'rgba(8,18,30,0.82)'; ctx.beginPath(); ctx.roundRect(60, 204, 240, 164, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(190,215,240,0.28)'; ctx.lineWidth = 1.2; ctx.stroke();
-    if (window.COS) {
-      const tier = pw >= 13 ? 3 : pw >= 9 ? 2 : pw >= 4 ? 1 : 0;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 262, 44, pw ? '255,170,90' : '120,170,255', 0.25); ctx.restore();
-      ctx.save(); ctx.translate(W / 2, 266 + Math.sin(G.t * 2) * 2); ctx.scale(2.4, 2.4); COS.drawSled(ctx, G.sled, tier, G.t); ctx.restore();
+    dim(0.89);
+    text('DEVAM · ETAP ' + (G.shopK + 1), W / 2, 51, 30, '#f2f8ff', 'center', 700);
+    text(G.coins + ' ALTIN', W / 2, 78, 16, '#ffda79', 'center', 700);
+    text('EKİPMAN · BU ETAP BOYUNCA', W / 2, 111, 13, '#a8cce4', 'center', 700);
+    for (const [i, item] of SHOP_ITEMS.entries()) {
+      const b = shopBtn(i), isSet = !!item.keys;
+      const selected = (item.keys || [item.key]).every(key => G.shopSelection.has(key));
+      titleButtonFace(b, selected ? 'ice' : isSet ? 'gold' : 'navy');
+      if (G.shopFocus === i) {
+        ctx.strokeStyle = '#fff0b2'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8);
+      }
+      if (item.icon && window.PICK && PICK.has(item.icon)) PICK.draw(ctx, item.icon, b.x + 24, b.y + 21, 0.72);
+      if (isSet) coinIcon(b.x + 24, b.y + 21, 7, 1);
+      fitText(item.name, W / 2, b.y + 18, 15, 200, '#f3faff', 700);
+      fitText(item.detail, W / 2, b.y + 34, 11, 208, '#b8d3e7', 500);
+      text((selected ? '✓ ' : '') + item.price, b.x + b.w - 14, b.y + 25, 14, '#ffdc86', 'right', 700);
     }
-    if (pw > 0) {
-      text('SİLAH KADEMESİ ' + pw + '  ·  ' + pwName(pw), W / 2, 332, 13.5, '#ffe9b8', 'center', 700);
-      text('öldüğün andaki silahınla devam edersin', W / 2, 352, 11.5, 'rgba(190,215,240,0.8)', 'center', 500);
-    } else {
-      text('Silahsız başlıyorsun', W / 2, 332, 13.5, '#ffe9b8', 'center', 700);
-      text('güçlendirmeleri yolda toplarsın', W / 2, 352, 11.5, 'rgba(190,215,240,0.8)', 'center', 500);
-    }
-    coinIcon(W / 2 - 34, 383, 5, 1); text(G.coins + ' altın', W / 2 - 24, 388, 13, '#ffd95a', 'left', 700);
-    for (let i = 0; i < o.length; i++) {
-      const can = G.coins >= o[i].c, sh = G.deny > 0 && !can ? Math.sin(G.deny * 60) * 2 : 0;
-      button(shopBtn(i), o[i].label, o[i].c ? o[i].c + ' altın' : 'BEDAVA', i === 0 && o.length > 1, can, sh);
-    }
+    const total = shopCost(), base = contCost(G.shopK);
+    text('HAZIR SETLER', W / 2, 365, 13, '#ffda79', 'center', 700);
+    const can = G.shopSelection.size > 0 && G.coins >= total;
+    button(SHOP_GO, total + ' ALTINLA DEVAM ET', G.shopSelection.size ? 'Etap bedeli ' + base + ' + ekipman ' + (total - base) : 'Ekipman veya set seç', true, can,
+      G.deny > 0 && !can ? Math.sin(G.deny * 60) * 2 : 0);
+    button(SHOP_PLAIN, 'EKİPMANSIZ DEVAM', base ? base + ' altın' : 'BEDAVA', false, G.coins >= base);
     button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function contK(k) { return G.coins >= contCost(k) || G.bossCp < 1 ? k : Math.min(k, G.bossCp); }
@@ -996,7 +1038,7 @@
     if (k < 1 || G.coins < cost) { G.deny = 0.5; A.play('deny'); return false; }
     A.play('hit');
     G.shopK = k; G.shopFrom = G.mode; G.mode = 'shop';      // devam öncesi: silahlı mı silahsız mı
-    G.shopPw = Math.min(POWER_MAX, G.mode === 'gameover' || G.shopFrom === 'gameover' ? (G.lastPw | 0) : parseInt(store('bg_lastpw') || '0', 10) || 0);
+    G.shopSelection = new Set(); G.shopFocus = -1;
     mouse.down = false;
     return true;
   }
@@ -1278,7 +1320,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
-    G.wormhole = 0; G.vault = null;
+    G.wormhole = 0; G.vault = null; G.continueGear = null;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
@@ -1322,10 +1364,11 @@
 
   function die(why, hard) {
     if (G.mode !== 'playing') return;
-    if (G.shield > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
-      G.shield--; P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
+    if (shieldLevel() > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
+      if (G.continueGear?.shield) G.continueGear.shield = false; else G.shield--;
+      P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
       boom(P.x, P.wy, 18, ['#ffffff', '#bfe4ff', '#5fb4ff'], 130);
-      pop(P.x, P.wy + 40, G.shield ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
+      pop(P.x, P.wy + 40, shieldLevel() ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
       return;
     }
     G.mode = 'dying'; G.deathT = 1.5; G.shake = 9; padRumble(450, 1);
@@ -1512,7 +1555,7 @@
     }
     if (G.blastEcho) { G.blastEcho.t -= dt; if (G.blastEcho.t <= 0) { blastFx(G.blastEcho.c); A.play('blast'); if (--G.blastEcho.n > 0) G.blastEcho.t = 0.16; else G.blastEcho = null; } }
     if (G.nukeCd > 0) { G.nukeCd -= dt; if (G.nukeCd <= 0) { G.nukeCd = 0; A.play('blastReady'); pop(P.x, P.wy + 40, 'BUZ FIRTINASI HAZIR', '#7dffb0'); } }
-    if (G.wing) wingFire(dt);
+    if (wingLevel()) wingFire(dt);
     const autoRelease = cfg.auto;       // otomatik pilotta dolunca kendi ateşler
     const shootNormal = function () {
       if (P.fireCd > 0 || normalShots() >= 60) return;
@@ -1566,6 +1609,12 @@
     if (charging && !G.charging) { A.play('vent'); tutHint('vent'); }
     G.charging = charging;
     A.setCharging(charging);
+    if (G.continueGear?.fuel && G.heat <= 20) {
+      G.continueGear.fuel = false;
+      G.heat = Math.min(100, Math.max(0, G.heat) + 35);
+      pop(P.x, P.wy + 38, 'YEDEK YAKIT +35', '#ffba68');
+      A.play('vent');
+    }
     A.setLowHeat(G.heat < 25);
     if (G.heat <= 0) { G.heat = 0; die('freeze'); return; }
 
@@ -1574,7 +1623,7 @@
     for (let i = coinsL.length - 1; i >= 0; i--) {
       const c = coinsL[i];
       if (c.pullT !== undefined && !c.pull && (c.pullT -= dt) <= 0) c.pull = true;
-      if (G.mag > 0 && !c.pull && Math.hypot(c.x - P.x, (c.wy - P.wy) * 0.8) < MAG_R[G.mag]) c.pull = true;      // mıknatıs açıkken yaklaşan her şey çekilir
+      if (magLevel() > 0 && !c.pull && Math.hypot(c.x - P.x, (c.wy - P.wy) * 0.8) < MAG_R[magLevel()]) c.pull = true;      // mıknatıs açıkken yaklaşan her şey çekilir
       if (c.pull) {
         const dx = P.x - c.x, dy = P.wy - c.wy, d = Math.hypot(dx, dy) || 1;
         c.pv = Math.min(900, (c.pv || 120) + 1400 * dt);
@@ -1583,9 +1632,9 @@
       }
       const pr = c.pw ? 9 : 0;      // güçlendirmeler yarım gemi uzaklıktan da toplanır
       let got = Math.abs(P.x - c.x) < 12 + c.v + pr && Math.abs(P.wy - c.wy) < 14 + c.v + pr;
-      if (!got && G.wing) {      // yardımcı dronlar da değdiklerini toplar
-        const wo = 17 + 2 * G.wing;
-        got = Math.abs(P.wy - 3 - c.wy) < 12 + pr && (Math.abs(P.x - wo - c.x) < 11 + pr || Math.abs(P.x + wo - c.x) < 11 + pr);
+      if (!got && wingLevel()) {      // yardımcı dronlar da değdiklerini toplar
+        const wo = 17 + 2 * wingLevel();
+        got = Math.abs(P.wy - 3 - c.wy) < 12 + pr && wingSides().some(side => Math.abs(P.x + side * wo - c.x) < 11 + pr);
       }
       if (got) {
         coinsL.splice(i, 1);
@@ -1655,6 +1704,7 @@
         startGoldVault();
         return;
       }
+      G.continueGear = null;
       if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
           && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         G.wormhole = WORMHOLE_DURATION;
@@ -1752,13 +1802,14 @@
     // soldaki yardımcı soldaki hedefe, sağdaki sağdakine
     const a = c[0], b = c[1] || c[0], l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
     G.wingTargets = [l, r];
-    const dmg = G.wing >= 3 ? 3 : 2, per = G.wing >= 3 ? 2 : 1;
+    const level = wingLevel();
+    const dmg = level >= 3 ? 3 : 2, per = level >= 3 ? 2 : 1;
     for (let q = 0; q < per; q++) {
       const t1 = q ? (c[2] || l) : l, t2 = q ? (c[3] || r) : r;
       shots.push({ x: P.x - 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: -70 - q * 40, dmg: dmg, homing: true, tgt: t1 });
-      shots.push({ x: P.x + 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: 70 + q * 40, dmg: dmg, homing: true, tgt: t2 });
+      if (G.wing) shots.push({ x: P.x + 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: 70 + q * 40, dmg: dmg, homing: true, tgt: t2 });
     }
-    G.wingCd = G.wing >= 2 ? 0.9 : 1.4; A.play('orb');
+    G.wingCd = level >= 2 ? 0.9 : 1.4; A.play('orb');
   }
   const BLAST_COLORS = [
     '255,162,81', '140,224,255', '255,207,83', '241,153,255', '110,255,166',
@@ -5105,7 +5156,7 @@
         for (let i = 0; i < count; i++) {
           vault.shots.push({ x: P.x + (i - (count - 1) / 2) * 10, y: VAULT_SHIP_Y - 15, damage: 1 });
         }
-        if (G.wing) vault.shots.push({ x: P.x - 27, y: VAULT_SHIP_Y - 6, damage: 1 });
+        if (wingLevel()) vault.shots.push({ x: P.x - 27, y: VAULT_SHIP_Y - 6, damage: 1 });
         A.play(count > 1 ? 'shoot2' : 'shoot');
       }
       for (let i = vault.shots.length - 1; i >= 0 && vault.time > 0; i--) {
@@ -5130,7 +5181,7 @@
         coin.x = clamp(coin.x, 12, W - 12); coin.vx *= -0.78;
       }
       const gap = Math.hypot(coin.x - P.x, coin.y - VAULT_SHIP_Y);
-      if (G.mag > 0 && gap < MAG_R[G.mag]) {
+      if (magLevel() > 0 && gap < MAG_R[magLevel()]) {
         coin.x = approach(coin.x, P.x, 270 * dt);
         coin.y = approach(coin.y, VAULT_SHIP_Y, 270 * dt);
       }
@@ -5147,7 +5198,7 @@
       A.play('coin', { x: P.x });
     }
     if (vault.collect <= 0) {
-      G.vault = null;
+      G.vault = null; G.continueGear = null;
       touch.dx = 0;
       setBanner(G.sec);
       cloudPush();
@@ -5205,7 +5256,7 @@
       0.3 + 0.7 * Math.abs(Math.cos(G.t * 10 + coin.spin)));
     ctx.save(); ctx.translate(P.x, VAULT_SHIP_Y); ctx.scale(1.45, 1.45);
     if (window.COS) {
-      if (G.wing) { ctx.save(); ctx.translate(-19, 5); ctx.scale(0.48, 0.48); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
+      if (wingLevel()) { ctx.save(); ctx.translate(-19, 5); ctx.scale(0.48, 0.48); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
       COS.drawSled(ctx, G.sled, 0, G.t);
     } else { ctx.fillStyle = '#ed8d43'; poly([0, -15, 10, 9, -10, 9]); }
     ctx.restore();
@@ -6066,9 +6117,9 @@
     }
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
-    if (G.wing) {
-      for (let q = -1; q <= 1; q += 2) {
-        const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
+    if (wingLevel()) {
+      for (const q of wingSides()) {
+        const lv = wingLevel(), wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
         const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
         const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
@@ -6093,23 +6144,23 @@
       ctx.restore();
       if (G.bossMagT > 2.2) text('MIKNATIS', x, y - 40, 13, '#ff9fe0', 'center', 700);
     }
-    if (G.mag > 0 && G.magT <= 0) {
+    if (magLevel() > 0 && G.magT <= 0) {
       ctx.strokeStyle = 'rgba(255,122,209,' + (0.18 + 0.1 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.arc(x, y, MAG_R[G.mag], G.t, G.t + 6.3); ctx.stroke(); ctx.setLineDash([]);
+      ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.arc(x, y, MAG_R[magLevel()], G.t, G.t + 6.3); ctx.stroke(); ctx.setLineDash([]);
     }
     if (G.magT > 0) {
       G.magT -= 1 / 60;
-      const R = MAG_R[G.mag] * (1 - G.magT / 0.6 * 0.3);
+      const R = MAG_R[magLevel()] * (1 - G.magT / 0.6 * 0.3);
       ctx.strokeStyle = 'rgba(255,122,209,' + (G.magT / 0.6 * 0.7) + ')'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.stroke();
     }
-    if (G.shield > 0) {
+    if (shieldLevel() > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const sg = ctx.createRadialGradient(x, y, 6, x, y, 19);      // yumuşak, şeffaf kalkan balonu
       sg.addColorStop(0, 'rgba(120,200,255,0)'); sg.addColorStop(0.75, 'rgba(120,200,255,0.07)'); sg.addColorStop(1, 'rgba(150,215,255,' + (0.18 + 0.06 * Math.sin(G.t * 5)) + ')');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(x, y, 15, 19, 0, 0, 6.3); ctx.fill();
       ctx.strokeStyle = 'rgba(170,225,255,' + (0.16 + 0.06 * Math.sin(G.t * 5)) + ')'; ctx.lineWidth = 0.8; ctx.stroke();
-      if (G.shield > 1) { ctx.strokeStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, 19, 23, 0, 0, 6.3); ctx.stroke(); }
+      if (shieldLevel() > 1) { ctx.strokeStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, 19, 23, 0, 0, 6.3); ctx.stroke(); }
       ctx.restore();
     }
     // far ışığı
@@ -6234,9 +6285,9 @@
       bdx += 22;
     };
     if (G.power > 0) badge('S', '#ffb347', Math.ceil(G.power / 4), 4);
-    if (G.shield > 0) badge('K', '#8fd0ff', G.shield, SHIELD_MAX);
-    if (G.mag > 0) badge('M', '#ff9fe0', G.mag, MAG_MAX);
-    if (G.wing > 0) badge('Y', '#7dffb0', G.wing, WING_MAX);
+    if (shieldLevel() > 0) badge('K', '#8fd0ff', shieldLevel(), SHIELD_MAX);
+    if (magLevel() > 0) badge('M', '#ff9fe0', magLevel(), MAG_MAX);
+    if (wingLevel() > 0) badge('Y', '#7dffb0', wingLevel(), WING_MAX);
     if (G.windPf) badge('R', '#9ff5e8', 1, 1);
     if (G.skate) badge('P', '#e9f3ff', 1, 1);
     if (G.slowT > 0) badge('Z', '#9fd0ff', Math.ceil(G.slowT), 4);

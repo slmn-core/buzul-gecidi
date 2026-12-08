@@ -275,7 +275,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
-    G.wormhole = 0; G.vault = null;
+    G.wormhole = 0; G.vault = null; G.continueGear = null;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
@@ -319,10 +319,11 @@
 
   function die(why, hard) {
     if (G.mode !== 'playing') return;
-    if (G.shield > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
-      G.shield--; P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
+    if (shieldLevel() > 0 && !hard && (why === 'crash' || why === 'beam' || why.indexOf('ulti:') === 0)) {      // kalkan: düşman, mermi ve ışık çitini bir kez emer (kıyı ve girdap hariç)
+      if (G.continueGear?.shield) G.continueGear.shield = false; else G.shield--;
+      P.inv = G.sled === 7 ? 2.8 : G.av === 2 ? prv('shInv') : 1.3;      // Ayaz rütbe 2+: 2 sn koruma G.flash = Math.max(G.flash, 0.3); G.shake = Math.max(G.shake, 6); padRumble(200, 0.6);
       boom(P.x, P.wy, 18, ['#ffffff', '#bfe4ff', '#5fb4ff'], 130);
-      pop(P.x, P.wy + 40, G.shield ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
+      pop(P.x, P.wy + 40, shieldLevel() ? 'KALKAN −1' : 'KALKAN KIRILDI', '#8fd0ff'); A.play('shatter');
       return;
     }
     G.mode = 'dying'; G.deathT = 1.5; G.shake = 9; padRumble(450, 1);

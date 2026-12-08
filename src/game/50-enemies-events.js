@@ -84,13 +84,14 @@
     // soldaki yardımcı soldaki hedefe, sağdaki sağdakine
     const a = c[0], b = c[1] || c[0], l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
     G.wingTargets = [l, r];
-    const dmg = G.wing >= 3 ? 3 : 2, per = G.wing >= 3 ? 2 : 1;
+    const level = wingLevel();
+    const dmg = level >= 3 ? 3 : 2, per = level >= 3 ? 2 : 1;
     for (let q = 0; q < per; q++) {
       const t1 = q ? (c[2] || l) : l, t2 = q ? (c[3] || r) : r;
       shots.push({ x: P.x - 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: -70 - q * 40, dmg: dmg, homing: true, tgt: t1 });
-      shots.push({ x: P.x + 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: 70 + q * 40, dmg: dmg, homing: true, tgt: t2 });
+      if (G.wing) shots.push({ x: P.x + 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: 70 + q * 40, dmg: dmg, homing: true, tgt: t2 });
     }
-    G.wingCd = G.wing >= 2 ? 0.9 : 1.4; A.play('orb');
+    G.wingCd = level >= 2 ? 0.9 : 1.4; A.play('orb');
   }
   const BLAST_COLORS = [
     '255,162,81', '140,224,255', '255,207,83', '241,153,255', '110,255,166',

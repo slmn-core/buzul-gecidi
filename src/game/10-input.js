@@ -82,12 +82,7 @@
     pad.fire = b(0);
     if (FORT_MODES[G.mode]) { fortPad(hit); return; }      // Buz Kalesi kendi kol tuşlarını okur
     if (G.mode === 'playing' && mouse.active && (x || pad.up || pad.down || pad.fire)) mouse.active = false;   // kolu tutan kolla oynar
-    if (G.mode === 'shop') {      // kol: A silahsız, Y alınabilen en iyisi
-      if (hit[0]) shopPick(shopBest());
-      else if (hit[1]) shopBack();
-      else if (hit[3]) shopPick(SHOP.length - 1);
-      return;
-    }
+    if (G.mode === 'shop') { shopPad(hit); return; }
     if (G.mode === 'tip') { if (hit[0] || hit[9]) tipClose(); return; }
     if (G.mode === 'dshop') { if (hit[0] || hit[9]) beginDaily(); else if (hit[1]) G.mode = 'title'; return; }
     if (G.mode === 'intro') { if (hit[0]) introTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) introEnd(); return; }
@@ -156,11 +151,7 @@
     if (FORT_MODES[G.mode]) { fortPointer(p, e, isMouse); return; }
     if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('hit'); } return; }
     if (G.mode === 'tip') { if (inBtn(p, TIP_BTN) || IS_TOUCH === false) tipClose(); else if (inBtn(p, { x: 36, y: 206, w: 288, h: 266 })) tipClose(); return; }
-    if (G.mode === 'shop') {
-      if (inBtn(p, BTN.storeBack)) { shopBack(); return; }
-      for (let i = 0; i < SHOP.length; i++) if (inBtn(p, shopBtn(i))) { if (isMouse) mouse.active = true; shopPick(i); break; }
-      return;
-    }
+    if (G.mode === 'shop') { shopPointer(p, isMouse); return; }
     if (G.mode === 'map') { mapResult(MAP.pointerDown(p, mapSt())); G.drag = { map: true }; return; }
     if (G.mode === 'meta') {
       const h = META.hitTest(p, G.metaTab || 0);

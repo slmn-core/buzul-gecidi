@@ -56,7 +56,7 @@
         for (let i = 0; i < count; i++) {
           vault.shots.push({ x: P.x + (i - (count - 1) / 2) * 10, y: VAULT_SHIP_Y - 15, damage: 1 });
         }
-        if (G.wing) vault.shots.push({ x: P.x - 27, y: VAULT_SHIP_Y - 6, damage: 1 });
+        if (wingLevel()) vault.shots.push({ x: P.x - 27, y: VAULT_SHIP_Y - 6, damage: 1 });
         A.play(count > 1 ? 'shoot2' : 'shoot');
       }
       for (let i = vault.shots.length - 1; i >= 0 && vault.time > 0; i--) {
@@ -81,7 +81,7 @@
         coin.x = clamp(coin.x, 12, W - 12); coin.vx *= -0.78;
       }
       const gap = Math.hypot(coin.x - P.x, coin.y - VAULT_SHIP_Y);
-      if (G.mag > 0 && gap < MAG_R[G.mag]) {
+      if (magLevel() > 0 && gap < MAG_R[magLevel()]) {
         coin.x = approach(coin.x, P.x, 270 * dt);
         coin.y = approach(coin.y, VAULT_SHIP_Y, 270 * dt);
       }
@@ -98,7 +98,7 @@
       A.play('coin', { x: P.x });
     }
     if (vault.collect <= 0) {
-      G.vault = null;
+      G.vault = null; G.continueGear = null;
       touch.dx = 0;
       setBanner(G.sec);
       cloudPush();
@@ -156,7 +156,7 @@
       0.3 + 0.7 * Math.abs(Math.cos(G.t * 10 + coin.spin)));
     ctx.save(); ctx.translate(P.x, VAULT_SHIP_Y); ctx.scale(1.45, 1.45);
     if (window.COS) {
-      if (G.wing) { ctx.save(); ctx.translate(-19, 5); ctx.scale(0.48, 0.48); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
+      if (wingLevel()) { ctx.save(); ctx.translate(-19, 5); ctx.scale(0.48, 0.48); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
       COS.drawSled(ctx, G.sled, 0, G.t);
     } else { ctx.fillStyle = '#ed8d43'; poly([0, -15, 10, 9, -10, 9]); }
     ctx.restore();

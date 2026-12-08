@@ -141,7 +141,7 @@
     }
     if (G.blastEcho) { G.blastEcho.t -= dt; if (G.blastEcho.t <= 0) { blastFx(G.blastEcho.c); A.play('blast'); if (--G.blastEcho.n > 0) G.blastEcho.t = 0.16; else G.blastEcho = null; } }
     if (G.nukeCd > 0) { G.nukeCd -= dt; if (G.nukeCd <= 0) { G.nukeCd = 0; A.play('blastReady'); pop(P.x, P.wy + 40, 'BUZ FIRTINASI HAZIR', '#7dffb0'); } }
-    if (G.wing) wingFire(dt);
+    if (wingLevel()) wingFire(dt);
     const autoRelease = cfg.auto;       // otomatik pilotta dolunca kendi ateşler
     const shootNormal = function () {
       if (P.fireCd > 0 || normalShots() >= 60) return;
@@ -195,6 +195,12 @@
     if (charging && !G.charging) { A.play('vent'); tutHint('vent'); }
     G.charging = charging;
     A.setCharging(charging);
+    if (G.continueGear?.fuel && G.heat <= 20) {
+      G.continueGear.fuel = false;
+      G.heat = Math.min(100, Math.max(0, G.heat) + 35);
+      pop(P.x, P.wy + 38, 'YEDEK YAKIT +35', '#ffba68');
+      A.play('vent');
+    }
     A.setLowHeat(G.heat < 25);
     if (G.heat <= 0) { G.heat = 0; die('freeze'); return; }
 
@@ -203,7 +209,7 @@
     for (let i = coinsL.length - 1; i >= 0; i--) {
       const c = coinsL[i];
       if (c.pullT !== undefined && !c.pull && (c.pullT -= dt) <= 0) c.pull = true;
-      if (G.mag > 0 && !c.pull && Math.hypot(c.x - P.x, (c.wy - P.wy) * 0.8) < MAG_R[G.mag]) c.pull = true;      // mıknatıs açıkken yaklaşan her şey çekilir
+      if (magLevel() > 0 && !c.pull && Math.hypot(c.x - P.x, (c.wy - P.wy) * 0.8) < MAG_R[magLevel()]) c.pull = true;      // mıknatıs açıkken yaklaşan her şey çekilir
       if (c.pull) {
         const dx = P.x - c.x, dy = P.wy - c.wy, d = Math.hypot(dx, dy) || 1;
         c.pv = Math.min(900, (c.pv || 120) + 1400 * dt);
@@ -212,9 +218,9 @@
       }
       const pr = c.pw ? 9 : 0;      // güçlendirmeler yarım gemi uzaklıktan da toplanır
       let got = Math.abs(P.x - c.x) < 12 + c.v + pr && Math.abs(P.wy - c.wy) < 14 + c.v + pr;
-      if (!got && G.wing) {      // yardımcı dronlar da değdiklerini toplar
-        const wo = 17 + 2 * G.wing;
-        got = Math.abs(P.wy - 3 - c.wy) < 12 + pr && (Math.abs(P.x - wo - c.x) < 11 + pr || Math.abs(P.x + wo - c.x) < 11 + pr);
+      if (!got && wingLevel()) {      // yardımcı dronlar da değdiklerini toplar
+        const wo = 17 + 2 * wingLevel();
+        got = Math.abs(P.wy - 3 - c.wy) < 12 + pr && wingSides().some(side => Math.abs(P.x + side * wo - c.x) < 11 + pr);
       }
       if (got) {
         coinsL.splice(i, 1);
@@ -284,6 +290,7 @@
         startGoldVault();
         return;
       }
+      G.continueGear = null;
       if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
           && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         G.wormhole = WORMHOLE_DURATION;

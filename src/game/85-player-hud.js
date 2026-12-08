@@ -54,9 +54,9 @@
     }
     if (P.inv > 0 && Math.floor(G.t * 14) % 2 === 0) return;
     const x = P.x, y = PSY, t = P.tilt;
-    if (G.wing) {
-      for (let q = -1; q <= 1; q += 2) {
-        const lv = G.wing, wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
+    if (wingLevel()) {
+      for (const q of wingSides()) {
+        const lv = wingLevel(), wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
         const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
         const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
@@ -81,23 +81,23 @@
       ctx.restore();
       if (G.bossMagT > 2.2) text('MIKNATIS', x, y - 40, 13, '#ff9fe0', 'center', 700);
     }
-    if (G.mag > 0 && G.magT <= 0) {
+    if (magLevel() > 0 && G.magT <= 0) {
       ctx.strokeStyle = 'rgba(255,122,209,' + (0.18 + 0.1 * Math.sin(G.t * 6)) + ')'; ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.arc(x, y, MAG_R[G.mag], G.t, G.t + 6.3); ctx.stroke(); ctx.setLineDash([]);
+      ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.arc(x, y, MAG_R[magLevel()], G.t, G.t + 6.3); ctx.stroke(); ctx.setLineDash([]);
     }
     if (G.magT > 0) {
       G.magT -= 1 / 60;
-      const R = MAG_R[G.mag] * (1 - G.magT / 0.6 * 0.3);
+      const R = MAG_R[magLevel()] * (1 - G.magT / 0.6 * 0.3);
       ctx.strokeStyle = 'rgba(255,122,209,' + (G.magT / 0.6 * 0.7) + ')'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.stroke();
     }
-    if (G.shield > 0) {
+    if (shieldLevel() > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const sg = ctx.createRadialGradient(x, y, 6, x, y, 19);      // yumuşak, şeffaf kalkan balonu
       sg.addColorStop(0, 'rgba(120,200,255,0)'); sg.addColorStop(0.75, 'rgba(120,200,255,0.07)'); sg.addColorStop(1, 'rgba(150,215,255,' + (0.18 + 0.06 * Math.sin(G.t * 5)) + ')');
       ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(x, y, 15, 19, 0, 0, 6.3); ctx.fill();
       ctx.strokeStyle = 'rgba(170,225,255,' + (0.16 + 0.06 * Math.sin(G.t * 5)) + ')'; ctx.lineWidth = 0.8; ctx.stroke();
-      if (G.shield > 1) { ctx.strokeStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, 19, 23, 0, 0, 6.3); ctx.stroke(); }
+      if (shieldLevel() > 1) { ctx.strokeStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, 19, 23, 0, 0, 6.3); ctx.stroke(); }
       ctx.restore();
     }
     // far ışığı
@@ -222,9 +222,9 @@
       bdx += 22;
     };
     if (G.power > 0) badge('S', '#ffb347', Math.ceil(G.power / 4), 4);
-    if (G.shield > 0) badge('K', '#8fd0ff', G.shield, SHIELD_MAX);
-    if (G.mag > 0) badge('M', '#ff9fe0', G.mag, MAG_MAX);
-    if (G.wing > 0) badge('Y', '#7dffb0', G.wing, WING_MAX);
+    if (shieldLevel() > 0) badge('K', '#8fd0ff', shieldLevel(), SHIELD_MAX);
+    if (magLevel() > 0) badge('M', '#ff9fe0', magLevel(), MAG_MAX);
+    if (wingLevel() > 0) badge('Y', '#7dffb0', wingLevel(), WING_MAX);
     if (G.windPf) badge('R', '#9ff5e8', 1, 1);
     if (G.skate) badge('P', '#e9f3ff', 1, 1);
     if (G.slowT > 0) badge('Z', '#9fd0ff', Math.ceil(G.slowT), 4);
