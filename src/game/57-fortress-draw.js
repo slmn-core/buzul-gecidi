@@ -606,19 +606,20 @@
       if (F.hpHit > 0) { ctx.fillStyle = 'rgba(255,90,77,' + (F.hpHit * 0.9).toFixed(2) + ')'; rr(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill(); }
       text('ÜS ' + F.hp + ' / ' + F.hpMax, W / 2, by - 6, 16, '#ffffff', 'center', 800);
     }
-    if (G.mode === 'fort' || G.mode === 'fortPause') {      // alt köşeler: pilot tarzı (sol) ve günün görevi (sağ)
-      const pill = (x, w, label, col, glowA) => {
-        if (glowA > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x + w / 2, 616, w * 0.7, '255,216,58', glowA * 0.5); ctx.restore(); }
-        ctx.fillStyle = 'rgba(3,9,16,0.72)'; ctx.beginPath(); ctx.roundRect(x, 606, w, 20, 10); ctx.fill();
-        ctx.strokeStyle = col; ctx.globalAlpha = 0.7; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
-        fitText(label, x + w / 2, 620, 10.5, w - 12, col, 700);
+    if (G.mode === 'fort' || G.mode === 'fortPause') {      // üst şerit, DALGA ile duraklat arası: pilot tarzı ve günün görevi (üssü kapatmasın)
+      const pill = (y, label, col, glowA) => {
+        const x = 136, w = 166;
+        if (glowA > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x + w / 2, y + 9, w * 0.6, '255,216,58', glowA * 0.5); ctx.restore(); }
+        ctx.fillStyle = 'rgba(3,9,16,0.6)'; ctx.beginPath(); ctx.roundRect(x, y, w, 18, 9); ctx.fill();
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
+        fitText(label, x + w / 2, y + 13, 10, w - 12, col, 700);
       };
       const st = FORT_STYLE[G.av], sid = fStyle();
       if (st) {
         const extra = sid === 1 && F.focus > 0 ? ' +%' + F.focus * 6 : sid === 4 ? ' · İKMAL ' + Math.max(0, F.nextSupply - F.rowsCleared) : '';
-        pill(8, 104, st.n + extra, '#ffd83a', F.stylePulse || 0);
+        pill(6, st.n + extra, '#ffd83a', F.stylePulse || 0);
       }
-      if (!fDailyDone()) { const q = fDaily(); pill(248, 104, 'GÖREV ' + Math.min(q.n, Math.max(0, q.v())) + ' / ' + q.n, '#9fe8ff', 0); }
+      if (!fDailyDone()) { const q = fDaily(); pill(27, 'GÜNÜN GÖREVİ ' + Math.min(q.n, Math.max(0, q.v())) + ' / ' + q.n, '#9fe8ff', 0); }
     }
     if (F.tipT != null && G.mode === 'fort') {      // ilk tur: üç kısa ipucu, bir kez
       const i = Math.floor(F.tipT / 5), u = F.tipT - i * 5;
