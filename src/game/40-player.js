@@ -286,7 +286,7 @@
       else A.play('gate');
       arm(G.sec + 1);
       setBanner(G.sec); cloudPush();
-      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec % 30 === 0) {
+      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec % 10 === 5) {      // Altın Kasa: 5. etaptan sonra, ardından her 10 etapta bir
         startGoldVault();
         return;
       }

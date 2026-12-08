@@ -1700,7 +1700,7 @@
       else A.play('gate');
       arm(G.sec + 1);
       setBanner(G.sec); cloudPush();
-      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec % 30 === 0) {
+      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec % 10 === 5) {      // Altın Kasa: 5. etaptan sonra, ardından her 10 etapta bir
         startGoldVault();
         return;
       }
@@ -2321,13 +2321,21 @@
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 50;
-  // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
+  // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'KART AVCISI', d: 'Kartları daha uzaktan toplar' },
     1: { n: 'TEK HEDEF', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
-    2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' }
+    2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' },
+    3: { n: 'KESKİN GÖZ', d: 'Kritik vuruş şansı +%8' },
+    4: { n: 'İKMAL USTASI', d: 'İkmal 4 sıra erken gelir · onarım %35 yerine %50' },
+    5: { n: 'KRİSTAL TACI', d: 'Kırılan buzlardan %25 fazla kristal' },
+    6: { n: 'TARET USTASI', d: 'Üs taretleri %25 hızlı dolar' },
+    7: { n: 'BEKÇİ AVCISI', d: 'Gemi atışları bekçi bloklara %40 fazla hasar verir' },
+    8: { n: 'ÇELİK ÜS', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
+  const fSupplyEvery = () => FORT_SUPPLY.EVERY - (fStyle() === 4 ? 4 : 0);      // Pusula: ikmal erken gelir
+  const fRepair = () => fStyle() === 4 ? 0.5 : FORT_SUPPLY.REPAIR;
   // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
   const FORT_SUPPLY = { EVERY: 16, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3, CRY: 20 };      // SHIELD: can tamken onarım yerine · CRY: kristal ikmali (dalga kristali ×20)
   const fEndlessRows = () => F.endless ? Math.max(0, F.rowsCleared - F.endlessFrom) : 0;      // Sonsuza Devam'dan sonra temizlenen ek sıra
@@ -2457,7 +2465,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
-    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = fSupplyEvery(); F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -2467,7 +2475,8 @@
     F.wave = F.curWave = F.startWave; F.rowInWave = offset % FT.ROWS; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.nextMissionRow = fortSectionEnd(offset) - offset;
     F.openingHp = fOpeningHp(L, F.startWave);
-    F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
+    F.hpMax = Math.ceil(fBaseHpAt(L.hp) * (fStyle() === 8 ? 1.2 : 1)); F.hp = F.hpShow = F.hpMax;      // Çelik: +%20 üs canı
+    F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
     G.mode = 'fort'; G.help = false; G.slowT = G.ghostT = G.flash = G.edge = G.fxFlash = 0;
     A.resume(); A.play('start'); A.startMusic(); A.setIntensity(0.5); A.setBossMode(false);
@@ -2478,7 +2487,7 @@
     if (!F.missionWon || G.mode !== 'fortOver') return;
     if (!F.endless) {
       F.endlessFrom = F.rowsSpawned;
-      F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY;
+      F.nextSupply = F.rowsSpawned + fSupplyEvery();
       F.bonusN = 0;
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
@@ -2489,7 +2498,7 @@
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
     if (!F.supply) return;
     if (choice === 0 && F.supply.full) { F.shield += FORT_SUPPLY.SHIELD; F.rush = false; F.banner = 'ÜS KALKANI'; }
-    else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
+    else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * fRepair())); F.rush = false; F.banner = 'ÜS ONARILDI'; }
     else if (choice === 2) { const c = F.supply.cry; F.sv.crystals += c; F.runCry += c; F.cryPulse = 0.6; F.banner = '+' + ffmt(c) + ' KRİSTAL'; }
     else { F.rush = true; F.banner = 'HIZLI ATIŞ'; }
     F.supply = null; F.bannerT = 0; F.drag = null; A.play('buy');
@@ -2611,7 +2620,8 @@
       d *= 1 + 0.06 * F.focus;
     }
     if (sx != null) fortChips(b, sx);
-    const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
+    if (shipShot && b.boss && fStyle() === 7) d *= 1.4;      // Gölge: bekçi avcısı
+    const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0) + (fStyle() === 3 ? 0.08 : 0);      // Vega: keskin göz
     if (crit) d *= m.crit > 0 ? 5 : 3;
     fortDamage(b, d, crit, false);
     if (m.chain > 0) {
@@ -2716,7 +2726,7 @@
     if (F.snow.length > 110) F.snow.splice(0, F.snow.length - 110);
   }
   function fortBreak(b, instantX) {
-    const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
+    const w = b.wave, cry = Math.ceil(fCryAt(w) * (b.boss ? 10 : 1) * (fStyle() === 5 ? 1.25 : 1));      // Aurora: kristal tacı
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
     fortPowderShatter(b, instantX);
     fortSnowfall(b);
@@ -3103,7 +3113,7 @@
     if (F.fireCd <= 0) { F.fireCd += 1 / fRateAt(L.rate); if (F.fireCd < 0) F.fireCd = 0; fortFire(F.x, FT.SHIP_Y - 18, dmg, false); }
     const drones = fDrones();
     if (drones) {
-      F.droneCd = Math.max(0, F.droneCd - dt / FORT_PLAY_SPEED);
+      F.droneCd = Math.max(0, F.droneCd - dt * (fStyle() === 8 ? 1.25 : 1) / FORT_PLAY_SPEED);
       if (F.droneCd <= 0 && F.shots.length <= FT.MAX_SHOTS - drones) {
         const level = fDroneLevel();
         F.droneCd = fDroneInterval(level);
@@ -3127,7 +3137,7 @@
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
     if (fLv('turret')) {
-      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), dt, rush);
+      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), dt, rush * (fStyle() === 6 ? 1.25 : 1));
     }
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
@@ -3204,7 +3214,7 @@
       return;
     }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal aralığı dolduğunda (görev sonu hariç)
-      F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
+      F.nextSupply += fSupplyEvery(); F.rush = false;
       F.supply = { t: 0, full: F.hp >= F.hpMax, cry: Math.ceil(fCryAt(F.curWave) * FORT_SUPPLY.CRY) }; F.drag = null; F.tx = null; A.play('lapDone');
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
@@ -3372,7 +3382,7 @@
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
     sBack: { x: 110, y: 550, w: 140, h: 52 },
-    supA: { x: 30, y: 226, w: 300, h: 62 }, supB: { x: 30, y: 298, w: 300, h: 62 }, supC: { x: 30, y: 370, w: 300, h: 62 }
+    supA: { x: 14, y: 232, w: 104, h: 200 }, supB: { x: 128, y: 232, w: 104, h: 200 }, supC: { x: 242, y: 232, w: 104, h: 200 }
   };
   const fShopRow = (i) => ({ x: 20, y: 104 + i * 73, w: 320, h: 68 });
   const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 36 : 5), w: 92, h: 27 });
@@ -4218,7 +4228,7 @@
     {      // seçili pilotun üs tarzı
       const st = FORT_STYLE[G.av], nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT';
       fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ' · üs tarzı yok'), W / 2, 367, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
-      fitText(st ? st.d : 'Üs tarzı olan pilotlar: NOVA, ROKET, AYAZ', W / 2, 384, 11.5, 308, 'rgba(225,238,250,0.9)', 500);
+      fitText(st ? st.d : '', W / 2, 384, 11.5, 308, 'rgba(225,238,250,0.9)', 500);
     }
     text('Bölümü tamamla, bir sonraki sıradan başla.',
       W / 2, 398, 11.5, '#9fe8ff', 'center', 500);
@@ -4268,40 +4278,107 @@
     }
     button(FB.sBack, 'GERİ', null, false, true);
   }
-  function fortDrawSupply() {      // ikmal seçimi: üç büyük düğme
-    const s = F.supply, a = Math.min(1, s.t * 4);
-    ctx.save(); ctx.globalAlpha = a;
-    dim(0.62);
-    text('İKMAL GELDİ', W / 2, 182, 32, '#ffd83a', 'center', 700);
-    text('Birini seç · ' + Math.max(0, Math.ceil(FORT_SUPPLY.WAIT - s.t)) + ' sn', W / 2, 207, 13, 'rgba(230,243,250,0.85)', 'center', 500);
-    const heal = Math.min(F.hpMax - F.hp, Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR));
-    const opts = [s.full ? [FB.supA, 'ÜS KALKANI', 'sonraki ' + FORT_SUPPLY.SHIELD + ' buz çarpması üsse hasar vermez', '#8de4ef']
-      : [FB.supA, 'ÜSSÜ ONAR', '+' + heal + ' üs canı  (' + F.hp + ' → ' + (F.hp + heal) + ')', '#7dffb0'],
-      [FB.supB, 'HIZLI ATIŞ', 'gemi ve taretler %' + Math.round((FORT_SUPPLY.RUSH - 1) * 100) + ' hızlı · sonraki ikmale kadar', '#ffd95a'],
-      [FB.supC, '+' + ffmt(s.cry) + ' KRİSTAL', 'yükseltme için · savunmaya katkısı yok', '#9fe8ff']];
-    for (const [b, title, sub2, col] of opts) {
-      ctx.fillStyle = 'rgba(8,18,30,0.94)'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12); ctx.fill();
-      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
-      fitText(title, W / 2, b.y + 27, 20, b.w - 24, col, 700);
-      fitText(sub2, W / 2, b.y + 48, 12.5, b.w - 24, '#e6f3fa', 500);
+  function fortSupplyIcon(kind) {      // kart resimleri: mürekkep konturlu, 0,0 merkezli
+    if (kind === 'repair') {
+      inkDisc(0, 0, 25, '#ffffff', 3.5);
+      inkPoly([-7, -18, 7, -18, 7, -7, 18, -7, 18, 7, 7, 7, 7, 18, -7, 18, -7, 7, -18, 7, -18, -7, -7, -7], '#22c55e', 3);
+    } else if (kind === 'shield') {
+      inkPoly([0, -27, 23, -17, 21, 7, 0, 27, -21, 7, -23, -17], '#e6f7ff', 3.5);
+      inkPoly([0, -19, 15, -12, 14, 4, 0, 18, -14, 4, -15, -12], '#38bdf8', 2.5);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-2, 6); ctx.lineTo(8, -7); ctx.stroke(); ctx.lineCap = 'butt';
+    } else if (kind === 'rush') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let i = -1; i <= 1; i++) { ctx.moveTo(i * 18 - 5, 16 - Math.abs(i) * 6); ctx.lineTo(i * 18 - 5, 28 - Math.abs(i) * 6); ctx.moveTo(i * 18 + 5, 18 - Math.abs(i) * 6); ctx.lineTo(i * 18 + 5, 26 - Math.abs(i) * 6); }
+      ctx.stroke(); ctx.lineCap = 'butt';
+      for (let i = -1; i <= 1; i++) { const x = i * 18, y = Math.abs(i) * -6 + 4; inkPoly([x, y - 26, x + 7, y - 8, x + 7, y + 8, x - 7, y + 8, x - 7, y - 8], '#ffe14d', 3); inkPoly([x - 7, y + 2, x + 7, y + 2, x + 7, y + 8, x - 7, y + 8], '#ff7a2a', 2); }
+    } else {
+      inkPoly([0, -28, 19, -9, 11, 26, -11, 26, -19, -9], '#7fe6ff', 3.5);
+      inkPoly([0, -28, 7, -9, 0, 26, -7, -9], '#d9f8ff', 2);
+      ctx.strokeStyle = CINK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-19, -9); ctx.lineTo(19, -9); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(-13, -19, 3, 3); ctx.fillRect(12, 6, 2.5, 2.5);
     }
-    ctx.restore();
   }
-  function fortDrawOver() {
-    dim(Math.min(0.7, F.overT * 1.2));
-    fitText(F.missionWon ? 'ÜS SAVUNULDU' : F.guardianBreach ? 'BEKÇİ ÜSSE ULAŞTI' : 'ÜS DÜŞTÜ', W / 2, 160, 40, W - 36, '#ffffff', 700);
-    if (F.guardianBreach) text('BÖLÜM BAŞARISIZ', W / 2, 186, 14, '#ffcf8a', 'center', 700);
-    else if (!F.endless) text(FORT_TITLE, W / 2, 186, 14, '#9fe8ff', 'center', 500);
-    else if (F.endlessNew) {      // yeni sonsuz rekoru: yanıp sönen yeşil şerit
-      const k = 0.65 + 0.35 * Math.sin(G.t * 6);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(W / 2, 184, 120, '125,255,176', 0.16 * k); ctx.restore();
-      fitText('YENİ SONSUZ REKORU · +' + F.endlessRows + ' SIRA', W / 2, 189, 17, 320, 'rgba(125,255,176,' + k.toFixed(3) + ')', 700);
-    } else fitText('BU TUR +' + F.endlessRows + ' SIRA  ·  REKOR +' + F.sv.endlessBest + ' SIRA', W / 2, 187, 14, 320, '#9fe8ff', 700);
-    text('ULAŞILAN DALGA', W / 2, 226, 12, 'rgba(190,215,240,0.85)', 'center', 500);
-    text(String(F.reached), W / 2, 274, 50, '#ffffff', 'center', 700);
-    text(F.newBest ? 'YENİ REKOR!' : 'EN İYİ DALGA  ' + F.sv.best, W / 2, 302, 15, F.newBest ? '#7dffb0' : '#ffcf8a', 'center', 700);
-    coinIcon(W / 2 - 70, 335, 5.5, 1); text('+' + F.gold + ' altın  ·  toplam ' + G.coins, W / 2 - 60, 340, 14, '#ffd95a', 'left', 700);
-    fortCoin(W / 2 - 70, 361, 5.5); text('+' + ffmt(F.runCry) + ' kristal  ·  ' + F.kills + ' blok', W / 2 - 60, 366, 14, '#9fe8ff', 'left', 700);
+  function fortDrawSupply() {      // ikmal seçimi: üç çizgi roman kartı
+    const s = F.supply, C = window.COMIC, cx = W / 2, fade = Math.min(1, s.t * 3.5);
+    if (C) C.setFont(FONT);
+    const back = (x) => { x = clamp(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
+    dim(0.72 * fade);
+    if (C) C.ht(ctx, 'rad', '#050f24', -60, -40, W + 120, H + 80, 0.6 * fade);
+    const heal = Math.min(F.hpMax - F.hp, Math.ceil(F.hpMax * fRepair()));
+    const cards = [
+      s.full ? { b: FB.supA, bg: '#1b7fa8', icon: 'shield', title: 'KALKAN', lines: [FORT_SUPPLY.SHIELD + ' ÇARPMA', 'HASARSIZ GEÇER'] }
+        : { b: FB.supA, bg: '#1f8a5a', icon: 'repair', title: 'ONARIM', lines: ['+' + heal + ' ÜS CANI', F.hp + ' → ' + (F.hp + heal)] },
+      { b: FB.supB, bg: '#c2410c', icon: 'rush', title: 'HIZLI ATIŞ', lines: ['%' + Math.round((FORT_SUPPLY.RUSH - 1) * 100) + ' HIZLI ATEŞ', 'SONRAKİ İKMALE DEK'] },
+      { b: FB.supC, bg: '#3b2a9c', icon: 'crystal', title: '+' + ffmt(s.cry), lines: ['KRİSTAL', 'SAVUNMAYA KATKISI YOK'] }
+    ];
+    cards.forEach((card, i) => {
+      const a = clamp((s.t - 0.1 - i * 0.09) / 0.3, 0, 1); if (a <= 0) return;
+      const b = card.b, w = b.w, h = b.h;
+      ctx.save();
+      ctx.translate(b.x + w / 2, b.y + h / 2); ctx.rotate([-0.035, 0.02, -0.025][i] + Math.sin(G.t * 1.6 + i * 2) * 0.008 + (1 - a) * 0.3); ctx.scale(back(a), back(a));
+      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(-w / 2 + 5, -h / 2 + 7, w, h);
+      ctx.fillStyle = '#f1eadb'; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = CINK; ctx.fillRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
+      ctx.fillStyle = card.bg; ctx.fillRect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14);
+      ctx.save(); ctx.beginPath(); ctx.rect(-w / 2 + 7, -h / 2 + 7, w - 14, h - 14); ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.beginPath();      // resmin arkasında ışın demeti
+      for (let k = 0; k < 10; k++) { const a0 = G.t * 0.3 + k * Math.PI / 5, a1 = a0 + Math.PI / 10; ctx.moveTo(0, -h * 0.2); ctx.lineTo(Math.cos(a0) * 160, -h * 0.2 + Math.sin(a0) * 160); ctx.lineTo(Math.cos(a1) * 160, -h * 0.2 + Math.sin(a1) * 160); ctx.closePath(); }
+      ctx.fill();
+      if (C) C.ht(ctx, 'lin', '#000000', -w / 2, -h * 0.05, w, h * 0.6, 0.35);
+      ctx.restore();
+      ctx.save(); ctx.translate(0, -h * 0.21 + Math.sin(G.t * 2.4 + i) * 2); fortSupplyIcon(card.icon); ctx.restore();
+      ctx.fillStyle = '#f1eadb'; ctx.fillRect(-w / 2 + 7, h / 2 - 57, w - 14, 50);      // açıklama şeridi
+      ctx.fillStyle = CINK; ctx.fillRect(-w / 2 + 7, h / 2 - 59, w - 14, 2.5);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      card.lines.forEach((line, n) => {
+        let size = n ? 9.5 : 12.5; ctx.font = '700 ' + size + 'px ' + FONT;
+        const tw = ctx.measureText(line).width; if (tw > w - 22) { size *= (w - 22) / tw; ctx.font = '700 ' + size + 'px ' + FONT; }
+        ctx.fillStyle = n ? '#4a4436' : '#12100a'; ctx.fillText(line, 0, h / 2 - 34 + n * 16);
+      });
+      if (C) C.caption(ctx, [card.title], 0, h / 2 - 66, { a: 1, size: card.title.length > 8 ? 15 : 18, rot: -0.03, center: true, pad: 5 });
+      else text(card.title, 0, h / 2 - 62, 16, '#ffd83a', 'center', 700);
+      ctx.restore();
+    });
+    if (C) {
+      C.caption(ctx, ['İKMAL GELDİ!'], cx, 158, { a: clamp(s.t / 0.25, 0, 1), size: 32, rot: -0.03, center: true, pad: 9 });
+      C.caption(ctx, ['BİRİNİ SEÇ · ' + Math.max(0, Math.ceil(FORT_SUPPLY.WAIT - s.t)) + ' SN'], cx, 200, { a: clamp((s.t - 0.15) / 0.25, 0, 1), size: 14, bg: '#ffffff', color: '#1a5fa8', rot: 0.02, center: true, pad: 6 });
+    } else text('İKMAL GELDİ', cx, 170, 32, '#ffd83a', 'center', 700);
+  }
+  function fortDrawOver() {      // tur sonu: çizgi roman panosu
+    const C = window.COMIC, cx = W / 2, win = F.missionWon, t = F.overT, TAU = Math.PI * 2;
+    if (C) C.setFont(FONT);
+    dim(Math.min(0.78, t * 1.4));
+    ctx.save(); ctx.globalAlpha = Math.min(1, t * 2);
+    ctx.fillStyle = win ? 'rgba(255,196,60,0.2)' : 'rgba(90,150,255,0.13)'; ctx.beginPath();      // ışın demeti
+    for (let k = 0; k < 14; k++) { const a0 = G.t * 0.15 + k * TAU / 14, a1 = a0 + TAU / 28; ctx.moveTo(cx, 262); ctx.lineTo(cx + Math.cos(a0) * 700, 262 + Math.sin(a0) * 700); ctx.lineTo(cx + Math.cos(a1) * 700, 262 + Math.sin(a1) * 700); ctx.closePath(); }
+    ctx.fill();
+    if (C) C.ht(ctx, 'rad', '#050f24', -60, -40, W + 120, H + 80, 0.6);
+    ctx.restore();
+    comicFrame();
+    const title = win ? 'ÜS SAVUNULDU!' : F.guardianBreach ? 'BEKÇİ ÜSSE ULAŞTI!' : 'ÜS DÜŞTÜ!';
+    const sub = F.guardianBreach ? 'BÖLÜM BAŞARISIZ' : !F.endless ? FORT_TITLE
+      : F.endlessNew ? 'SONSUZ REKORU · +' + F.endlessRows + ' SIRA' : 'BU TUR +' + F.endlessRows + ' SIRA · REKOR +' + F.sv.endlessBest + ' SIRA';
+    if (C) {
+      C.caption(ctx, [title], cx, 138, { a: clamp(t / 0.25, 0, 1), size: title.length > 13 ? 26 : 36, rot: -0.03, center: true, pad: 10, bg: win ? '#ffd83a' : '#ff5a3a', color: win ? '#12100a' : '#ffffff' });
+      C.caption(ctx, [sub], cx, 184, { a: clamp((t - 0.15) / 0.25, 0, 1), size: sub.length > 26 ? 12.5 : 14, bg: F.endlessNew ? '#7dffb0' : '#ffffff', color: F.endlessNew ? '#0b3d22' : '#1a5fa8', rot: 0.02, center: true, pad: 6 });
+      const pop = clamp((t - 0.25) / 0.3, 0, 1);      // ulaşılan dalga: patlama balonu içinde
+      if (pop > 0) {
+        const sc = 1 + 2.70158 * Math.pow(pop - 1, 3) + 1.70158 * Math.pow(pop - 1, 2);
+        ctx.save(); ctx.translate(cx, 258); ctx.scale(sc, sc);
+        C.burst(ctx, 4, 5, 40, 58, 14, 0.1, 'rgba(0,0,0,0.5)'); C.burst(ctx, 0, 0, 40, 58, 14, 0.1, '#ffffff');
+        ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#12100a';
+        ctx.font = '700 11px ' + FONT; ctx.fillText('DALGA', 0, -17);
+        ctx.font = '700 ' + (String(F.reached).length > 2 ? 34 : 44) + 'px ' + FONT; ctx.fillText(String(F.reached), 0, 20);
+        ctx.restore();
+      }
+      if (F.newBest || F.endlessNew) C.sfx(ctx, 'YENİ REKOR!', cx, 332, 30, -0.06, (t - 0.6) / 0.15, '#ffffff', '#7dffb0');
+      else text('EN İYİ DALGA  ' + F.sv.best, cx, 337, 15, '#ffcf8a', 'center', 700);
+    } else {
+      text(title, cx, 160, 34, '#ffffff', 'center', 700); text(sub, cx, 186, 14, '#9fe8ff', 'center', 500);
+      text(String(F.reached), cx, 274, 50, '#ffffff', 'center', 700);
+    }
+    coinIcon(cx - 70, 359, 5.5, 1); text('+' + F.gold + ' altın  ·  toplam ' + G.coins, cx - 60, 364, 14, '#ffd95a', 'left', 700);
+    fortCoin(cx - 70, 380, 5.5); text('+' + ffmt(F.runCry) + ' kristal  ·  ' + F.kills + ' blok', cx - 60, 385, 14, '#9fe8ff', 'left', 700);
     if (F.overT <= 0.8) return;
     const nextRow = F.startRowOffset + F.nextMissionRow + 1;
     button(FB.oAgain, F.missionWon ? (F.endless ? 'DEVAM' : 'SONSUZA DEVAM') : 'TEKRAR',

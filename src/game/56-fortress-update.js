@@ -280,7 +280,7 @@
     if (F.fireCd <= 0) { F.fireCd += 1 / fRateAt(L.rate); if (F.fireCd < 0) F.fireCd = 0; fortFire(F.x, FT.SHIP_Y - 18, dmg, false); }
     const drones = fDrones();
     if (drones) {
-      F.droneCd = Math.max(0, F.droneCd - dt / FORT_PLAY_SPEED);
+      F.droneCd = Math.max(0, F.droneCd - dt * (fStyle() === 8 ? 1.25 : 1) / FORT_PLAY_SPEED);
       if (F.droneCd <= 0 && F.shots.length <= FT.MAX_SHOTS - drones) {
         const level = fDroneLevel();
         F.droneCd = fDroneInterval(level);
@@ -304,7 +304,7 @@
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
     if (fLv('turret')) {
-      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), dt, rush);
+      for (let i = 0; i < F.turrets.length; i++) fortTurretTick(F.turrets[i], fTurretLevel(i), dt, rush * (fStyle() === 6 ? 1.25 : 1));
     }
     // atışlar
     for (let i = F.shots.length - 1; i >= 0; i--) {
@@ -381,7 +381,7 @@
       return;
     }
     if (F.rowsCleared >= F.nextSupply && F.blocks.length) {      // ikmal aralığı dolduğunda (görev sonu hariç)
-      F.nextSupply += FORT_SUPPLY.EVERY; F.rush = false;
+      F.nextSupply += fSupplyEvery(); F.rush = false;
       F.supply = { t: 0, full: F.hp >= F.hpMax, cry: Math.ceil(fCryAt(F.curWave) * FORT_SUPPLY.CRY) }; F.drag = null; F.tx = null; A.play('lapDone');
     }
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
@@ -549,7 +549,7 @@
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
     sBack: { x: 110, y: 550, w: 140, h: 52 },
-    supA: { x: 30, y: 226, w: 300, h: 62 }, supB: { x: 30, y: 298, w: 300, h: 62 }, supC: { x: 30, y: 370, w: 300, h: 62 }
+    supA: { x: 14, y: 232, w: 104, h: 200 }, supB: { x: 128, y: 232, w: 104, h: 200 }, supC: { x: 242, y: 232, w: 104, h: 200 }
   };
   const fShopRow = (i) => ({ x: 20, y: 104 + i * 73, w: 320, h: 68 });
   const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 36 : 5), w: 92, h: 27 });

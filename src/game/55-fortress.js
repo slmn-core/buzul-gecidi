@@ -29,13 +29,21 @@
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
   const FORT_MISSION_ROWS = 50;
-  // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (şimdilik üç pilot; anahtar = COS.AVATARS id)
+  // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'KART AVCISI', d: 'Kartları daha uzaktan toplar' },
     1: { n: 'TEK HEDEF', d: 'Aynı buza art arda isabet: her vuruş +%6 hasar (en çok +%60)' },
-    2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' }
+    2: { n: 'ÜS BEKÇİSİ', d: 'Üsse çarpan buz %25 az hasar verir · her dalgada +%3 onarım' },
+    3: { n: 'KESKİN GÖZ', d: 'Kritik vuruş şansı +%8' },
+    4: { n: 'İKMAL USTASI', d: 'İkmal 4 sıra erken gelir · onarım %35 yerine %50' },
+    5: { n: 'KRİSTAL TACI', d: 'Kırılan buzlardan %25 fazla kristal' },
+    6: { n: 'TARET USTASI', d: 'Üs taretleri %25 hızlı dolar' },
+    7: { n: 'BEKÇİ AVCISI', d: 'Gemi atışları bekçi bloklara %40 fazla hasar verir' },
+    8: { n: 'ÇELİK ÜS', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
+  const fSupplyEvery = () => FORT_SUPPLY.EVERY - (fStyle() === 4 ? 4 : 0);      // Pusula: ikmal erken gelir
+  const fRepair = () => fStyle() === 4 ? 0.5 : FORT_SUPPLY.REPAIR;
   // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
   const FORT_SUPPLY = { EVERY: 16, REPAIR: 0.35, RUSH: 1.3, WAIT: 12, SHIELD: 3, CRY: 20 };      // SHIELD: can tamken onarım yerine · CRY: kristal ikmali (dalga kristali ×20)
   const fEndlessRows = () => F.endless ? Math.max(0, F.rowsCleared - F.endlessFrom) : 0;      // Sonsuza Devam'dan sonra temizlenen ek sıra
@@ -165,7 +173,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
-    F.endlessFrom = 0; F.supply = null; F.nextSupply = FORT_SUPPLY.EVERY; F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = fSupplyEvery(); F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -175,7 +183,8 @@
     F.wave = F.curWave = F.startWave; F.rowInWave = offset % FT.ROWS; F.lastRowY = FT.TOP_Y; F.gap = 0;
     F.nextMissionRow = fortSectionEnd(offset) - offset;
     F.openingHp = fOpeningHp(L, F.startWave);
-    F.hpMax = fBaseHpAt(L.hp); F.hp = F.hpShow = F.hpMax; F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
+    F.hpMax = Math.ceil(fBaseHpAt(L.hp) * (fStyle() === 8 ? 1.2 : 1)); F.hp = F.hpShow = F.hpMax;      // Çelik: +%20 üs canı
+    F.hpHit = 0; F.x = W / 2; F.tx = null; F.vx = 0; F.fireCd = 0.3; F.droneCd = fDroneInterval(fDroneLevel()); F.runCry = 0; F.reached = 0; F.kills = 0;
     F.overT = 0; F.gold = 0; F.newBest = false; F.flash = 0; F.shake = 0; F.drag = null; F.bannerT = 9;
     G.mode = 'fort'; G.help = false; G.slowT = G.ghostT = G.flash = G.edge = G.fxFlash = 0;
     A.resume(); A.play('start'); A.startMusic(); A.setIntensity(0.5); A.setBossMode(false);
@@ -186,7 +195,7 @@
     if (!F.missionWon || G.mode !== 'fortOver') return;
     if (!F.endless) {
       F.endlessFrom = F.rowsSpawned;
-      F.nextSupply = F.rowsSpawned + FORT_SUPPLY.EVERY;
+      F.nextSupply = F.rowsSpawned + fSupplyEvery();
       F.bonusN = 0;
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
@@ -197,7 +206,7 @@
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
     if (!F.supply) return;
     if (choice === 0 && F.supply.full) { F.shield += FORT_SUPPLY.SHIELD; F.rush = false; F.banner = 'ÜS KALKANI'; }
-    else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * FORT_SUPPLY.REPAIR)); F.rush = false; F.banner = 'ÜS ONARILDI'; }
+    else if (choice === 0) { F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * fRepair())); F.rush = false; F.banner = 'ÜS ONARILDI'; }
     else if (choice === 2) { const c = F.supply.cry; F.sv.crystals += c; F.runCry += c; F.cryPulse = 0.6; F.banner = '+' + ffmt(c) + ' KRİSTAL'; }
     else { F.rush = true; F.banner = 'HIZLI ATIŞ'; }
     F.supply = null; F.bannerT = 0; F.drag = null; A.play('buy');
@@ -319,7 +328,8 @@
       d *= 1 + 0.06 * F.focus;
     }
     if (sx != null) fortChips(b, sx);
-    const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0);
+    if (shipShot && b.boss && fStyle() === 7) d *= 1.4;      // Gölge: bekçi avcısı
+    const crit = Math.random() < fCritAt(F.sv.levels.crit) + (m.crit > 0 ? 0.25 : 0) + (fStyle() === 3 ? 0.08 : 0);      // Vega: keskin göz
     if (crit) d *= m.crit > 0 ? 5 : 3;
     fortDamage(b, d, crit, false);
     if (m.chain > 0) {
@@ -424,7 +434,7 @@
     if (F.snow.length > 110) F.snow.splice(0, F.snow.length - 110);
   }
   function fortBreak(b, instantX) {
-    const w = b.wave, cry = fCryAt(w) * (b.boss ? 10 : 1);
+    const w = b.wave, cry = Math.ceil(fCryAt(w) * (b.boss ? 10 : 1) * (fStyle() === 5 ? 1.25 : 1));      // Aurora: kristal tacı
     F.sv.crystals += cry; F.runCry += cry; F.reached = Math.max(F.reached, w); F.kills++;
     fortPowderShatter(b, instantX);
     fortSnowfall(b);
