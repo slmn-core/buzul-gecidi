@@ -210,12 +210,17 @@
       if (playing && e.on && P.inv <= 0 && !cfg.god && Math.abs(P.wy - e.wy) < 9 && P.x > e.minX - 2 && P.x < e.maxX + 2) die('beam');
     } else if (playing) {
       const dx = e.x - P.x, dy = e.wy - P.wy, d = Math.hypot(dx, dy);
-      if (d < e.r && d > 0.5) {
-        const pull = 95 * (1 - d / e.r) * e.hard * dt * dx / d;
+      const reach = e.r * 1.3;      // çekim alanı görünen girdaptan biraz geniş
+      if (d < reach && d > 0.5) {
+        const k = 1 - d / reach, force = (60 + 210 * k) * k * e.hard;      // merkeze yaklaştıkça hızla artar
+        const pull = (force * dx / d + 70 * k * dy / d) * dt;      // içe çekiş + dönüş yönünde savurma
         P.x += pull;
         if (mouse.active) mouse.mx += pull;
+        P.wy += Math.min(60, force * 0.3) * dt * dy / d;      // önündeyken hızlandırır, geçerken geri çeker (asla durdurmaz)
+        P.tilt += (dx > 0 ? 1 : -1) * k * 0.9 * dt * 6;
+        G.shake = Math.max(G.shake, k * k * 3.5);
       }
-      if (d < 9 && P.inv <= 0 && !cfg.god) die('whirl');
+      if (d < Math.max(11, e.r * 0.16) && P.inv <= 0 && !cfg.god) die('whirl');
     }
   }
 

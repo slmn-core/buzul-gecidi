@@ -1811,103 +1811,107 @@
 
   // GİRDAP: perspektifli derin huni, farklı hızda dönen spiral su bantları (merkeze yakın daha hızlı),
   // kollarda köpük sırtları, spiral yolla içe çekilen buz kırıntıları, çalkantılı beyaz kenar, uğursuz parıltılı karanlık göz
-  function cWhirl(e, x, y, t) {
-    const radius = e.r > 4 ? e.r : 44, R = radius * 0.95, ph = e.ph || 0;
+  let WHIRL_FOG = null;
+  function whirlFog() {      // yumuşak sis topağı: bir kez üretilir, drawImage ile basılır
+    if (WHIRL_FOG) return WHIRL_FOG;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(236,247,255,0.9)'); g.addColorStop(0.35, 'rgba(214,236,250,0.45)'); g.addColorStop(0.7, 'rgba(196,226,246,0.14)'); g.addColorStop(1, 'rgba(190,222,244,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+    return (WHIRL_FOG = cv);
+  }
+  function cWhirl(e, x, y, t) {      // dev girdap: çöken su, katmanlı köpük sarmalları, üstünde dönen sis
+    const radius = e.r > 4 ? e.r : 44, R = radius * 0.95, ph = e.ph || 0, fog = whirlFog();
     c.translate(x, y);
-    c.strokeStyle = 'rgba(220,247,255,0.67)';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    for (let i = 0; i < 4; i++) {
-      const a = t * 0.55 + ph + i * TAU / 4;
-      c.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
-      c.arc(0, 0, radius, a, a + 0.9);
-    }
-    c.stroke();
-    c.scale(1, 0.92);
-    // huni gövdesi: kenarda nehir rengine karışan, merkeze doğru koyulaşan derinlik
-    let g = c.createRadialGradient(0, 2, 1, 0, 0, R);
-    g.addColorStop(0, 'rgba(1,4,12,1)'); g.addColorStop(0.18, 'rgba(3,14,30,0.97)'); g.addColorStop(0.45, 'rgba(10,42,72,0.82)');
-    g.addColorStop(0.78, 'rgba(34,96,140,0.42)'); g.addColorStop(1, 'rgba(60,130,175,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
-    // huni duvarında ışık: üst-sol yamaç aydınlık, alt-sağ gölgede (eğim hissi)
-    g = c.createLinearGradient(-R, -R, R * 0.6, R * 0.6);
-    g.addColorStop(0, 'rgba(150,215,245,0.16)'); g.addColorStop(0.5, 'rgba(150,215,245,0)'); g.addColorStop(1, 'rgba(0,8,20,0.22)');
-    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 0.9, 0, TAU); c.arc(0, 0, R * 0.2, 0, TAU, true); c.fill();
+    c.scale(1, 0.94);
+    // çevredeki çalkantılı su: nehre karışan koyu kuşak ve içe akan akıntı çizgileri
+    let g = c.createRadialGradient(0, 0, R * 0.7, 0, 0, R * 1.45);
+    g.addColorStop(0, 'rgba(8,40,72,0.55)'); g.addColorStop(0.55, 'rgba(20,70,110,0.22)'); g.addColorStop(1, 'rgba(40,100,150,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 1.45, 0, TAU); c.fill();
     c.lineCap = 'round'; c.lineJoin = 'round';
-    // spiral bantlar: 3 katman (dış → iç), her katman 3 kol; içteki katmanlar daha hızlı döner
-    const BANDS = [[0.97, 0.5, 1.0, 0], [0.74, 0.3, 1.9, 1.05], [0.5, 0.2, 3.3, 2.1]];      // r0, r1, hız, faz
-    const N = 12, crest = [];
-    const water = c.createLinearGradient(-R * 0.65, -R, R * 0.55, R);
-    water.addColorStop(0, 'rgba(193,236,255,0.77)');
-    water.addColorStop(0.46, 'rgba(79,165,213,0.57)');
-    water.addColorStop(1, 'rgba(21,64,111,0.71)');
-    for (let b = 0; b < BANDS.length; b++) {
-      const B = BANDS[b], rot = -t * B[2] + ph + B[3], lw = 1 - b * 0.22;
-      for (let arm = 0; arm < 3; arm++) {
-        const a0 = rot + arm * TAU / 3;
-        const ribbon = new Path2D(), lip = new Path2D();
-        for (let i = 0; i <= N; i++) {
-          const f = i / N, rr = R * (B[0] + (B[1] - B[0]) * f), a = a0 + f * (2.1 + b * 0.5);
-          const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-          if (i) { ribbon.lineTo(px, py); lip.lineTo(px, py); }
-          else { ribbon.moveTo(px, py); lip.moveTo(px, py); }
+    for (let i = 0; i < 14; i++) {
+      const u = ((t * 0.22 + i / 14 + ph * 0.1) % 1 + 1) % 1, a = i * 2.399 - t * 0.35 - u * 1.3, r0 = R * (1.42 - u * 0.5), r1 = r0 - R * 0.16;
+      c.strokeStyle = 'rgba(215,240,255,' + (0.3 * Math.sin(u * PI)).toFixed(3) + ')'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a - 0.22) * r1, Math.sin(a - 0.22) * r1); c.stroke();
+    }
+    // huni: kenarda sığ, merkeze doğru dibi görünmeyen kuyu
+    g = c.createRadialGradient(0, 2, 1, 0, 0, R);
+    g.addColorStop(0, 'rgba(0,2,8,1)'); g.addColorStop(0.16, 'rgba(2,10,24,0.98)'); g.addColorStop(0.38, 'rgba(7,34,62,0.9)');
+    g.addColorStop(0.66, 'rgba(22,78,120,0.62)'); g.addColorStop(0.9, 'rgba(52,122,168,0.26)'); g.addColorStop(1, 'rgba(70,140,185,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
+    // yamaç ışığı: üst-sol aydınlık, alt-sağ gölgede
+    g = c.createLinearGradient(-R, -R, R * 0.7, R * 0.7);
+    g.addColorStop(0, 'rgba(170,225,250,0.22)'); g.addColorStop(0.5, 'rgba(150,215,245,0)'); g.addColorStop(1, 'rgba(0,6,18,0.3)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, R * 0.94, 0, TAU); c.arc(0, 0, R * 0.16, 0, TAU, true); c.fill();
+    // derinlik halkaları: içe doğru sıklaşan, farklı hızlarda dönen ince su çizgileri
+    for (let i = 0; i < 7; i++) {
+      const rr = R * (0.9 - i * 0.105), rot = -t * (0.8 + i * 0.45) + ph + i;
+      c.strokeStyle = 'rgba(160,215,245,' + (0.2 - i * 0.015).toFixed(3) + ')'; c.lineWidth = 0.9;
+      for (let s = 0; s < 3; s++) { c.beginPath(); c.arc(0, 0, rr, rot + s * TAU / 3, rot + s * TAU / 3 + 1.25); c.stroke(); }
+    }
+    // köpük sarmalları: 3 katman × 4 kol; her kol önce yumuşak hale, sonra parlak çekirdek olarak çizilir, uca doğru incelir
+    const LAY = [[1.0, 0.46, 0.9, 0, 1], [0.78, 0.26, 1.7, 0.8, 0.8], [0.52, 0.13, 3.0, 1.9, 0.6]];      // r0, r1, hız, faz, kalınlık
+    for (let l = 0; l < LAY.length; l++) {
+      const L = LAY[l], rot = -t * L[2] + ph + L[3];
+      for (let arm = 0; arm < 4; arm++) {
+        const a0 = rot + arm * TAU / 4, N = 14;
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 0; i < N; i++) {
+            const f0 = i / N, f1 = (i + 1) / N, taper = Math.sin(Math.min(1, f0 * 1.15 + 0.08) * PI);
+            const r0 = R * (L[0] + (L[1] - L[0]) * f0), r1 = R * (L[0] + (L[1] - L[0]) * f1), b0 = a0 + f0 * 2.5, b1 = a0 + f1 * 2.5;
+            if (pass === 0) { c.strokeStyle = 'rgba(2,12,30,' + (0.4 * taper).toFixed(3) + ')'; c.lineWidth = R * 0.11 * L[4] * taper + 1; }
+            else if (pass === 1) { c.strokeStyle = 'rgba(150,212,244,' + (0.3 * taper).toFixed(3) + ')'; c.lineWidth = R * 0.1 * L[4] * taper + 0.6; }
+            else { c.strokeStyle = 'rgba(244,252,255,' + (0.85 * taper).toFixed(3) + ')'; c.lineWidth = R * 0.034 * L[4] * taper + 0.4; }
+            const o = pass === 0 ? 1.6 : 0;
+            c.beginPath(); c.moveTo(Math.cos(b0) * r0 + o, Math.sin(b0) * r0 + o * 1.4); c.lineTo(Math.cos(b1) * r1 + o, Math.sin(b1) * r1 + o * 1.4); c.stroke();
+          }
         }
-        for (let i = N; i >= 0; i--) {
-          const f = i / N, a = a0 + f * (2.1 + b * 0.5);
-          const rr = R * (B[0] + (B[1] - B[0]) * f - (0.025 + 0.17 * Math.sin(f * Math.PI)) * lw);
-          ribbon.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-        }
-        ribbon.closePath();
-        c.save(); c.translate(1, 1.8);
-        c.fillStyle = 'rgba(1,10,27,0.52)'; c.fill(ribbon);
-        c.restore();
-        c.fillStyle = water; c.fill(ribbon);
-        c.strokeStyle = 'rgba(218,246,255,' + (0.48 * lw) + ')';
-        c.lineWidth = Math.max(0.7, R * 0.026 * lw); c.stroke(lip);
-        crest.push(Math.cos(a0) * R * B[0], Math.sin(a0) * R * B[0], lw, a0);
       }
     }
-    // köpük tepeleri: her kolun dış ucunda kabaran köpük
-    c.fillStyle = 'rgba(245,252,255,0.85)';
-    for (let k = 0; k < crest.length; k += 4) {
-      const s = Math.max(2.1, R * 0.06) * crest[k + 2] + 0.5 * Math.sin(t * 6 + k);
-      ell(crest[k] - 1.3, crest[k + 1] - 1.8, s * 1.8, s, crest[k + 3] + 1.57); c.fill();
-    }
-    // çalkantılı kenar: iki zıt yönde kayan kesikli köpük halkası
-    c.strokeStyle = 'rgba(200,235,252,0.16)'; c.lineWidth = 5;      // yumuşak beyaz su kuşağı
-    c.beginPath(); c.arc(0, 0, R * 0.9, 0, TAU); c.stroke();
-    c.setLineDash([7, 3, 3, 5, 11, 4]); c.lineDashOffset = t * 26;
-    c.strokeStyle = 'rgba(225,245,255,0.5)'; c.lineWidth = 2.6;
-    c.beginPath(); c.arc(0, 0, R * 0.93, 0, TAU); c.stroke();
-    c.setLineDash([2, 7]); c.lineDashOffset = -t * 40;
-    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.2;
-    c.beginPath(); c.arc(0, 0, R * 0.86 + Math.sin(t * 3 + ph) * 0.8, 0, TAU); c.stroke();
+    // köpüklü kenar: zıt yönlerde kayan iki kesikli halka
+    c.setLineDash([9, 4, 3, 6, 13, 5]); c.lineDashOffset = t * 30;
+    c.strokeStyle = 'rgba(232,247,255,0.5)'; c.lineWidth = 2.4;
+    c.beginPath(); c.arc(0, 0, R * 0.97, 0, TAU); c.stroke();
+    c.setLineDash([2, 8]); c.lineDashOffset = -t * 46;
+    c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 1.2;
+    c.beginPath(); c.arc(0, 0, R * 0.89 + Math.sin(t * 3 + ph) * 0.9, 0, TAU); c.stroke();
     c.setLineDash([]);
-    // çekilen buz kırıntıları: spiral yolla içe akar, merkeze yaklaştıkça küçülür ve kararır
-    for (let q = 0; q < 9; q++) {
-      const u = ((t * 0.32 + q * 0.111 + ph * 0.07) % 1 + 1) % 1, f = u * u * 0.86;
-      const rr = R * (0.95 - f * 0.86), a = q * 2.4 - t * 1.2 - f * 6.5, s = (1 - u) * 1.9 + 0.5;
+    // çekilen buz kırıntıları: sarmal yolla içe akar, küçülür ve kararır
+    for (let q = 0; q < 12; q++) {
+      const u = ((t * 0.3 + q * 0.083 + ph * 0.07) % 1 + 1) % 1, f = u * u * 0.88;
+      const rr = R * (1.02 - f * 0.92), a = q * 2.4 - t * 1.25 - f * 7, s = (1 - u) * 2.2 + 0.5;
       const px = Math.cos(a) * rr, py = Math.sin(a) * rr, al = Math.min(1, u * 6) * (1 - u * 0.8);
       const chip = c.createLinearGradient(px - s, py - s, px + s, py + s);
-      chip.addColorStop(0, rgba(237, 251, 255, al));
-      chip.addColorStop(1, rgba(60, 117, 174, al));
-      c.fillStyle = chip;      // buz parçası / odun kırıntısı
+      chip.addColorStop(0, rgba(237, 251, 255, al)); chip.addColorStop(1, rgba(60, 117, 174, al));
+      c.fillStyle = chip;
       c.beginPath(); c.moveTo(px + Math.cos(a) * s * 1.6, py + Math.sin(a) * s * 1.6);
       c.lineTo(px - Math.sin(a) * s, py + Math.cos(a) * s); c.lineTo(px - Math.cos(a) * s, py - Math.sin(a) * s); c.closePath(); c.fill();
     }
-    // uçurum gözü: koyu kuyu + dar kenar ışığı + uğursuz buz moru parıltı
-    const er = R * 0.2;
-    const pu = 0.5 + 0.5 * Math.sin(t * 2.2 + ph);
+    // uçurum gözü: koyu kuyu, kenar ışığı, derinden gelen mor-camgöbeği parıltı
+    const er = R * 0.17, pu = 0.5 + 0.5 * Math.sin(t * 2.2 + ph);
     add();
-    glow(0, 0, er * 2.4, '140,90,255', 0.24 + 0.12 * pu);
-    glow(0, 0, er * 1.4, '90,220,255', 0.22 + 0.14 * pu);
+    glow(0, 0, er * 2.8, '140,90,255', 0.22 + 0.12 * pu);
+    glow(0, 0, er * 1.6, '90,220,255', 0.2 + 0.14 * pu);
     end();
     g = c.createRadialGradient(0.8, 1.2, 0, 0, 0, er);
     g.addColorStop(0, '#000105'); g.addColorStop(0.7, '#020a16'); g.addColorStop(1, '#0a2238');
     c.fillStyle = g; c.beginPath(); c.arc(0, 0, er, 0, TAU); c.fill();
-    c.strokeStyle = OUT; c.lineWidth = 1.2; c.stroke();
     c.strokeStyle = 'rgba(190,235,255,0.55)'; c.lineWidth = 1;
     c.beginPath(); c.arc(0, 0, er + 0.9, 3.4, 4.7); c.stroke();
+    // sis: kenarda dönen su buharı, huninin üstünde sürüklenen pus, gözden yükselen serpinti
+    const a0g = c.globalAlpha;
+    for (let i = 0; i < 16; i++) {
+      const orbit = i % 2 ? 1.02 : 0.7, a = i * 0.83 - t * (i % 2 ? 0.28 : 0.5) + ph, rr = R * (orbit + 0.1 * Math.sin(t * 0.7 + i * 1.9));
+      const size = R * (i % 2 ? 0.62 : 0.5) * (0.85 + 0.2 * Math.sin(t * 0.9 + i));
+      c.globalAlpha = a0g * (i % 2 ? 0.3 : 0.2) * (0.7 + 0.3 * Math.sin(t * 0.6 + i * 2.3));
+      c.drawImage(fog, Math.cos(a) * rr - size, Math.sin(a) * rr - size, size * 2, size * 2);
+    }
+    for (let i = 0; i < 5; i++) {      // gözden yükselen serpinti
+      const u = ((t * 0.35 + i / 5) % 1 + 1) % 1, size = R * (0.16 + u * 0.3);
+      c.globalAlpha = a0g * 0.34 * Math.sin(u * PI);
+      c.drawImage(fog, Math.sin(i * 2.1 + t) * R * 0.08 * u - size, -u * R * 0.55 - size, size * 2, size * 2);
+    }
+    c.globalAlpha = a0g;
   }
 
   const CLASSIC = { mine: cMine, boat: cBoat, skim: cSkim, hunter: cHunter, turret: cTurret, whirl: cWhirl };

@@ -329,7 +329,8 @@
   function drawEnts() {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i], y = sy(e.wy);
-      if (y < -30 || y > H + 30 || e.dead) continue;
+      const cull = e.type === 'whirl' ? 130 : 30;      // büyük girdap ekran kenarında birden belirmesin
+      if (y < -cull || y > H + cull || e.dead) continue;
       if (G.mode === 'playing' && y > 40 && e.type !== 'whirl' && e.type !== 'beam' && tipSeen.move) tutHint('enemy');
       if (G.mode === 'playing') codexSee(e.type === 'boss' ? 'boss' + (e.kind || 0) : e.type === 'mini' ? 'mini' + (e.mk || 0) : e.type);
       drawEnt(e, e.x, y);
@@ -470,7 +471,7 @@
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i], y = sy(e.wy);
         if (y < -30 || y > H + 30 || e.dead) continue;
-        if (e.type === 'whirl') glow(e.x, y, 30, '150,210,255', 0.16 * n);
+        if (e.type === 'whirl') glow(e.x, y, (e.r || 60) * 0.9, '150,210,255', 0.16 * n);
         else if (e.type === 'beam') { glow(e.minX, y, 16, '255,90,130', 0.58 * n); glow(e.maxX, y, 16, '255,90,130', 0.58 * n); }
         else if (e.type === 'boss') glow(e.x, y, 54, '255,110,190', 0.54 * n);
         else if (e.type === 'mine') glow(e.x, y, 12, '255,90,90', 0.54 * n);

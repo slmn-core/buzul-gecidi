@@ -263,7 +263,7 @@
       if (type === 'turret' && wd < 104) type = 'mine';
       if (type === 'boat' && wd < 60) type = 'mine';
       if ((type === 'sub' || type === 'mortar') && wd < 70) type = 'wasp';
-      if (type === 'whirl' && (wd < 100 || yy - lastWY < 720)) type = 'mine';      // girdaplar art arda gelmesin
+      if (type === 'whirl' && (wd < 170 || yy - lastWY < 900)) type = 'mine';      // girdap yalnız geniş suda çıkar; art arda gelmesin
       if (type === 'beam') {
         // ışık çiti: geçidi kapatan, aralıklarla sönen ışın
         spawns.push({ type: 'beam', x: (s2[0] + s2[1]) / 2, y: y0 + yy, minX: s2[0] + 3, maxX: s2[1] - 3,
@@ -297,7 +297,8 @@
         var mg = wd > 100 ? 40 : 18;
         e.x = s2[0] + mg + r() * (wd - 2 * mg);
       } else if (type === 'whirl') {
-        e.x = s2[0] + 46 + r() * (wd - 92); e.r = 44;
+        e.r = Math.min(84, Math.round(wd * 0.36));      // kanal ne kadar genişse girdap o kadar büyük (61–84)
+        var wm = Math.max(46, e.r * 0.82); e.x = s2[0] + wm + r() * (wd - 2 * wm);
         var midW = (s2[0] + s2[1]) / 2;
         if (lastWX !== null && (e.x - midW) * (lastWX - W / 2) > 0) e.x = 2 * midW - e.x;      // bir önceki girdabın karşı yakasına
         lastWY = yy; lastWX = e.x;
