@@ -384,6 +384,7 @@
       F.nextSupply += fSupplyEvery(); F.rush = false;
       F.supply = { t: 0, full: F.hp >= F.hpMax, cry: Math.ceil(fCryAt(F.curWave) * FORT_SUPPLY.CRY) }; F.drag = null; F.tx = null; A.play('lapDone');
     }
+    fortDailyTick(); F.stylePulse = Math.max(0, (F.stylePulse || 0) - dt * 1.5);
     F.saveT += dt; if (F.saveT > 5) { F.saveT = 0; saveFort(); }
   }
   const FORT_ASSIST_LINES = [

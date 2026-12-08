@@ -42,6 +42,24 @@
     8: { n: 'ÇELİK ÜS', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
   };
   const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
+  // Günün görevi: tarihe göre seçilir, günde bir kez kristal verir (bg_fort_daily = tamamlanan gün)
+  const FORT_DAILY = [
+    { n: 40, d: (n) => 'Tek turda ' + n + ' sıra temizle', v: () => F.rowsCleared },
+    { n: 20, d: (n) => 'Üs hasar almadan ' + n + ' sıra savun', v: () => F.rowsCleared - (F.lastHitRow || 0) },
+    { n: 120, d: (n) => 'Tek turda ' + n + ' buz kır', v: () => F.kills },
+    { n: 8, d: (n) => 'Patlayan buzla ' + n + ' buz kır', v: () => F.chainKills || 0 },
+    { n: 2, d: (n) => 'Tek turda ' + n + ' bekçi blok kır', v: () => F.bossKills || 0 }
+  ];
+  const fDaily = () => { const k = dailyKey(); let h = 0; for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0; return FORT_DAILY[h % FORT_DAILY.length]; };
+  const fDailyDone = () => store('bg_fort_daily') === dailyKey();
+  const fDailyReward = () => Math.ceil(fCryAt(Math.max(5, F.sv.best || 0)) * 40);
+  function fortDailyTick() {
+    if (G.mode !== 'fort' || fDailyDone()) return;
+    const q = fDaily(); if (q.v() < q.n) return;
+    const c = fDailyReward(); store('bg_fort_daily', dailyKey());
+    F.sv.crystals += c; F.runCry += c; F.cryPulse = 0.6; saveFort();
+    F.banner = 'GÜNÜN GÖREVİ TAMAM · +' + ffmt(c) + ' KRİSTAL'; F.bannerT = 0; A.play('extraLife');
+  }
   const fSupplyEvery = () => FORT_SUPPLY.EVERY - (fStyle() === 4 ? 4 : 0);      // Pusula: ikmal erken gelir
   const fRepair = () => fStyle() === 4 ? 0.5 : FORT_SUPPLY.REPAIR;
   // İkmal: her 11 sırada bir oyun durur, oyuncu onarım ile hızlı atış arasında seçer (sonsuz modda da sürer).
@@ -100,7 +118,7 @@
     const growth = 1 + 0.45 * level + 0.16 * level ** 2 + 0.004 * level ** 3;
     return 2 * Math.ceil(upgrade.c0 * growth / 2);
   }
-  const fBW = (b) => b.boss ? 280 : FT.LANE_WIDTH, fBH = (b) => b.boss ? 42 : 32;      // bloklar şerit genişliğinde: sıra boydan boya duvar
+  const fBW = (b) => b.boss ? 280 : b.kind === 'shard' ? 32 : FT.LANE_WIDTH, fBH = (b) => b.boss ? 42 : b.kind === 'shard' ? 24 : 32;      // shard: bölünen buzun yarısı      // bloklar şerit genişliğinde: sıra boydan boya duvar
   function fOpeningHp(levels, startWave) {
     const baseline = FT.HP0 * 1.045 ** (startWave - 1);
     const damageFloor = 3.5 * fDmgAt(levels.dmg) * Math.sqrt(fRateAt(levels.rate) / FT.FIRE0) / (1 + 0.008 * levels.dmg);
@@ -173,7 +191,7 @@
     F.mods = {};
     F.assist = null; F.assistQueue = []; F.assistMines = [];
     F.rowsSpawned = 0; F.missionBaseRow = F.rowId; F.rowsCleared = 0; F.missionWon = false; F.endless = false; F.missionBonus = 0;
-    F.endlessFrom = 0; F.supply = null; F.nextSupply = fSupplyEvery(); F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0;
+    F.endlessFrom = 0; F.supply = null; F.nextSupply = fSupplyEvery(); F.rush = false; F.focusId = 0; F.focus = 0; F.shield = 0; F.bonusN = 0; F.lastHitRow = 0; F.bossKills = 0; F.chainKills = 0; F.stylePulse = 0;
     for (const t of F.turrets) { t.angle = 0; t.cooldown = FTURRET.INTERVAL; t.recoil = 0; }
     F.autoX = W / 2; F.autoCd = 0;
     F.blocks.length = 0; F.shots.length = 0; F.nums.length = 0; F.parts.length = 0; F.snow.length = 0; F.drops.length = 0; F.flyers.length = 0;
@@ -262,7 +280,7 @@
     const w = F.wave;
     const finale = F.rowsSpawned === F.nextMissionRow;
     const boss = finale || (w % FT.BOSS_EVERY === 0 && F.rowInWave === 0);
-    if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03));      // Ayaz: dalga başı onarım
+    if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03)), F.stylePulse = 1;      // Ayaz: dalga başı onarım
     if (F.rowInWave === 0) { F.curWave = w; F.banner = boss ? 'DALGA ' + w + ' · BEKÇİ BLOK' : 'DALGA ' + w; F.bannerT = 0; if (boss) A.setBossMode(true); A.setIntensity(clamp(0.45 + 0.04 * (w % 10), 0, 1)); }
     if (finale && F.rowInWave !== 0) { F.banner = 'SON SIRA · BEKÇİ BLOK'; F.bannerT = 0; A.setBossMode(true); }
     const rid = F.rowId + 1;
@@ -276,15 +294,15 @@
       for (let i = NL - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
       const variant = w > F.startWave && F.rowInWave % 2
         ? (F.rowInWave === 1 ? 'fragile' : 'armored')
-        : null;
+        : w > F.startWave + 1 && F.rowInWave === 2 ? (w % 2 ? 'volatile' : 'split') : null;      // 3. sıra: patlayan ya da bölünen buz
       const patterned = (F.rowsSpawned > 10 || w >= 30) && F.rowInWave % 2 === 1;
       const deep = fEndlessDepth();
       const full = deep > 0 && F.rowInWave === 2;      // sonsuz: her dalgada bir sıra boşluksuz zırhlı duvar
       if (patterned && !full) lanes.splice(lanes.indexOf((w + F.rowInWave) % NL), 1);
       const n = lanes.length, armorN = full ? Math.min(NL, 1 + Math.floor(deep / 3)) : 0;
       for (let q = 0; q < n; q++) {
-        const kind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : null;
-        const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : 1;
+        const kind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : F.rowInWave === 2 && q === 1 && w >= F.startWave + 4 ? variant : null;
+        const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : kind === 'volatile' ? 0.85 : 1;
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
         const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
         const mod = q === 0 ? rowCard : null;
@@ -325,6 +343,7 @@
     let d = fortDirectDamage(b, base, sx);
     if (shipShot && fStyle() === 1) {      // Roket: aynı hedefte kalınca hasar birikir
       if (F.focusId === b.id) F.focus = Math.min(10, F.focus + 1); else { F.focusId = b.id; F.focus = 0; }
+      if (F.focus === 10) F.stylePulse = Math.max(F.stylePulse || 0, 0.4);
       d *= 1 + 0.06 * F.focus;
     }
     if (sx != null) fortChips(b, sx);
@@ -451,6 +470,25 @@
     const nf = Math.min(b.boss ? 8 : 2, FT.MAX_COINS - F.flyers.length);
     for (let i = 0; i < nf; i++) F.flyers.push({ x: b.x + rand(-12, 12), y: b.y + rand(-12, 12), t: -i * 0.05, sx: 0, sy: 0 });
     if (b.mod && fortCardAvailable(b.mod)) F.drops.push({ k: b.mod, x: b.x, y: b.y, vy: -60, t: 0 });
+    if (b.boss) F.bossKills = (F.bossKills || 0) + 1;
+    if (b.kind === 'split') {      // bölünen buz: iki küçük parçaya ayrılır, yana savrulur
+      for (const side of [-1, 1]) {
+        const hp = Math.max(1, Math.ceil(b.maxHp * 0.35));
+        const s = { deep: b.deep, id: ++F.id, x: clamp(b.x + side * 17, FORT_BANK + 16, W - FORT_BANK - 16), y: b.y, r: FT.R * 0.6, h: hp, hp, maxHp: hp, tier: b.tier, flash: 1, mod: null, kind: 'shard', weakOffset: 0, boss: false, wave: b.wave, seed: F.id, row: b.row, cr: fortCracks(32, 24, F.id, false), cs: 0 };
+        F.blocks.push(s); fortKnockback(s, side, -0.35, 150);
+      }
+      A.play('fortIceHit', { x: b.x });
+    } else if (b.kind === 'volatile') {      // patlayan buz: komşularına güçlü hasar, zincirleme patlayabilir
+      F.parts.push({ k: 'assistBlast', x: b.x, y: b.y, r: 92, seed: b.id * 7, vx: 0, vy: 0, g: 0, tl: 0.6, max: 0.6, life: 1 });
+      F.shake = Math.max(F.shake, 6); A.play('fortIceHeavy', { x: b.x });
+      for (const other of F.blocks) {
+        if (other === b || other.h <= 0) continue;
+        const gap = Math.hypot(Math.max(0, Math.abs(other.x - b.x) - fBW(other) / 2), Math.max(0, Math.abs(other.y - b.y) - fBH(other) / 2));
+        if (gap > 62) continue;
+        fortDamage(other, other.maxHp * (other.boss ? 0.12 : 0.55) * (1 - gap / 90), false, true);
+        if (other.h <= 0) F.chainKills = (F.chainKills || 0) + 1;
+      }
+    }
     A.play(b.boss ? 'fortIceHeavy' : 'fortIceBreak', { x: b.x });
     if (b.boss) { F.shake = 9; F.flash = 0.25; A.setBossMode(false); vib(60); }
   }
@@ -469,7 +507,7 @@
     const protection = fStyle() === 2 ? 0.75 : 1;
     const damage = Math.ceil((baseDamage + pressure) * (0.7 + 0.3 * integrity) * protection);
     F.hp = Math.max(0, F.hp - damage);
-    F.hpHit = 0.6; F.impactX = b.x;
+    F.hpHit = 0.6; F.impactX = b.x; F.lastHitRow = F.rowsCleared;
     F.shake = 10; F.flash = 0.3; A.play('fortIceHeavy', { x: b.x }); vib(90);
     for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, sp = rand(80, 220); fortPart(b.x, FT.LINE_Y - 2, Math.cos(a) * sp, -Math.abs(Math.sin(a)) * sp, rand(0.4, 0.8), rand(3, 7), i % 3 ? '#b8eaff' : '#ffb270'); }
     fortIceDust(b.x, FT.LINE_Y - 5, fBW(b), b.boss);
