@@ -79,7 +79,7 @@
         if (shot.turret >= 4) fortKnockback(other, other.x - block.x, other.y - block.y, 66);
       }
     }
-    if (F.parts.length < FT.MAX_PARTS) F.parts.push({ k: 'ring', x: block.x, y: block.y, vx: 0, vy: 0, tl: 0.28, max: 0.28, life: 1, r: radius, g: 0 });
+    if (F.parts.length < FT.MAX_PARTS) F.parts.push({ k: 'ring', x: block.x, y: block.y, vx: 0, vy: 0, tl: 0.42, max: 0.42, life: 1, r: radius, g: 0 });
   }
 
   function fortFire(x, y, dmg, drone) {

@@ -301,8 +301,19 @@
     } else if (p.k === 'spark') {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(p.x, p.y, p.r * (1.4 - a * 0.4), '220,245,255', a); ctx.restore();
     } else if (p.k === 'ring') {
-      const k = 1 - a; ctx.strokeStyle = 'rgba(230,248,255,' + (a * 0.8).toFixed(2) + ')'; ctx.lineWidth = 3 * a + 0.5;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * (0.3 + k * 0.9), p.r * (0.3 + k * 0.9) * 0.45, 0, 0, 6.3); ctx.stroke();
+      const k = 1 - a, e = 1 - (1 - k) * (1 - k), R = p.r * (0.35 + e * 1.0);      // buz dalgası: keskin çizgi yok, yumuşak ayaz bandı + kırağı tozu
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, 0.62);
+      const g = ctx.createRadialGradient(0, 0, R * 0.45, 0, 0, R);
+      g.addColorStop(0, 'rgba(210,240,255,0)'); g.addColorStop(0.7, 'rgba(215,242,255,' + (a * 0.16).toFixed(3) + ')');
+      g.addColorStop(0.88, 'rgba(235,250,255,' + (a * 0.22).toFixed(3) + ')'); g.addColorStop(1, 'rgba(235,250,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.3); ctx.fill();
+      ctx.fillStyle = 'rgba(240,252,255,' + (a * 0.55).toFixed(3) + ')';
+      for (let i = 0; i < 14; i++) {      // dalga önünde düzensiz kırağı tanecikleri
+        const s = Math.sin(p.x * 12.9 + p.y * 7.3 + i * 37.7) * 43758.5, f = s - Math.floor(s);
+        const an = i / 14 * 6.283 + f * 0.4, rr = R * (0.82 + f * 0.16), sz = 0.6 + f * 1.3;
+        ctx.fillRect(Math.cos(an) * rr - sz / 2, Math.sin(an) * rr - sz / 2, sz, sz);
+      }
+      ctx.restore();
     } else if (p.k === 'mist') {
       const k = 1 - a, rr = p.r * (0.6 + k * 0.9), g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
       g.addColorStop(0, 'rgba(225,245,255,' + (a * 0.45).toFixed(2) + ')'); g.addColorStop(1, 'rgba(225,245,255,0)');
