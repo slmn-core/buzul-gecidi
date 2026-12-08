@@ -473,6 +473,13 @@
           hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 690, f2: 190, fd: 0.24, g: 0.65, a: 0.01, dur: 0.15, r: 0.23 });
         }
       },
+      vaultHit: {
+        cap: 1, dur: 0.18, interval: 0.11, lvl: 0.42, rev: 0.09, pri: 1,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'triangle', f: 184 * k.r, f2: 92, gl: 0.065, g: 0.66, a: 0.003, dur: 0.05, r: 0.08 });
+          tone(S, t + 0.018, { type: 'square', f: 622 * k.r, f2: 466, gl: 0.07, lp: 1350, g: 0.16, a: 0.003, dur: 0.04, r: 0.075 });
+        }
+      },
       fortCannon: {
         cap: 1, dur: 0.22, interval: 0.1, lvl: 0.32, rev: 0.04, pri: 0,
         fn: function (S, t, k) {

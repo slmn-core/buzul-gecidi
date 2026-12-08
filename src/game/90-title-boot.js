@@ -355,6 +355,12 @@
   function render() {
     ctx.setTransform(px, 0, 0, px, 0, 0);
     ctx.textBaseline = 'alphabetic';
+    if (G.mode === 'playing' && G.vault) {
+      drawGoldVault();
+      if (G.wormhole > 0) drawWormhole(G.wormhole);
+      text(VERSION, W - 6, H - 5, 12, '#ffffff', 'right', 700);
+      return;
+    }
     if (FORT_MODES[G.mode]) {      // Buz Kalesi kendi sahnesini çizer
       fortRender(); ctx.globalAlpha = 1;
       if (G.set.fps) text(Math.round(G.fps || 0) + ' FPS', 6, H - 5, 11, (G.fps || 60) < 40 ? '#ff8f80' : '#7dffb0', 'left', 700);

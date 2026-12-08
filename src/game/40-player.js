@@ -280,6 +280,10 @@
       else A.play('gate');
       arm(G.sec + 1);
       setBanner(G.sec); cloudPush();
+      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec % 30 === 0) {
+        startGoldVault();
+        return;
+      }
       if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
           && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         G.wormhole = WORMHOLE_DURATION;

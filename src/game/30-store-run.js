@@ -275,7 +275,7 @@
   }
   function startGame(k, daily) {
     k = k > 0 ? k : 0;
-    G.wormhole = 0;
+    G.wormhole = 0; G.vault = null;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
     LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }

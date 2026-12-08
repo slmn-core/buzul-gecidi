@@ -226,7 +226,7 @@
       return;
     }
     tb.seen = true;
-    if (G.mode === 'playing') {
+    if (G.mode === 'playing' && !G.vault) {
       if (inTB(p, tbPos(TBTN.nuke))) { nuke(); return; }
       if (inTB(p, tbPos(TBTN.blast))) { tb.blastId = e.pointerId; return; }
     }
