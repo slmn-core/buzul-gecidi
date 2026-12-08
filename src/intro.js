@@ -968,6 +968,9 @@
   }
   (typeof window !== 'undefined' ? window : globalThis).FORT_COMIC = { duration: F_DUR, starts: FS.slice(), logoTime: F_LOGO, draw: fDraw, panelAt: fPanelAt, nextPanelTime: fNext };
 
+  // oyun içi çizgi roman sahneleri (Altın Kasa, solucan deliği) aynı kalemi kullanır
+  (typeof window !== 'undefined' ? window : globalThis).COMIC = { caption: caption, sfx: sfx, burst: burst, ht: ht, bubble: bubble, INK: INK, CAP: CAP, setFont: function (f) { if (f) FONT = f; } };
+
   (typeof window !== 'undefined' ? window : globalThis).INTRO = {
     duration: DURATION,
     starts: STARTS.slice(),

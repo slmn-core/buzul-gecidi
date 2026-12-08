@@ -193,7 +193,7 @@
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1, shop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
-  const WORMHOLE_DURATION = 1.4;
+  const WORMHOLE_DURATION = 2.2;
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
   // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
   const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };

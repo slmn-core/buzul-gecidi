@@ -194,7 +194,7 @@
   const lvProgress = () => { const l = pilotLevel(); if (l >= LV_MIN.length) return 1; return clamp((G.fly / 60 - LV_MIN[l - 1]) / (LV_MIN[l] - LV_MIN[l - 1]), 0, 1); };
   // Kullanıcı ayarları: müzik/efekt sesi, titreşim, ekran sarsıntısı, düğme tarafı
   const MENU = { title: 1, store: 1, meta: 1, map: 1, settings: 1, lb: 1, codex: 1, dshop: 1, shop: 1 };      // arka planda nehir akar, oyun nesneleri çizilmez
-  const WORMHOLE_DURATION = 1.4;
+  const WORMHOLE_DURATION = 2.2;
   const SET_DEF = { music: 0.8, sfx: 1, vib: 1, shake: 1, side: 0, lowq: 0, fps: 0, cb: 0, big: 0 };
   // Erişilebilirlik: renk körü modunda saf kırmızı tehlike renkleri turuncu-sarıya döner (+ desen/şekil ipuçları), büyük yazı +%15
   const CB_RED = { '255,90,90': 1, '255,70,70': 1, '255,90,70': 1, '255,60,60': 1 };
@@ -5121,12 +5121,15 @@
   function vaultHit(vault, damage) {
     vault.damage += damage;
     vault.flash = 0.12;
+    const pops = vault.pops || (vault.pops = []);      // ses efekti yazıları: sık isabette üst üste binmesin
+    if (!pops.length || pops[pops.length - 1].t > 0.22) pops.push({ s: ['TANK!', 'KLANK!', 'DANK!'][Math.floor(Math.random() * 3)], x: W / 2 + rand(-58, 58), y: VAULT_Y + rand(34, 84), rot: rand(-0.25, 0.25), t: 0, life: 0.45 });
     vaultScatter(vault, 2, 2);
     while (vault.locks < VAULT_LOCKS.length && vault.damage >= VAULT_LOCKS[vault.locks]) {
       vault.locks++;
       const opened = vault.locks === VAULT_LOCKS.length;
       vaultScatter(vault, opened ? 22 : 8, opened ? 10 : 5);
       A.play(opened ? 'bigExplode' : 'fortCannon');
+      pops.push({ s: opened ? 'ŞANGIR!' : 'KRAK!', x: W / 2 + (opened ? 0 : (vault.locks - 2) * 70), y: VAULT_Y - (opened ? 96 : 84), rot: opened ? -0.08 : (vault.locks - 2) * 0.2, t: 0, life: opened ? 1.6 : 0.8, big: true });
       if (opened) { vault.time = 0; vault.shots.length = 0; }
     }
     if (vault.locks < VAULT_LOCKS.length) A.play('vaultHit', { x: W / 2 });
@@ -5147,6 +5150,7 @@
     }
     P.x = clamp(P.x, 16, W - 16);
     vault.flash = Math.max(0, vault.flash - dt);
+    if (vault.pops) for (let i = vault.pops.length - 1; i >= 0; i--) if ((vault.pops[i].t += dt) > vault.pops[i].life) vault.pops.splice(i, 1);
     if (vault.time > 0) {
       vault.time = Math.max(0, vault.time - dt);
       vault.fireCd -= dt;
@@ -5205,70 +5209,140 @@
     }
   }
 
-  function drawGoldVault() {
-    const vault = G.vault, cx = W / 2;
-    const wall = ctx.createLinearGradient(0, 0, 0, H);
-    wall.addColorStop(0, '#0b172e'); wall.addColorStop(0.56, '#21435d'); wall.addColorStop(1, '#111b2c');
-    ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#294967';
-    poly([0, 0, 66, 95, 44, 284, 82, 485, 53, H, 0, H]);
-    poly([W, 0, W - 66, 95, W - 44, 284, W - 82, 485, W - 53, H, W, H]);
-    ctx.fillStyle = '#486d87';
-    poly([0, 80, 66, 95, 44, 284, 0, 221]);
-    poly([W, 80, W - 66, 95, W - 44, 284, W, 221]);
-    ctx.fillStyle = '#17283c'; ctx.fillRect(0, H - 43, W, 43);
-    ctx.fillStyle = '#487089'; ctx.fillRect(0, H - 43, W, 3);
-    glow(cx, VAULT_Y, 142, '244,174,83', vault.locks === 3 ? 0.5 : 0.2);
+  // ---- çizgi roman kalemi: açılıştaki araçlar (src/intro.js · window.COMIC) + mürekkep konturlu şekiller
+  const CINK = '#07090f';
+  function inkDisc(x, y, r, fill, lw) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = lw || 3; ctx.strokeStyle = CINK; ctx.stroke(); }
+  function inkPoly(pts, fill, lw) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = lw || 3; ctx.strokeStyle = CINK; ctx.stroke(); }
+  function comicCoin(x, y, r, squash) {
+    ctx.beginPath(); ctx.ellipse(x + 1.5, y + 2, r * squash, r, 0, 0, 6.3); ctx.fillStyle = CINK; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, r * squash, r, 0, 0, 6.3); ctx.fillStyle = '#ffcf3d'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CINK; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x - r * 0.28 * squash, y - r * 0.3, r * 0.34 * squash, r * 0.3, 0, 0, 6.3); ctx.fillStyle = '#fff6c4'; ctx.fill();
+  }
+  function comicFrame() {      // ekranı pano gibi çerçevele: krem pay + mürekkep çizgi
+    ctx.lineJoin = 'miter';
+    ctx.strokeStyle = '#f1eadb'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+    ctx.strokeStyle = CINK; ctx.lineWidth = 3; ctx.strokeRect(9.5, 9.5, W - 19, H - 19);
+  }
 
+  function drawGoldVault() {
+    const vault = G.vault, cx = W / 2, C = window.COMIC, open = vault.locks === 3, TAU = Math.PI * 2;
+    if (C) C.setFont(FONT);
+    // zemin: düz renk + kasadan yayılan ışın demeti
+    ctx.fillStyle = open ? '#b3541a' : '#16307a'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = open ? '#ffb52e' : '#2551b5'; ctx.beginPath();
+    for (let k = 0; k < 14; k++) {
+      const a0 = G.t * (open ? 0.5 : 0.12) + k * TAU / 14, a1 = a0 + TAU / 28;
+      ctx.moveTo(cx, VAULT_Y); ctx.lineTo(cx + Math.cos(a0) * 760, VAULT_Y + Math.sin(a0) * 760); ctx.lineTo(cx + Math.cos(a1) * 760, VAULT_Y + Math.sin(a1) * 760); ctx.closePath();
+    }
+    ctx.fill();
+    if (C) C.ht(ctx, 'rad', open ? '#5a1d05' : '#050f24', -70, -60, W + 140, H + 120, 0.75);
+    // buz mağarası: iki yanda konturlu kaya, açık yüzeyler, sarkıtlar
+    for (const side of [1, -1]) {
+      ctx.save(); if (side < 0) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+      inkPoly([-6, -6, 78, -6, 60, 96, 86, 196, 46, 300, 84, 470, 50, H + 6, -6, H + 6], '#2f6fae', 4);
+      inkPoly([-6, 84, 60, 96, 86, 196, 46, 300, -6, 236], '#8fd0f2', 3);
+      inkPoly([-6, 330, 46, 300, 84, 470, 30, 520, -6, 470], '#5aa6de', 3);
+      ctx.strokeStyle = '#eafaff'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(10, 110); ctx.lineTo(44, 116); ctx.moveTo(8, 132); ctx.lineTo(30, 140); ctx.moveTo(12, 360); ctx.lineTo(40, 344); ctx.stroke(); ctx.lineCap = 'butt';
+      inkPoly([78, -6, 104, -6, 92, 58], '#bfe9ff', 3); inkPoly([108, -6, 126, -6, 118, 34], '#8fd0f2', 3);
+      ctx.restore();
+    }
+    // buz sahanlığı
+    ctx.fillStyle = '#254f86'; ctx.fillRect(0, H - 46, W, 46);
+    ctx.fillStyle = '#bfe6fb'; ctx.fillRect(0, H - 46, W, 5);
+    ctx.fillStyle = CINK; ctx.fillRect(0, H - 48, W, 3);
+    if (C) C.ht(ctx, 'lin', '#0a1d3c', 0, H - 41, W, 41, 0.6);
+
+    // kasa kapısı
     ctx.save();
-    ctx.translate(cx + Math.sin(vault.flash * 110) * vault.flash * 22, VAULT_Y);
-    const door = ctx.createLinearGradient(-65, -65, 65, 65);
-    door.addColorStop(0, '#fae4ab'); door.addColorStop(0.38, '#b8834f'); door.addColorStop(1, '#473343');
-    ctx.fillStyle = door; ctx.strokeStyle = '#101a2a'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(0, 0, VAULT_RADIUS + 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = vault.locks === 3 ? '#130e20' : '#624738';
-    ctx.beginPath(); ctx.arc(0, 0, VAULT_RADIUS - 8, 0, Math.PI * 2); ctx.fill();
-    if (vault.locks === 3) {
-      glow(0, 12, 54, '255,184,52', 0.85);
-      for (let i = 0; i < 7; i++) coinIcon((i - 3) * 12, 33 - (3 - Math.abs(i - 3)) * 4, 8, 0.8);
-      ctx.save(); ctx.translate(80 + (VAULT_COLLECT_TIME - vault.collect) * 38, 12);
-      ctx.rotate(0.55 + (VAULT_COLLECT_TIME - vault.collect) * 1.6); ctx.scale(0.42, 0.85);
-      ctx.fillStyle = '#a97850'; ctx.beginPath(); ctx.arc(0, 0, VAULT_RADIUS - 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+    ctx.translate(cx + Math.sin(vault.flash * 110) * vault.flash * 26, VAULT_Y);
+    const R = VAULT_RADIUS;
+    ctx.beginPath(); ctx.arc(8, 10, R + 12, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
+    inkDisc(0, 0, R + 12, '#7a4a12', 5);      // dış kasnak
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + 0.26; inkDisc(Math.cos(a) * (R + 5), Math.sin(a) * (R + 5), 3.2, '#ffe9a8', 1.5); }      // perçinler
+    if (open) {
+      inkDisc(0, 0, R - 2, '#160b26', 4);      // kasanın içi
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R - 4, 0, TAU); ctx.clip();
+      if (C) C.burst(ctx, 0, 20, 30, 74, 11, G.t * 0.8, '#ffd83a');
+      for (let i = 0; i < 9; i++) comicCoin((i - 4) * 12, 40 - (4 - Math.abs(i - 4)) * 5, 9, 0.85);
+      for (let i = 0; i < 6; i++) comicCoin((i - 2.5) * 13, 22 - (2.5 - Math.abs(i - 2.5)) * 4, 9, 0.85);
+      for (let i = 0; i < 3; i++) comicCoin((i - 1) * 14, 7, 9, 0.85);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(0, 0, R - 2, 0, TAU); ctx.lineWidth = 4; ctx.strokeStyle = CINK; ctx.stroke();
+      const sw = VAULT_COLLECT_TIME - vault.collect;      // savrulan kapak
+      ctx.save(); ctx.translate(86 + sw * 42, 8 + sw * sw * 30); ctx.rotate(0.5 + sw * 1.7); ctx.scale(0.45, 0.9);
+      inkDisc(0, 0, R - 4, '#ffc62e', 5); inkDisc(0, 0, 12, '#c2410c', 4);
+      ctx.restore();
     } else {
-      ctx.strokeStyle = '#e7b979'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, VAULT_RADIUS - 12, 3.55, 5.65); ctx.stroke();
-      for (let i = 0; i < VAULT_LOCKS.length; i++) {
-        const x = (i - 1) * 28;
-        ctx.fillStyle = i < vault.locks ? '#35262e' : '#ffcf68';
-        ctx.strokeStyle = '#332530'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.roundRect(x - 9, -9, 18, 18, 4); ctx.fill(); ctx.stroke();
-        if (i < vault.locks) {
-          ctx.beginPath(); ctx.moveTo(x - 7, -7); ctx.lineTo(x + 5, -20); ctx.lineTo(x + 1, -32); ctx.stroke();
-        }
+      const face = ctx.createLinearGradient(0, -R, 0, R);
+      face.addColorStop(0, '#fff0a0'); face.addColorStop(0.45, '#ffc62e'); face.addColorStop(1, '#d9820f');
+      inkDisc(0, 0, R, face, 4);
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R - 2, 0, TAU); ctx.clip();
+      if (C) C.ht(ctx, 'lin', '#a85a06', -R, -4, R * 2, R + 6, 0.75);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, 0, R - 10, 3.6, 4.7); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.arc(0, 0, R - 17, 0, TAU); ctx.lineWidth = 2.5; ctx.strokeStyle = CINK; ctx.stroke();
+      // çark: her isabette biraz döner
+      ctx.save(); ctx.translate(0, -14); ctx.rotate(vault.damage * 0.14);
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? '#fff3c4' : CINK; ctx.lineWidth = pass ? 4 : 9; ctx.beginPath();
+        for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.moveTo(Math.cos(a) * 27, Math.sin(a) * 27); ctx.lineTo(-Math.cos(a) * 27, -Math.sin(a) * 27); }
+        ctx.stroke();
       }
+      ctx.lineCap = 'butt';
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; inkDisc(Math.cos(a) * 27, Math.sin(a) * 27, 4.5, '#ff7a2a', 2); }
+      inkDisc(0, 0, 10, '#c2410c', 3); inkDisc(-2.5, -2.5, 2.5, '#ffd7a8', 0.01);
+      ctx.restore();
+      // üç asma kilit
+      for (let i = 0; i < VAULT_LOCKS.length; i++) {
+        const x = (i - 1) * 31, y = 34 - Math.abs(i - 1) * 7, broken = i < vault.locks;
+        ctx.save(); ctx.translate(x, y); if (broken) ctx.rotate(i === 1 ? 0.3 : (i - 1) * 0.5);
+        ctx.lineCap = 'round';
+        for (let pass = 0; pass < 2; pass++) {      // kilit kolu: kırıksa açık
+          ctx.strokeStyle = pass ? (broken ? '#9aa3b2' : '#e8ecf4') : CINK; ctx.lineWidth = pass ? 3 : 7;
+          ctx.beginPath(); if (broken) ctx.arc(4, -8, 7, Math.PI * 0.9, Math.PI * 1.9); else ctx.arc(0, -7, 7, Math.PI, 0); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.roundRect(-11, -7, 22, 18, 4); ctx.fillStyle = broken ? '#5b6472' : '#ff4a3a'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = CINK; ctx.stroke();
+        if (broken) { ctx.strokeStyle = CINK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -7); ctx.lineTo(-1, 0); ctx.lineTo(-5, 4); ctx.lineTo(1, 11); ctx.stroke(); }
+        else { ctx.fillStyle = CINK; ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, TAU); ctx.fill(); ctx.fillRect(-1.2, 0, 2.4, 6); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-8, -4, 5, 2.5); }
+        ctx.restore();
+      }
+      if (vault.flash > 0) { ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.7, vault.flash * 6) + ')'; ctx.fill(); }
     }
     ctx.restore();
 
-    for (const shot of vault.shots) {
-      ctx.fillStyle = '#fff1be'; ctx.fillRect(shot.x - 2, shot.y, 4, 13);
-    }
-    for (const coin of vault.coins) coinIcon(coin.x, coin.y, coin.value >= 10 ? 8 : 5,
-      0.3 + 0.7 * Math.abs(Math.cos(G.t * 10 + coin.spin)));
+    // atışlar: konturlu sarı oklar
+    for (const shot of vault.shots) inkPoly([shot.x, shot.y - 6, shot.x + 4, shot.y + 6, shot.x, shot.y + 16, shot.x - 4, shot.y + 6], '#ffe14d', 2);
+    for (const coin of vault.coins) comicCoin(coin.x, coin.y, coin.value >= 10 ? 9 : 6, 0.3 + 0.7 * Math.abs(Math.cos(G.t * 10 + coin.spin)));
+    // gemi
+    ctx.beginPath(); ctx.ellipse(P.x + 3, VAULT_SHIP_Y + 24, 22, 5, 0, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
     ctx.save(); ctx.translate(P.x, VAULT_SHIP_Y); ctx.scale(1.45, 1.45);
     if (window.COS) {
       if (wingLevel()) { ctx.save(); ctx.translate(-19, 5); ctx.scale(0.48, 0.48); COS.drawSled(ctx, G.sled, 0, G.t); ctx.restore(); }
       COS.drawSled(ctx, G.sled, 0, G.t);
-    } else { ctx.fillStyle = '#ed8d43'; poly([0, -15, 10, 9, -10, 9]); }
+    } else inkPoly([0, -15, 10, 9, -10, 9], '#ed8d43', 2);
     ctx.restore();
 
-    iconBtn({ x: W - 46, y: 28, w: 32, h: 32 }, () => {
+    // ses efekti yazıları
+    if (C && vault.pops) for (const pop of vault.pops) C.sfx(ctx, pop.s, pop.x, pop.y, pop.big ? 46 : 26, pop.rot, pop.t / 0.1, pop.big ? '#ffffff' : '#fff6c4', pop.big ? '#ffd83a' : '#ff9a2a');
+
+    comicFrame();
+    iconBtn({ x: W - 50, y: 22, w: 32, h: 32 }, () => {
       ctx.fillStyle = '#eef4ff'; ctx.fillRect(-5, -6, 3, 12); ctx.fillRect(2, -6, 3, 12);
     }, false);
-    text('ALTIN KASASI', cx, 49, 35, '#ffe19b', 'center', 700);
-    text(vault.time > 0 ? Math.ceil(vault.time) + ' SN · KİLİTLERİ KIR' : Math.ceil(vault.collect) + ' SN · ALTINLARI TOPLA',
-      cx, 77, 15, '#d9eef8', 'center', 700);
-    coinIcon(cx - 34, H - 23, 7, 1);
-    text('+' + vault.earned, cx - 18, H - 16, 21, '#ffda72', 'left', 700);
+    const firing = vault.time > 0, left = Math.ceil(firing ? vault.time : vault.collect);
+    if (C) {
+      C.caption(ctx, ['ALTIN KASASI'], cx, 44, { a: 1, size: 30, rot: -0.03, center: true, pad: 9 });
+      C.caption(ctx, [left + ' SN · ' + (firing ? 'KİLİTLERİ KIR!' : 'ALTINLARI TOPLA!')], cx, 84, { a: 1, size: 16, bg: firing && vault.time < 5 ? '#ffd9d2' : '#ffffff', color: firing && vault.time < 5 ? '#b3200e' : '#1a5fa8', rot: 0.025, center: true, pad: 6 });
+      C.caption(ctx, ['+' + vault.earned + ' ALTIN'], cx, H - 30, { a: 1, size: 20, rot: 0.02, center: true, pad: 7 });
+    } else {
+      text('ALTIN KASASI', cx, 49, 35, '#ffe19b', 'center', 700);
+      text(left + ' SN', cx, 77, 15, '#d9eef8', 'center', 700);
+      text('+' + vault.earned, cx, H - 16, 21, '#ffda72', 'center', 700);
+    }
   }
   // ------------------------------------------------------------ çizim
   let px = 1;
@@ -6834,61 +6908,78 @@
     }
   }
 
-  function drawWormhole(time) {
-    const t = 1 - time / WORMHOLE_DURATION;
-    const opacity = Math.min(1, t * 7, (1 - t) * 5);
-    const x = W / 2 + Math.sin(t * Math.PI * 2) * 18;
-    const y = H * 0.42;
-    const spread = Math.hypot(W, H) * 0.83;
+  function drawWormhole(time) {      // çizgi roman panosu: konturlu renk halkalarından tünel, içine dalan gemi
+    const t = 1 - time / WORMHOLE_DURATION, C = window.COMIC, TAU = Math.PI * 2;
+    if (C) C.setFont(FONT);
+    const back = (x) => { x = clamp(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
     ctx.save();
-    ctx.globalAlpha = opacity;
-    const depth = ctx.createRadialGradient(x, y, 8, x, y, spread * 0.75);
-    depth.addColorStop(0, '#080d24');
-    depth.addColorStop(0.34, '#12254d');
-    depth.addColorStop(0.72, '#244e75');
-    depth.addColorStop(1, '#6b749d');
-    ctx.fillStyle = depth; ctx.fillRect(0, 0, W, H);
-    ctx.translate(x, y);
-    ctx.scale(0.77, 1);
-    for (let i = 0; i < 8; i++) {
-      const z = (i / 8 + t * 1.55) % 1;
-      const r = 17 + z ** 2.4 * spread;
-      ctx.globalAlpha = opacity * Math.sin(z * Math.PI);
+    ctx.globalAlpha = clamp(Math.min(t * 9, (1 - t) * 12), 0, 1);
+    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, W, H);
+    if (C) C.ht(ctx, 'rad', '#1e3560', -40, -40, W + 80, H + 80, 0.5);
+    // pano: yakınlaşarak girer, hafif eğik durur
+    const e = t / 0.2, s = 0.3 + 0.7 * back(e), px = 18, py = 66, pw = W - 36, ph = H - 132, cx = W / 2, cy = py + ph * 0.46;
+    ctx.translate(W / 2, H / 2); ctx.rotate(-0.035 + (1 - clamp(e, 0, 1)) * 0.45 + Math.sin(G.t * 0.7) * 0.004); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(px + 1, py + 3, pw + 16, ph + 16);
+    ctx.fillStyle = '#f1eadb'; ctx.fillRect(px - 9, py - 9, pw + 18, ph + 18);
+    ctx.fillStyle = CINK; ctx.fillRect(px - 5, py - 5, pw + 10, ph + 10);
+    ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+    ctx.fillStyle = '#1c0f52'; ctx.fillRect(px, py, pw, ph);
+    // tünel: dıştan içe, sırayla dolu konturlu halkalar; hepsi merkeze akar ve döner
+    const COLS = ['#2a1a8c', '#5a2fd6', '#16b3d8', '#2a1a8c', '#ff5fb0', '#5a2fd6', '#ffd83a', '#16b3d8'];
+    const N = 11, flow = t * 2.1, rings = [];
+    for (let i = 0; i < N; i++) { const z = ((i / N - flow) % 1 + 1) % 1; rings.push({ z, i }); }
+    rings.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const ring of rings) {
+      const r = 10 + Math.pow(ring.z, 1.9) * 430, spin = ring.i * 0.7 + t * 3.2 * (ring.i % 2 ? 1 : -0.6);
       ctx.beginPath();
-      for (let j = 0; j <= 24; j++) {
-        const a = j / 24 * Math.PI * 2;
-        const ridge = r * (1 + 0.07 * Math.cos(a * 5 + i + t * 4));
-        const rx = Math.cos(a) * ridge, ry = Math.sin(a) * ridge;
-        if (j === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      for (let j = 0; j <= 28; j++) {
+        const a = j / 28 * TAU, rr = r * (1 + 0.11 * Math.cos(a * 6 + spin * 2) + 0.05 * Math.sin(a * 3 - spin));
+        const x = cx + Math.cos(a + spin * 0.2) * rr * 0.86, y = cy + Math.sin(a + spin * 0.2) * rr;
+        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
-      ctx.closePath();
-      ctx.strokeStyle = '#111a39'; ctx.lineWidth = 3 + z * 17; ctx.stroke();
-      ctx.strokeStyle = i % 3 === 0 ? '#ab9ad4' : '#65bcd9';
-      ctx.lineWidth = 1 + z * 5; ctx.stroke();
+      ctx.closePath(); ctx.fillStyle = COLS[ring.i % COLS.length]; ctx.fill();
+      ctx.lineWidth = 2 + ring.z * 5; ctx.strokeStyle = CINK; ctx.stroke();
     }
-    const streaks = G.lowFx ? 26 : 52;
-    for (let i = 0; i < streaks; i++) {
-      const a = hash(i + 81) * Math.PI * 2 + t * 0.44;
-      const z = (hash(i * 3.7 + 6) + t * (1.05 + hash(i * 8) * 0.8)) % 1;
-      const r = 25 + z ** 2 * spread;
-      const tail = 4 + z * z * 116;
-      const thick = 0.7 + z * z * 8;
-      ctx.save(); ctx.rotate(a);
-      ctx.globalAlpha = opacity * Math.sin(z * Math.PI) * 0.82;
-      ctx.fillStyle = ['#bdf5ff', '#64d7e8', '#c5abf0', '#ffd3a4'][i % 4];
-      poly([r - tail, 0, r, -thick, r + 6, 0, r, thick]);
+    if (C) C.ht(ctx, 'rad', '#0a0430', px - 60, py - 40, pw + 120, ph + 80, 0.8);
+    // hız çizgileri
+    const frame = Math.floor(G.t * 14);
+    ctx.beginPath();
+    for (let i = 0; i < 34; i++) {
+      const a = (i + hash(i + frame * 7) * 0.8) * TAU / 34, r0 = 70 + hash(i * 3 + frame) * 90;
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * 460, cy + Math.sin(a) * 460);
+    }
+    ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
+    // gemi: sarmal çizerek merkeze dalar, küçülür
+    const dive = clamp((t - 0.12) / 0.7, 0, 1), ang = -1.2 + dive * 6.2, rad = 150 * Math.pow(1 - dive, 1.25), sc = 2.3 * (1 - dive) + 0.25;
+    const sx = cx + Math.cos(ang) * rad * 0.86, sy0 = cy + Math.sin(ang) * rad;
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {      // arkasındaki iz
+      ctx.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const d = Math.max(0, dive - k * 0.022), a2 = -1.2 + d * 6.2, r2 = 150 * Math.pow(1 - d, 1.25);
+        const x = cx + Math.cos(a2) * r2 * 0.86, y = cy + Math.sin(a2) * r2;
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = pass ? '#fff6c4' : CINK; ctx.lineWidth = (pass ? 3 : 7) * (0.4 + sc * 0.35); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    if (dive < 0.98) {
+      ctx.save(); ctx.translate(sx, sy0); ctx.rotate(ang + Math.PI * 1.02); ctx.scale(sc, sc);
+      if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else inkPoly([0, -15, 10, 9, -10, 9], '#ed8d43', 2);
       ctx.restore();
     }
+    // merkezde patlayan ışık: gemi içeri girince büyür
+    const pop = clamp((t - 0.74) / 0.2, 0, 1);
+    if (C) C.burst(ctx, cx, cy, 10 + pop * 120, 22 + pop * 260, 12, G.t * 2, '#ffffff');
+    ctx.restore();      // pano kırpması biter
+    if (C) {
+      C.sfx(ctx, 'VUUUŞ!', px + pw * 0.66, py + ph * 0.17, 50, 0.14, (t - 0.22) / 0.12, '#ffffff', '#7fd3ff');
+      C.caption(ctx, G.vault ? ['SOLUCAN DELİĞİ!', 'İLERİDE ALTIN KASASI...'] : ['SOLUCAN DELİĞİ!', 'KANYONUN ÖTE YAKASINA...'], px - 8, py + ph - 46, { a: clamp((t - 0.3) / 0.15, 0, 1), sizes: [28, 17], rot: -0.025, left: true, pad: 10 });
+    }
     ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = opacity;
-    const shipY = H * (0.77 - t * 0.32);
-    ctx.translate(x + (P.x - W / 2) * (1 - t) * 0.6, shipY);
-    ctx.scale(2.8 - t * 2.3, 2.8 - t * 2.3);
-    ctx.fillStyle = '#ffc27e'; poly([-5, 10, 5, 10, 0, 29]);
-    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t);
-    else { ctx.fillStyle = '#e97d43'; poly([0, -14, 9, 9, -9, 9]); }
-    ctx.restore();
+    const fl = clamp((t - 0.88) / 0.1, 0, 1) * clamp((1 - t) * 14, 0, 1);      // çıkış parlaması
+    if (fl > 0) { ctx.fillStyle = 'rgba(255,255,255,' + fl.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   }
 
   function render() {

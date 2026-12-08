@@ -295,61 +295,78 @@
     }
   }
 
-  function drawWormhole(time) {
-    const t = 1 - time / WORMHOLE_DURATION;
-    const opacity = Math.min(1, t * 7, (1 - t) * 5);
-    const x = W / 2 + Math.sin(t * Math.PI * 2) * 18;
-    const y = H * 0.42;
-    const spread = Math.hypot(W, H) * 0.83;
+  function drawWormhole(time) {      // çizgi roman panosu: konturlu renk halkalarından tünel, içine dalan gemi
+    const t = 1 - time / WORMHOLE_DURATION, C = window.COMIC, TAU = Math.PI * 2;
+    if (C) C.setFont(FONT);
+    const back = (x) => { x = clamp(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
     ctx.save();
-    ctx.globalAlpha = opacity;
-    const depth = ctx.createRadialGradient(x, y, 8, x, y, spread * 0.75);
-    depth.addColorStop(0, '#080d24');
-    depth.addColorStop(0.34, '#12254d');
-    depth.addColorStop(0.72, '#244e75');
-    depth.addColorStop(1, '#6b749d');
-    ctx.fillStyle = depth; ctx.fillRect(0, 0, W, H);
-    ctx.translate(x, y);
-    ctx.scale(0.77, 1);
-    for (let i = 0; i < 8; i++) {
-      const z = (i / 8 + t * 1.55) % 1;
-      const r = 17 + z ** 2.4 * spread;
-      ctx.globalAlpha = opacity * Math.sin(z * Math.PI);
+    ctx.globalAlpha = clamp(Math.min(t * 9, (1 - t) * 12), 0, 1);
+    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, W, H);
+    if (C) C.ht(ctx, 'rad', '#1e3560', -40, -40, W + 80, H + 80, 0.5);
+    // pano: yakınlaşarak girer, hafif eğik durur
+    const e = t / 0.2, s = 0.3 + 0.7 * back(e), px = 18, py = 66, pw = W - 36, ph = H - 132, cx = W / 2, cy = py + ph * 0.46;
+    ctx.translate(W / 2, H / 2); ctx.rotate(-0.035 + (1 - clamp(e, 0, 1)) * 0.45 + Math.sin(G.t * 0.7) * 0.004); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(px + 1, py + 3, pw + 16, ph + 16);
+    ctx.fillStyle = '#f1eadb'; ctx.fillRect(px - 9, py - 9, pw + 18, ph + 18);
+    ctx.fillStyle = CINK; ctx.fillRect(px - 5, py - 5, pw + 10, ph + 10);
+    ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+    ctx.fillStyle = '#1c0f52'; ctx.fillRect(px, py, pw, ph);
+    // tünel: dıştan içe, sırayla dolu konturlu halkalar; hepsi merkeze akar ve döner
+    const COLS = ['#2a1a8c', '#5a2fd6', '#16b3d8', '#2a1a8c', '#ff5fb0', '#5a2fd6', '#ffd83a', '#16b3d8'];
+    const N = 11, flow = t * 2.1, rings = [];
+    for (let i = 0; i < N; i++) { const z = ((i / N - flow) % 1 + 1) % 1; rings.push({ z, i }); }
+    rings.sort((a, b) => b.z - a.z);
+    ctx.lineJoin = 'round';
+    for (const ring of rings) {
+      const r = 10 + Math.pow(ring.z, 1.9) * 430, spin = ring.i * 0.7 + t * 3.2 * (ring.i % 2 ? 1 : -0.6);
       ctx.beginPath();
-      for (let j = 0; j <= 24; j++) {
-        const a = j / 24 * Math.PI * 2;
-        const ridge = r * (1 + 0.07 * Math.cos(a * 5 + i + t * 4));
-        const rx = Math.cos(a) * ridge, ry = Math.sin(a) * ridge;
-        if (j === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      for (let j = 0; j <= 28; j++) {
+        const a = j / 28 * TAU, rr = r * (1 + 0.11 * Math.cos(a * 6 + spin * 2) + 0.05 * Math.sin(a * 3 - spin));
+        const x = cx + Math.cos(a + spin * 0.2) * rr * 0.86, y = cy + Math.sin(a + spin * 0.2) * rr;
+        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
-      ctx.closePath();
-      ctx.strokeStyle = '#111a39'; ctx.lineWidth = 3 + z * 17; ctx.stroke();
-      ctx.strokeStyle = i % 3 === 0 ? '#ab9ad4' : '#65bcd9';
-      ctx.lineWidth = 1 + z * 5; ctx.stroke();
+      ctx.closePath(); ctx.fillStyle = COLS[ring.i % COLS.length]; ctx.fill();
+      ctx.lineWidth = 2 + ring.z * 5; ctx.strokeStyle = CINK; ctx.stroke();
     }
-    const streaks = G.lowFx ? 26 : 52;
-    for (let i = 0; i < streaks; i++) {
-      const a = hash(i + 81) * Math.PI * 2 + t * 0.44;
-      const z = (hash(i * 3.7 + 6) + t * (1.05 + hash(i * 8) * 0.8)) % 1;
-      const r = 25 + z ** 2 * spread;
-      const tail = 4 + z * z * 116;
-      const thick = 0.7 + z * z * 8;
-      ctx.save(); ctx.rotate(a);
-      ctx.globalAlpha = opacity * Math.sin(z * Math.PI) * 0.82;
-      ctx.fillStyle = ['#bdf5ff', '#64d7e8', '#c5abf0', '#ffd3a4'][i % 4];
-      poly([r - tail, 0, r, -thick, r + 6, 0, r, thick]);
+    if (C) C.ht(ctx, 'rad', '#0a0430', px - 60, py - 40, pw + 120, ph + 80, 0.8);
+    // hız çizgileri
+    const frame = Math.floor(G.t * 14);
+    ctx.beginPath();
+    for (let i = 0; i < 34; i++) {
+      const a = (i + hash(i + frame * 7) * 0.8) * TAU / 34, r0 = 70 + hash(i * 3 + frame) * 90;
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * 460, cy + Math.sin(a) * 460);
+    }
+    ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
+    // gemi: sarmal çizerek merkeze dalar, küçülür
+    const dive = clamp((t - 0.12) / 0.7, 0, 1), ang = -1.2 + dive * 6.2, rad = 150 * Math.pow(1 - dive, 1.25), sc = 2.3 * (1 - dive) + 0.25;
+    const sx = cx + Math.cos(ang) * rad * 0.86, sy0 = cy + Math.sin(ang) * rad;
+    ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) {      // arkasındaki iz
+      ctx.beginPath();
+      for (let k = 0; k <= 10; k++) {
+        const d = Math.max(0, dive - k * 0.022), a2 = -1.2 + d * 6.2, r2 = 150 * Math.pow(1 - d, 1.25);
+        const x = cx + Math.cos(a2) * r2 * 0.86, y = cy + Math.sin(a2) * r2;
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.strokeStyle = pass ? '#fff6c4' : CINK; ctx.lineWidth = (pass ? 3 : 7) * (0.4 + sc * 0.35); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    if (dive < 0.98) {
+      ctx.save(); ctx.translate(sx, sy0); ctx.rotate(ang + Math.PI * 1.02); ctx.scale(sc, sc);
+      if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else inkPoly([0, -15, 10, 9, -10, 9], '#ed8d43', 2);
       ctx.restore();
     }
+    // merkezde patlayan ışık: gemi içeri girince büyür
+    const pop = clamp((t - 0.74) / 0.2, 0, 1);
+    if (C) C.burst(ctx, cx, cy, 10 + pop * 120, 22 + pop * 260, 12, G.t * 2, '#ffffff');
+    ctx.restore();      // pano kırpması biter
+    if (C) {
+      C.sfx(ctx, 'VUUUŞ!', px + pw * 0.66, py + ph * 0.17, 50, 0.14, (t - 0.22) / 0.12, '#ffffff', '#7fd3ff');
+      C.caption(ctx, G.vault ? ['SOLUCAN DELİĞİ!', 'İLERİDE ALTIN KASASI...'] : ['SOLUCAN DELİĞİ!', 'KANYONUN ÖTE YAKASINA...'], px - 8, py + ph - 46, { a: clamp((t - 0.3) / 0.15, 0, 1), sizes: [28, 17], rot: -0.025, left: true, pad: 10 });
+    }
     ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = opacity;
-    const shipY = H * (0.77 - t * 0.32);
-    ctx.translate(x + (P.x - W / 2) * (1 - t) * 0.6, shipY);
-    ctx.scale(2.8 - t * 2.3, 2.8 - t * 2.3);
-    ctx.fillStyle = '#ffc27e'; poly([-5, 10, 5, 10, 0, 29]);
-    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t);
-    else { ctx.fillStyle = '#e97d43'; poly([0, -14, 9, 9, -9, 9]); }
-    ctx.restore();
+    const fl = clamp((t - 0.88) / 0.1, 0, 1) * clamp((1 - t) * 14, 0, 1);      // çıkış parlaması
+    if (fl > 0) { ctx.fillStyle = 'rgba(255,255,255,' + fl.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   }
 
   function render() {
