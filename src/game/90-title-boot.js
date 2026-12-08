@@ -295,70 +295,69 @@
     }
   }
 
-  function drawWormhole(time) {      // çizgi roman panosu: konturlu renk halkalarından tünel, içine dalan gemi
+  function drawWormhole(time) {      // pano içinde gerçekçi tünel: derin uzay, ışıldayan sarmal gaz, yıldız izleri, parlak çekirdek
     const t = 1 - time / WORMHOLE_DURATION, C = window.COMIC, TAU = Math.PI * 2;
     if (C) C.setFont(FONT);
     const back = (x) => { x = clamp(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
+    const rad = (x, y, r0, r1, stops) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r1); for (let i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g; };
     ctx.save();
     ctx.globalAlpha = clamp(Math.min(t * 9, (1 - t) * 12), 0, 1);
     ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, W, H);
     if (C) C.ht(ctx, 'rad', '#1e3560', -40, -40, W + 80, H + 80, 0.5);
-    // pano: yakınlaşarak girer, hafif eğik durur
     const e = t / 0.2, s = 0.3 + 0.7 * back(e), px = 18, py = 66, pw = W - 36, ph = H - 132, cx = W / 2, cy = py + ph * 0.46;
     ctx.translate(W / 2, H / 2); ctx.rotate(-0.035 + (1 - clamp(e, 0, 1)) * 0.45 + Math.sin(G.t * 0.7) * 0.004); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(px + 1, py + 3, pw + 16, ph + 16);
     ctx.fillStyle = '#f1eadb'; ctx.fillRect(px - 9, py - 9, pw + 18, ph + 18);
     ctx.fillStyle = CINK; ctx.fillRect(px - 5, py - 5, pw + 10, ph + 10);
     ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-    ctx.fillStyle = '#1c0f52'; ctx.fillRect(px, py, pw, ph);
-    // tünel: dıştan içe, sırayla dolu konturlu halkalar; hepsi merkeze akar ve döner
-    const COLS = ['#2a1a8c', '#5a2fd6', '#16b3d8', '#2a1a8c', '#ff5fb0', '#5a2fd6', '#ffd83a', '#16b3d8'];
-    const N = 11, flow = t * 2.1, rings = [];
-    for (let i = 0; i < N; i++) { const z = ((i / N - flow) % 1 + 1) % 1; rings.push({ z, i }); }
-    rings.sort((a, b) => b.z - a.z);
-    ctx.lineJoin = 'round';
-    for (const ring of rings) {
-      const r = 10 + Math.pow(ring.z, 1.9) * 430, spin = ring.i * 0.7 + t * 3.2 * (ring.i % 2 ? 1 : -0.6);
-      ctx.beginPath();
-      for (let j = 0; j <= 28; j++) {
-        const a = j / 28 * TAU, rr = r * (1 + 0.11 * Math.cos(a * 6 + spin * 2) + 0.05 * Math.sin(a * 3 - spin));
-        const x = cx + Math.cos(a + spin * 0.2) * rr * 0.86, y = cy + Math.sin(a + spin * 0.2) * rr;
-        if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    // derin uzay
+    ctx.fillStyle = rad(cx, cy, 10, 420, [0, '#0a0620', 0.35, '#0b1238', 0.7, '#070b22', 1, '#020308']); ctx.fillRect(px, py, pw, ph);
+    const speed = 0.6 + t * 1.6, spin = G.t * 0.9 + t * 4;
+    ctx.globalCompositeOperation = 'lighter';
+    // sarmal gaz kolları: merkeze doğru dönerek akan yumuşak ışık kümeleri
+    const blobs = G.lowFx ? 12 : 20, ARM = [['90,170,255', 0.2], ['170,110,255', 0.17], ['70,230,235', 0.14]];
+    for (let arm = 0; arm < 3; arm++) {
+      for (let i = 0; i < blobs; i++) {
+        const z = ((i / blobs + G.t * 0.16 * speed) % 1), r = 14 + Math.pow(1 - z, 2.1) * 400, a = spin + arm * TAU / 3 + Math.log(r + 6) * 2.3;
+        const x = cx + Math.cos(a) * r * 0.86, y = cy + Math.sin(a) * r, size = 14 + r * 0.42, al = ARM[arm][1] * Math.sin(z * Math.PI) * (0.7 + 0.3 * Math.sin(i * 2.1 + arm));
+        ctx.fillStyle = rad(x, y, 0, size, [0, 'rgba(' + ARM[arm][0] + ',' + al.toFixed(3) + ')', 1, 'rgba(' + ARM[arm][0] + ',0)']); ctx.fillRect(x - size, y - size, size * 2, size * 2);
       }
-      ctx.closePath(); ctx.fillStyle = COLS[ring.i % COLS.length]; ctx.fill();
-      ctx.lineWidth = 2 + ring.z * 5; ctx.strokeStyle = CINK; ctx.stroke();
     }
-    if (C) C.ht(ctx, 'rad', '#0a0430', px - 60, py - 40, pw + 120, ph + 80, 0.8);
-    // hız çizgileri
-    const frame = Math.floor(G.t * 14);
-    ctx.beginPath();
-    for (let i = 0; i < 34; i++) {
-      const a = (i + hash(i + frame * 7) * 0.8) * TAU / 34, r0 = 70 + hash(i * 3 + frame) * 90;
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * 460, cy + Math.sin(a) * 460);
+    // tünel duvarı: derinliğe göre incelen ışık halkaları
+    for (let i = 0; i < 9; i++) {
+      const z = ((i / 9 + G.t * 0.22 * speed) % 1), r = 12 + Math.pow(z, 2.2) * 420, al = Math.sin(z * Math.PI) * 0.34;
+      ctx.beginPath(); ctx.ellipse(cx, cy, r * 0.86, r, 0, 0, TAU);
+      ctx.strokeStyle = 'rgba(120,190,255,' + (al * 0.35).toFixed(3) + ')'; ctx.lineWidth = 3 + z * 16; ctx.stroke();
+      ctx.strokeStyle = 'rgba(215,240,255,' + al.toFixed(3) + ')'; ctx.lineWidth = 0.6 + z * 1.8; ctx.stroke();
     }
-    ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
-    // gemi: sarmal çizerek merkeze dalar, küçülür
-    const dive = clamp((t - 0.12) / 0.7, 0, 1), ang = -1.2 + dive * 6.2, rad = 150 * Math.pow(1 - dive, 1.25), sc = 2.3 * (1 - dive) + 0.25;
-    const sx = cx + Math.cos(ang) * rad * 0.86, sy0 = cy + Math.sin(ang) * rad;
-    ctx.lineCap = 'round';
-    for (let pass = 0; pass < 2; pass++) {      // arkasındaki iz
-      ctx.beginPath();
-      for (let k = 0; k <= 10; k++) {
-        const d = Math.max(0, dive - k * 0.022), a2 = -1.2 + d * 6.2, r2 = 150 * Math.pow(1 - d, 1.25);
-        const x = cx + Math.cos(a2) * r2 * 0.86, y = cy + Math.sin(a2) * r2;
-        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-      }
-      ctx.strokeStyle = pass ? '#fff6c4' : CINK; ctx.lineWidth = (pass ? 3 : 7) * (0.4 + sc * 0.35); ctx.stroke();
+    // yıldız izleri: merkezden dışa hızlanan çizgiler
+    const stars = G.lowFx ? 40 : 80; ctx.lineCap = 'round';
+    for (let i = 0; i < stars; i++) {
+      const a = hash(i * 7.3) * TAU + spin * 0.08, z = (hash(i * 3.1) + G.t * (0.35 + hash(i) * 0.5) * speed) % 1, r0 = 16 + z * z * 430, len = 2 + z * z * 46 * speed;
+      ctx.strokeStyle = 'rgba(' + (i % 5 ? '225,238,255' : '255,225,190') + ',' + (0.2 + 0.8 * z).toFixed(3) + ')'; ctx.lineWidth = 0.5 + z * 1.7;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0 * 0.86, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * (r0 + len) * 0.86, cy + Math.sin(a) * (r0 + len)); ctx.stroke();
     }
-    ctx.lineCap = 'butt';
+    // çekirdek: sıcak beyaz merkez, mavi hale, ince mercek halkası
+    const pop = clamp((t - 0.74) / 0.2, 0, 1), core = 26 + pop * 190 + Math.sin(G.t * 9) * 1.5;
+    ctx.fillStyle = rad(cx, cy, 0, core * 3.2, [0, 'rgba(120,170,255,0.5)', 0.4, 'rgba(90,110,255,0.16)', 1, 'rgba(60,60,200,0)']); ctx.fillRect(cx - core * 3.2, cy - core * 3.2, core * 6.4, core * 6.4);
+    ctx.fillStyle = rad(cx, cy, 0, core, [0, 'rgba(255,255,255,1)', 0.35, 'rgba(225,240,255,0.85)', 1, 'rgba(150,200,255,0)']); ctx.fillRect(cx - core, cy - core, core * 2, core * 2);
+    ctx.beginPath(); ctx.ellipse(cx, cy, core * 1.15 * 0.86, core * 1.15, 0, 0, TAU); ctx.strokeStyle = 'rgba(235,245,255,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(cx - core * 2.6, cy - 0.7, core * 5.2, 1.4);      // yatay mercek parlaması
+    // gemi: sarmal çizerek merkeze dalar, arkasında motor ışığı
+    const dive = clamp((t - 0.12) / 0.7, 0, 1), at = (d) => { const a2 = -1.2 + d * 6.2, r2 = 150 * Math.pow(1 - d, 1.25); return [cx + Math.cos(a2) * r2 * 0.86, cy + Math.sin(a2) * r2, a2]; };
+    const sc = 2.3 * (1 - dive) + 0.25;
+    for (let k = 14; k >= 1; k--) {
+      const [x, y] = at(Math.max(0, dive - k * 0.016)), size = (3 + sc * 5) * (1 - k / 15);
+      ctx.fillStyle = rad(x, y, 0, size * 2.2, [0, 'rgba(255,205,130,' + (0.5 * (1 - k / 15)).toFixed(3) + ')', 1, 'rgba(255,120,50,0)']); ctx.fillRect(x - size * 2.2, y - size * 2.2, size * 4.4, size * 4.4);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'butt';
     if (dive < 0.98) {
+      const [sx, sy0, ang] = at(dive);
       ctx.save(); ctx.translate(sx, sy0); ctx.rotate(ang + Math.PI * 1.02); ctx.scale(sc, sc);
       if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else inkPoly([0, -15, 10, 9, -10, 9], '#ed8d43', 2);
       ctx.restore();
     }
-    // merkezde patlayan ışık: gemi içeri girince büyür
-    const pop = clamp((t - 0.74) / 0.2, 0, 1);
-    if (C) C.burst(ctx, cx, cy, 10 + pop * 120, 22 + pop * 260, 12, G.t * 2, '#ffffff');
+    ctx.fillStyle = rad(cx, cy, ph * 0.3, ph * 0.72, [0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.6)']); ctx.fillRect(px, py, pw, ph);      // kenar karartması
     ctx.restore();      // pano kırpması biter
     if (C) {
       C.sfx(ctx, 'VUUUŞ!', px + pw * 0.66, py + ph * 0.17, 50, 0.14, (t - 0.22) / 0.12, '#ffffff', '#7fd3ff');
