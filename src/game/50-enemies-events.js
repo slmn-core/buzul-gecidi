@@ -104,8 +104,8 @@
     if (discharges.length > 8) discharges.shift();
     if (k === 1) {      // buz mızrağı: delici düz hatlar
       const lanes = c >= 1 ? 7 : c > 0.4 ? 5 : 3, dm = 2 + Math.floor(G.power / 4) + (c >= 1 ? 1 : 0);
-      G.fxFlash = 0.24; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 3);
-      for (let i = 0; i < lanes; i++) for (let q = 0; q < 4; q++) shots.push({ x: P.x + (i - (lanes - 1) / 2) * 13, wy: P.wy + 14 + q * 14, v: 720 + P.speed, vx: (i - (lanes - 1) / 2) * 9, dmg: dm, pierce: 99, pellet: true, lance: true });
+      G.fxFlash = 0.07; G.fxCol = BLAST_COLORS[k]; G.shake = Math.max(G.shake, 2);      // sade: hat başına tek uzun mızrak, hasar korunur
+      for (let i = 0; i < lanes; i++) shots.push({ x: P.x + (i - (lanes - 1) / 2) * 13, wy: P.wy + 20, v: 760 + P.speed, vx: (i - (lanes - 1) / 2) * 9, dmg: dm * 4, pierce: 99, pellet: true, lance: true });
     } else if (k === 2) {      // zincir şimşek
       const n = 6 + Math.round(c * 3) + Math.floor(G.power / 5), dm = 3 + Math.floor(G.power / 4) + (c >= 1 ? 2 : 0), hit = [];
       let fx = P.x, fw = P.wy + 14;

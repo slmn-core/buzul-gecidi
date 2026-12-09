@@ -513,6 +513,12 @@
       if (s.mine) continue;
       if (s.flame) { const k = s.life / 0.5; glow(s.x, y, 12 + (1 - k) * 34, k > 0.6 ? '224,255,196' : k > 0.3 ? BLAST_COLORS[4] : '39,160,113', 0.72 * k); continue; }
       const ux = s.vx || 0, uy = -(s.v - P.speed), ul = Math.hypot(ux, uy) || 1, tx = -ux / ul * 18, ty = -uy / ul * 18;
+      if (s.lance) {      // buz mızrağı: ince, uzun, soluk iz; hale yok
+        const g2 = ctx.createLinearGradient(s.x, y, s.x - ux / ul * 70, y - uy / ul * 70);
+        g2.addColorStop(0, 'rgba(200,240,255,0.55)'); g2.addColorStop(1, 'rgba(160,220,255,0)');
+        ctx.strokeStyle = g2; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(s.x, y); ctx.lineTo(s.x - ux / ul * 70, y - uy / ul * 70); ctx.stroke();
+        glow(s.x, y - 14, 7, '190,235,255', 0.35); continue;
+      }
       glow(s.x, y, s.lance ? 24 : s.star ? 18 : s.gold ? 18 : s.pellet ? 8 : 9, s.lance ? '150,230,255' : s.star ? '255,160,240' : s.gold ? '255,210,90' : s.dmg > 1 ? '255,170,110' : '255,220,140', 0.7);
       const g = ctx.createLinearGradient(s.x, y, s.x + tx, y + ty);
       const trail = s.lance ? BLAST_COLORS[1] : s.star ? BLAST_COLORS[3] : s.gold ? BLAST_COLORS[5] : s.mine ? BLAST_COLORS[7] : s.homing ? droneColors(G.sled)[2] : '255,198,138';
@@ -538,8 +544,8 @@
         ctx.save(); ctx.translate(s.x, y);
         if (s.lance) {
           ctx.rotate(Math.atan2(s.vx, s.v - P.speed));
-          ctx.fillStyle = '#86d8ff'; poly([0, -20, 4, -8, 2, 16, -2, 16, -4, -8]);
-          ctx.fillStyle = '#f2fdff'; poly([0, -17, 1.2, -7, 0, 10, -1.2, -7]);
+          ctx.fillStyle = 'rgba(120,200,240,0.9)'; poly([0, -24, 2.2, -10, 1.1, 18, -1.1, 18, -2.2, -10]);      // ince kristal iğne
+          ctx.fillStyle = '#f4fdff'; poly([0, -22, 0.7, -10, 0, 12, -0.7, -10]);
         } else {
           ctx.rotate(G.t * 3 + s.vx * 0.012);
           ctx.fillStyle = '#ffd5fb'; poly([0, -6, 1.8, -1.8, 5, 0, 1.8, 1.8, 0, 6, -1.8, 1.8, -5, 0, -1.8, -1.8]);
@@ -612,6 +618,20 @@
       const travel = 1 - (1 - progress) ** 2, spread = 0.8 + fx.charge * 0.33;
       const full = kind === 3, fan = kind === 6 ? 1.05 : kind === 1 || kind === 8 ? 0.42 : 1.1;
       const count = low ? 7 : 14;
+      if (kind === 1) {      // Kutup Tilkisi: bulut yok; kısa, keskin namlu çakması + birkaç buz kıymığı
+        const y0 = sy(fx.wy), a = (1 - progress) ** 2.2;
+        ctx.save(); ctx.translate(fx.x, y0); ctx.globalCompositeOperation = 'lighter';
+        const lg = ctx.createLinearGradient(0, 0, 0, -90 * (0.4 + travel));
+        lg.addColorStop(0, 'rgba(230,248,255,' + (0.7 * a).toFixed(3) + ')'); lg.addColorStop(1, 'rgba(160,220,255,0)');
+        ctx.fillStyle = lg; ctx.fillRect(-1.5 - 30 * fx.charge * travel, -90 * (0.4 + travel), 3 + 60 * fx.charge * travel, 90 * (0.4 + travel));
+        glow(0, -3, 10 + 6 * travel, '220,245,255', 0.5 * a);
+        ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(235,250,255,' + (0.85 * a).toFixed(3) + ')';
+        for (let i = 0; i < 6; i++) {
+          const an = -Math.PI / 2 + (hash(i * 13 + 5) - 0.5) * 1.6, rr = 6 + travel * (18 + 22 * hash(i * 7 + 3));
+          ctx.save(); ctx.translate(Math.cos(an) * rr, Math.sin(an) * rr); ctx.rotate(an + Math.PI / 2); ctx.fillRect(-0.6, -2.5, 1.2, 5); ctx.restore();
+        }
+        ctx.restore(); continue;
+      }
       ctx.save();
       ctx.translate(fx.x, sy(fx.wy));
 
