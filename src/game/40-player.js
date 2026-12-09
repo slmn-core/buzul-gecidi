@@ -291,9 +291,9 @@
         return;
       }
       G.continueGear = null;
-      if (G.sec === 3 && G.mode === 'playing' && !G.daily && !G.weekly
-          && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        G.wormhole = WORMHOLE_DURATION;
+      if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec >= 10 && G.sec % 10 === 0) {      // Tünel Koşusu: 10. etaptan sonra her 10 etapta bir
+        startTunnel();
+        return;
       }
       for (let i = 0; i < 22; i++) {
         const sx = i % 2 ? W / 2 - GATE : W / 2 + GATE;

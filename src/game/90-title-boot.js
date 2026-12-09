@@ -367,7 +367,7 @@
     ctx.restore();      // pano kırpması biter
     if (C) {
       C.sfx(ctx, 'VUUUŞ!', px + pw * 0.66, py + ph * 0.17, 50, 0.14, (t - 0.22) / 0.12, '#ffffff', '#7fd3ff');
-      C.caption(ctx, G.vault ? ['SOLUCAN DELİĞİ!', 'İLERİDE ALTIN KASASI...'] : ['SOLUCAN DELİĞİ!', 'KANYONUN ÖTE YAKASINA...'], px - 8, py + ph - 46, { a: clamp((t - 0.3) / 0.15, 0, 1), sizes: [28, 17], rot: -0.025, left: true, pad: 10 });
+      C.caption(ctx, G.vault ? ['SOLUCAN DELİĞİ!', 'İLERİDE ALTIN KASASI...'] : G.tunnel ? ['SOLUCAN DELİĞİ!', 'TÜNEL KOŞUSU BAŞLIYOR...'] : ['SOLUCAN DELİĞİ!', 'KANYONUN ÖTE YAKASINA...'], px - 8, py + ph - 46, { a: clamp((t - 0.3) / 0.15, 0, 1), sizes: [28, 17], rot: -0.025, left: true, pad: 10 });
     }
     ctx.restore();
     const fl = clamp((t - 0.88) / 0.1, 0, 1) * clamp((1 - t) * 14, 0, 1);      // çıkış parlaması
@@ -379,6 +379,12 @@
     ctx.textBaseline = 'alphabetic';
     if (G.mode === 'playing' && G.vault) {
       drawGoldVault();
+      if (G.wormhole > 0) drawWormhole(G.wormhole);
+      text(VERSION, W - 6, H - 5, 12, '#ffffff', 'right', 700);
+      return;
+    }
+    if (G.mode === 'playing' && G.tunnel) {
+      drawTunnel();
       if (G.wormhole > 0) drawWormhole(G.wormhole);
       text(VERSION, W - 6, H - 5, 12, '#ffffff', 'right', 700);
       return;

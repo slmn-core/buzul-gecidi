@@ -307,7 +307,7 @@
 
   // Nükleer patlama: ekrandaki düşmanları, ışık çitlerini ve mermileri siler (girdap kalır, bekçi hasar alır)
   function nuke(free) {
-    if (G.mode !== 'playing' || G.vault) return;
+    if (G.mode !== 'playing' || G.vault || G.tunnel) return;
     let useBank = false;
     if (G.nukeCd > 0 && !free) { if (G.nukeBank > 0) { G.nukeBank--; useBank = true; pop(P.x, P.wy + 40, 'EKSTRA FIRTINA', '#7dffb0'); } else { A.play('deny'); return; } }
     for (let i = 0; i < ents.length; i++) {
