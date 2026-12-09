@@ -170,7 +170,7 @@
     g.addColorStop(0, 'rgba(2,6,12,0)'); g.addColorStop(1, 'rgba(2,6,12,' + (0.2 + 0.35 * G.night) + ')');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     if (G.flash > 0) { ctx.fillStyle = 'rgba(255,236,190,' + (G.flash * 0.5) + ')'; ctx.fillRect(0, 0, W, H); }
-    if (G.fxFlash > 0) { ctx.fillStyle = 'rgba(' + (G.fxCol || '255,255,255') + ',' + (G.fxFlash * 0.32) + ')'; ctx.fillRect(0, 0, W, H); }      // özel yaylım parlaması
+    if (G.fxFlash > 0) { ctx.fillStyle = 'rgba(' + (G.fxCol || '255,255,255') + ',' + (G.fxFlash * 0.11) + ')'; ctx.fillRect(0, 0, W, H); }      // özel yaylım parlaması
     if (G.edge > 0) {      // bekçiye isabet: ekran kenarı kısa parlar
       const eg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72);
       eg.addColorStop(0, 'rgba(255,120,80,0)'); eg.addColorStop(1, 'rgba(255,120,80,' + (G.edge * 4.5) + ')');
