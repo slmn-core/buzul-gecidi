@@ -724,7 +724,7 @@
       T('ETAP ' + (G.sec + 1) + ' / ' + MAXLV, 600, 44, '#ffd95a');
       if (window.COS) { x.save(); x.translate(240, 820); x.scale(7, 7); COS.drawSled(x, G.sled, 3, G.t); x.restore(); COS.drawAvatar(x, G.av, 480, 800, 100, G.t); T(COS.SLEDS[G.sled].name, 960, 34, '#ffffff'); T(COS.AVATARS[G.av].name, 1000, 28, '#ffe9b8', 500); }
       T('EN İYİ  ' + String(G.hi).padStart(6, '0'), 1100, 32, '#ffcf8a', 500);
-      T('slmncmgl.github.io/buzul-gecidi', 1200, 28, 'rgba(190,215,240,0.8)', 500);
+      T('slmn-core.github.io/buzul-gecidi', 1200, 28, 'rgba(190,215,240,0.8)', 500);
       c.toBlob(function (blob) {
         if (!blob) return;
         const file = new File([blob], 'buzul-gecidi-skor.png', { type: 'image/png' });

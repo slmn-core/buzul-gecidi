@@ -13,7 +13,7 @@
    2) Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID
         - Application type: Web application
         - Authorized JavaScript origins:
-              https://slmncmgl.github.io
+              https://slmn-core.github.io
               http://localhost:8790
         - Authorized redirect URIs:
               https://<proj>.supabase.co/auth/v1/callback
@@ -25,9 +25,9 @@
         - Client ID (for OAuth) alanına Google Client ID'yi, Client Secret alanına Secret'ı yapıştır → Save.
 
    4) Supabase → Authentication → URL Configuration
-        - Site URL     : https://slmncmgl.github.io/buzul-gecidi/
-        - Redirect URLs: https://slmncmgl.github.io/buzul-gecidi/
-                         https://slmncmgl.github.io/buzul-gecidi/**
+        - Site URL     : https://slmn-core.github.io/buzul-gecidi/
+        - Redirect URLs: https://slmn-core.github.io/buzul-gecidi/
+                         https://slmn-core.github.io/buzul-gecidi/**
                          http://localhost:*
         (Giriş sonrası tarayıcı bu adreslere geri döner; listede olmayan adrese dönüş reddedilir.
          Yerel port joker: "http://localhost:*" tüm portları kapsar; alt yol gerekirse sonuna "/" + iki yıldız ekle.)
