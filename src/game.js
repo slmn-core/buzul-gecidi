@@ -2426,7 +2426,7 @@
     const damageFloor = 3.5 * fDmgAt(levels.dmg) * Math.sqrt(fRateAt(levels.rate) / FT.FIRE0) / (1 + 0.008 * levels.dmg);
     return Math.max(baseline, damageFloor);
   }
-  const fHpAt = (w) => F.openingHp * FT.HP_GROW ** Math.min(8, w - F.startWave) * 1.05 ** Math.max(0, w - F.startWave - 8) * fWallStrength();
+  const fHpAt = (w) => F.openingHp * FT.HP_GROW ** Math.min(8, w - F.startWave) * 1.07 ** Math.max(0, w - F.startWave - 8) * fWallStrength();
   const fCryAt = (w) => Math.ceil(1 + 0.24 * (w - 1) + 0.46 * Math.sqrt(w - 1));
   const fSpeedAt = (w) => Math.min(96, 40 + 1.4 * w);      // hızlı akış
 
