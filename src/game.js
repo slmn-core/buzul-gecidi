@@ -1708,7 +1708,6 @@
         startGoldVault();
         return;
       }
-      G.continueGear = null;
       if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec >= 10 && G.sec % 10 === 0) {      // Tünel Koşusu: 10. etaptan sonra her 10 etapta bir
         startTunnel();
         return;
@@ -5440,7 +5439,7 @@
       A.play('coin', { x: P.x });
     }
     if (vault.collect <= 0) {
-      G.vault = null; G.continueGear = null;
+      G.vault = null;
       touch.dx = 0;
       setBanner(G.sec);
       cloudPush();
@@ -5708,7 +5707,7 @@
     if (tn.time <= 0 && !tn.gates.length) {
       tn.end -= dt;
       if (tn.end <= 0) {
-        G.tunnel = null; G.continueGear = null;
+        G.tunnel = null;
         touch.dx = 0;
         setBanner(G.sec);
         cloudPush();

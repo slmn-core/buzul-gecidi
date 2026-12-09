@@ -102,7 +102,7 @@
       A.play('coin', { x: P.x });
     }
     if (vault.collect <= 0) {
-      G.vault = null; G.continueGear = null;
+      G.vault = null;
       touch.dx = 0;
       setBanner(G.sec);
       cloudPush();

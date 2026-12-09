@@ -63,7 +63,7 @@
     if (tn.time <= 0 && !tn.gates.length) {
       tn.end -= dt;
       if (tn.end <= 0) {
-        G.tunnel = null; G.continueGear = null;
+        G.tunnel = null;
         touch.dx = 0;
         setBanner(G.sec);
         cloudPush();

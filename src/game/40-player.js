@@ -290,7 +290,6 @@
         startGoldVault();
         return;
       }
-      G.continueGear = null;
       if (!G.daily && !G.weekly && !G.endless && !G.cheated && G.sec >= 10 && G.sec % 10 === 0) {      // Tünel Koşusu: 10. etaptan sonra her 10 etapta bir
         startTunnel();
         return;
