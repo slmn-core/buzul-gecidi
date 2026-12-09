@@ -117,10 +117,13 @@
       let best = -Infinity, cardScore = -Infinity, cardX = null, threatScore = -Infinity, threatX = null;
       const cardPriorityY = FT.LINE_Y - 3 * FT.ROW_GAP;
       F.autoX = F.x;
+      let danger = null, dangerY = FT.LINE_Y - 2.5 * FT.ROW_GAP;      // üsse en yakın buz: her şeyden önce o kırılır
       for (const b of F.blocks) {
         if (b.h <= 0 || b.y - fBH(b) / 2 > FT.SHIP_Y - 18) continue;
         const x = b.boss ? clamp(F.x, b.x - 115, b.x + 115) : b.x + (b.weakOffset || 0);
-        const score = b.y - Math.abs(x - F.x) * 0.8 + (b.boss ? 60 : 0);
+        const bottom = b.y + fBH(b) / 2;
+        if (bottom > dangerY || (danger && bottom === dangerY && Math.abs(x - F.x) < Math.abs(danger - F.x))) { dangerY = bottom; danger = x; }
+        const score = b.y * 2.5 - Math.abs(x - F.x) * 0.5 + (b.boss ? 60 : 0);      // alt sıra yandaki üst sıradan hep önce gelir
         if (score > best) { best = score; F.autoX = x; }
         if (b.y >= H / 2 && score > threatScore) { threatScore = score; threatX = x; }
         const usableCard = b.y >= cardPriorityY && b.mod && fortCardAvailable(b.mod);
@@ -138,7 +141,8 @@
         const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
-      if (turretDrop) F.autoX = turretDrop.x;
+      if (danger !== null) F.autoX = danger;
+      else if (turretDrop) F.autoX = turretDrop.x;
       else if (cardX !== null) F.autoX = cardX;
       else if (!collecting) F.autoX = threatX ?? F.autoX;
     }
