@@ -20,7 +20,7 @@
   const MAG_DROP = 0.0225, MAG_MAX = 3, MAG_R = [0, 43, 58, 75], MAG_T = [0, 6, 9, 12];      // mıknatıs: %5 düşer; 3 kademe: çekim yarıçapı ve süresi (sn)
   const WING_DROP = 0.0225, WING_MAX = 3, SHIELD_MAX = 1, SHIELD_SHARE = 0.25;      // kanat yardımcıları: %5 (3 kademe); güçlendirmelerin dörtte biri kalkan
   const POWER_DROP = 0.06, POWER_MAX = 16, BOSS_EVERY = 10;      // silah 16 kademe
-  const shotCount = () => G.power >= 9 ? 4 : G.power >= 6 ? 3 : G.power >= 4 || continueGear()?.double ? 2 : 1;
+  const shotCount = () => G.power >= 6 ? 3 : G.power >= 4 || continueGear()?.double ? 2 : 1;
   const fireRate = () => Math.min(9.5, 3 + 1.5 * Math.min(G.power, 3) + 0.2 * Math.max(0, G.power - 3)) * (G.sled === 2 ? 1.15 : 1) * (G.av === 6 ? prv('rate') : 1);      // Kızıl Şimşek: +%15 · Kıvılcım: +%10/15/15 (rütbeye göre)      // atış/sn: 1-3. kademe hızlandırır
   const blastCdMax = () => Math.max(5, BLAST_CD * (1 - 0.04 * G.power)) * (G.sled === 1 ? 0.75 : 1);      // Kutup Tilkisi: −%25
   const nukeCdMax = () => Math.max(30, NUKE_CD * (1 - 0.05 * G.power)) * (G.av === 1 ? prv('nuke') : 1);      // Roket: −%40/50/60 (rütbeye göre)
@@ -1565,10 +1565,8 @@
       if (P.fireCd > 0 || normalShots() >= 60) return;
       const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? prv('dmg') : 0);
       G.st.shots += n;       // +%50: çift, +%100: üçlü, +%125: çift hasar, +%200: dörtlü, +%250: üç kat hasar
-      const pierce = G.power >= 13 ? 1 : 0;
-      for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce });
-      if (G.power >= 11) for (let q = -1; q <= 1; q += 2) shots.push({ x: P.x + q * 12, wy: P.wy + 10, v: 410 + P.speed, vx: q * (G.power >= 15 ? 150 : 110), dmg: dm, pierce: pierce, side: true });
-      if (G.power >= 15) for (let q = -1; q <= 1; q += 2) shots.push({ x: P.x + q * 14, wy: P.wy + 10, v: 430 + P.speed, vx: q * 55, dmg: dm, pierce: pierce, side: true });
+      const pierce = G.power >= 14 ? 1 : 0, bounce = G.power >= 12 ? 2 : G.power >= 8 ? 1 : 0;      // en çok üçlü namlu; seken ve delici mermi kademeleri
+      for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce, bounce: bounce });
       P.fireCd = 1 / fireRate();
       A.play(n > 1 ? 'shoot2' : 'shoot');
     };
@@ -1733,7 +1731,7 @@
   function powerUp() {
     if (G.power >= POWER_MAX) { overNuke(); return; }
     G.power++;
-    const NAMES = { 1: 'HIZLI ATIŞ', 2: 'HIZLI ATIŞ II', 3: 'HIZLI ATIŞ III', 4: 'ÇİFT ATIŞ', 5: 'ÇİFT YAYLIM', 6: 'ÜÇLÜ ATIŞ', 9: 'DÖRTLÜ ATIŞ', 10: 'ÜÇLÜ YAYLIM', 11: 'ÇAPRAZ ATIŞ', 13: 'DELİCİ MERMİ', 15: 'YELPAZE ATIŞ', 16: 'TAM GÜÇ' };
+    const NAMES = { 1: 'HIZLI ATIŞ', 2: 'HIZLI ATIŞ II', 3: 'HIZLI ATIŞ III', 4: 'ÇİFT ATIŞ', 5: 'GÜÇLÜ MERMİ', 6: 'ÜÇLÜ ATIŞ', 8: 'SEKEN MERMİ', 10: 'GÜÇLÜ MERMİ II', 12: 'ÇİFT SEKME', 14: 'DELİCİ MERMİ', 15: 'GÜÇLÜ MERMİ III', 16: 'TAM GÜÇ' };
     const msg = NAMES[G.power] || 'SİLAH GÜÇLENDİ';
     pop(P.x, P.wy + 34, msg, '#ff9a4d');
     G.flash = Math.max(G.flash, 0.2);
@@ -2194,7 +2192,7 @@
     gate: { t: 'FENER', ic: 'gate', d: ['Her fener yoldaki bir karakol ve kayıt noktası.', '100. etap Ana Üs: oraya varınca görev biter.'] },
     boss: { t: 'BEKÇİ!', ic: 'boss', d: ['Her 10 etapta bir bekçi gelir.', 'Kırmızı uyarılar özel saldırıdır: yeşil alana kaç.'] }
   };
-  const PW_TIP = { pw: ['SİLAH GÜÇLENDİ', 'Her turuncu kutu silahını bir kademe büyütür:', 'hızlı atış, çift, üçlü… 16 kademe.'], sh: ['KALKAN', 'Bir darbeyi emer.', 'Kırılınca kısa süre dokunulmaz olursun.'], wing: ['YARDIMCI DRONLAR', 'İki yanında uçup güdümlü füze atarlar.', 'Değdikleri güçlendirmeyi de toplarlar.'],
+  const PW_TIP = { pw: ['SİLAH GÜÇLENDİ', 'Her turuncu kutu silahını bir kademe büyütür:', 'hızlı atış, çift, üçlü, seken ve delici mermi.'], sh: ['KALKAN', 'Bir darbeyi emer.', 'Kırılınca kısa süre dokunulmaz olursun.'], wing: ['YARDIMCI DRONLAR', 'İki yanında uçup güdümlü füze atarlar.', 'Değdikleri güçlendirmeyi de toplarlar.'],
     mag: ['MIKNATIS', 'Yakındaki altın ve kutuları sana çeker.', 'Üç kademe; her kademede menzil artar.'], wd: ['RÜZGÂR KALKANI', 'Ölene kadar rüzgâr seni itemez.', ''], sk: ['SÜZÜLME MOTORU', 'Kıyıya çarpınca bir kez üstünden süzülürsün.', 'Karada 5 saniyeden fazla kalma!'],
     tm: ['ZAMAN YAVAŞLADI', '4 saniye düşmanlar ve mermiler yavaş.', 'Sen normal hızdasın.'], gh: ['HAYALET', '6 saniye kıyılardan geçebilirsin.', ''], x2: ['ÇİFT PUAN', '10 saniye tüm puanlar iki kat.', ''], fu: ['YAKIT DOLUMU', 'Deposu anında doldurur.', ''] };
   for (const k in PW_TIP) TIPS['pw_' + k] = { t: PW_TIP[k][0], ic: 'pwk', d: PW_TIP[k].slice(1).filter(Boolean) };
@@ -2369,7 +2367,7 @@
   const FORT_CARD_CAP = { dd: 4, multi: 2, drone2: 3, turret: FTURRET.MAX * 2 };
   const FMOD_HUD = [...FMOD_KEYS, 'turret'];
   const FMOD_FALLBACK = { turret: ['NÖBET TARETİ'], dd: ['AĞIR MERMİ', 'her kart kalıcı hasar ekler'], crit: ['KRİTİK YAĞMURU', '10 sn +%25 şans, ×5'], pierce: ['DELİCİ', '10 sn mermi bir bloğu deler'],
-    multi: ['YELPAZE ATIŞ', 'ilk kart çift, ikinci kart üçlü atış açar'], drone2: ['KANAT DRONU', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
+    multi: ['ÜÇLÜ NAMLU', 'ilk kart çift, ikinci kart üçlü atış açar'], drone2: ['KANAT DRONU', 'ilk kart sol, ikinci kart sağ dronu açar'], chain: ['ZİNCİR', '10 sn %30 sıçrama'], freeze: ['DONDURMA', '5 sn bloklar durur'] };
   const FMOD_COL = { turret: '#8de4ef', drone2: '#7dffb0', dd: '#ff9a4d', crit: '#ffe14d', pierce: '#7fe6ff', multi: '#7dffb0', chain: '#c48bff', freeze: '#bfe9ff' };
   const fmodName = (k) => FGOLD[k]?.name || FMOD_FALLBACK[k][0];
   const fLv = (k) => F.mods[k] || 0;
@@ -2968,8 +2966,9 @@
     const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
     const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
     const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
-    if (multi !== 1) add(0, 0);
-    if (multi > 0) { add(-9, -70); add(9, 70); }
+    if (multi === 1) { add(-7, 0); add(7, 0); }      // paralel namlular: yelpaze yok
+    else if (multi >= 2) { add(-12, 0); add(0, 0); add(12, 0); }
+    else add(0, 0);
   }
   const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4]];
   function fDronePos(i) {
@@ -4627,7 +4626,7 @@
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
     ['dd', 'AĞIR MERMİ', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
-    ['multi', 'YELPAZE ATIŞ', 'İlk kart çift, ikinci kart üçlü atış açar.'],
+    ['multi', 'ÜÇLÜ NAMLU', 'İlk kart çift, ikinci kart üçlü atış açar.'],
     ['drone2', 'KANAT DRONU', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'NÖBET TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
     ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Her 5. sıradaki kartın takviye olma şansı %0,5.'],
@@ -5086,7 +5085,16 @@
       for (let j = shots.length - 1; j >= 0; j--) {
         const s = shots[j];
         if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
-          if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
+          let bounced = false;
+          if (s.bounce > 0) {      // seken mermi: en yakın başka düşmana yönelir
+            let tgt = null, bd = 240;
+            for (let q = 0; q < ents.length; q++) {
+              const o = ents[q]; if (o === e || o.dead || o.type === 'beam' || o.type === 'whirl' || o.sub > 0.5) continue;
+              const d = Math.hypot(o.x - s.x, o.wy - s.wy); if (d < bd) { bd = d; tgt = o; }
+            }
+            if (tgt) { const sp = 460; s.vx = (tgt.x - s.x) / bd * sp; s.v = (tgt.wy - s.wy) / bd * sp + P.speed; s.bounce--; s.last = e; s.ric = true; bounced = true; }
+          }
+          if (!bounced) { if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1); }
           e.hp -= Math.round((s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1));      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }

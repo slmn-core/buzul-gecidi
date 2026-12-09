@@ -149,7 +149,16 @@
       for (let j = shots.length - 1; j >= 0; j--) {
         const s = shots[j];
         if (!s.mine && !(e.sub > 0.5) && s.last !== e && Math.abs(s.x - e.x) < e.hw + 2 && Math.abs(s.wy - e.wy) < e.hh + 6) {
-          if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1);
+          let bounced = false;
+          if (s.bounce > 0) {      // seken mermi: en yakın başka düşmana yönelir
+            let tgt = null, bd = 240;
+            for (let q = 0; q < ents.length; q++) {
+              const o = ents[q]; if (o === e || o.dead || o.type === 'beam' || o.type === 'whirl' || o.sub > 0.5) continue;
+              const d = Math.hypot(o.x - s.x, o.wy - s.wy); if (d < bd) { bd = d; tgt = o; }
+            }
+            if (tgt) { const sp = 460; s.vx = (tgt.x - s.x) / bd * sp; s.v = (tgt.wy - s.wy) / bd * sp + P.speed; s.bounce--; s.last = e; s.ric = true; bounced = true; }
+          }
+          if (!bounced) { if (s.pierce > 0) { s.pierce--; s.last = e; } else shots.splice(j, 1); }
           e.hp -= Math.round((s.dmg || 1) * (e.armorOpen > 0 ? 1.65 : 1) * (e.type === 'boss' && G.sled === 4 ? 1.25 : 1));      // Zümrüt Ejder: bekçiye +%25
           if (e.hp <= 0) kill(e, true);
           else { e.flash = 0.14; A.play('hit', { x: e.x }); boom(s.x, s.wy, 5, ['#ffffff', '#ffd27a'], 60); if (e.type === 'boss') G.edge = 0.1; G.st.hits++; }

@@ -12,7 +12,7 @@
   function powerUp() {
     if (G.power >= POWER_MAX) { overNuke(); return; }
     G.power++;
-    const NAMES = { 1: 'HIZLI ATIŞ', 2: 'HIZLI ATIŞ II', 3: 'HIZLI ATIŞ III', 4: 'ÇİFT ATIŞ', 5: 'ÇİFT YAYLIM', 6: 'ÜÇLÜ ATIŞ', 9: 'DÖRTLÜ ATIŞ', 10: 'ÜÇLÜ YAYLIM', 11: 'ÇAPRAZ ATIŞ', 13: 'DELİCİ MERMİ', 15: 'YELPAZE ATIŞ', 16: 'TAM GÜÇ' };
+    const NAMES = { 1: 'HIZLI ATIŞ', 2: 'HIZLI ATIŞ II', 3: 'HIZLI ATIŞ III', 4: 'ÇİFT ATIŞ', 5: 'GÜÇLÜ MERMİ', 6: 'ÜÇLÜ ATIŞ', 8: 'SEKEN MERMİ', 10: 'GÜÇLÜ MERMİ II', 12: 'ÇİFT SEKME', 14: 'DELİCİ MERMİ', 15: 'GÜÇLÜ MERMİ III', 16: 'TAM GÜÇ' };
     const msg = NAMES[G.power] || 'SİLAH GÜÇLENDİ';
     pop(P.x, P.wy + 34, msg, '#ff9a4d');
     G.flash = Math.max(G.flash, 0.2);
@@ -473,7 +473,7 @@
     gate: { t: 'FENER', ic: 'gate', d: ['Her fener yoldaki bir karakol ve kayıt noktası.', '100. etap Ana Üs: oraya varınca görev biter.'] },
     boss: { t: 'BEKÇİ!', ic: 'boss', d: ['Her 10 etapta bir bekçi gelir.', 'Kırmızı uyarılar özel saldırıdır: yeşil alana kaç.'] }
   };
-  const PW_TIP = { pw: ['SİLAH GÜÇLENDİ', 'Her turuncu kutu silahını bir kademe büyütür:', 'hızlı atış, çift, üçlü… 16 kademe.'], sh: ['KALKAN', 'Bir darbeyi emer.', 'Kırılınca kısa süre dokunulmaz olursun.'], wing: ['YARDIMCI DRONLAR', 'İki yanında uçup güdümlü füze atarlar.', 'Değdikleri güçlendirmeyi de toplarlar.'],
+  const PW_TIP = { pw: ['SİLAH GÜÇLENDİ', 'Her turuncu kutu silahını bir kademe büyütür:', 'hızlı atış, çift, üçlü, seken ve delici mermi.'], sh: ['KALKAN', 'Bir darbeyi emer.', 'Kırılınca kısa süre dokunulmaz olursun.'], wing: ['YARDIMCI DRONLAR', 'İki yanında uçup güdümlü füze atarlar.', 'Değdikleri güçlendirmeyi de toplarlar.'],
     mag: ['MIKNATIS', 'Yakındaki altın ve kutuları sana çeker.', 'Üç kademe; her kademede menzil artar.'], wd: ['RÜZGÂR KALKANI', 'Ölene kadar rüzgâr seni itemez.', ''], sk: ['SÜZÜLME MOTORU', 'Kıyıya çarpınca bir kez üstünden süzülürsün.', 'Karada 5 saniyeden fazla kalma!'],
     tm: ['ZAMAN YAVAŞLADI', '4 saniye düşmanlar ve mermiler yavaş.', 'Sen normal hızdasın.'], gh: ['HAYALET', '6 saniye kıyılardan geçebilirsin.', ''], x2: ['ÇİFT PUAN', '10 saniye tüm puanlar iki kat.', ''], fu: ['YAKIT DOLUMU', 'Deposu anında doldurur.', ''] };
   for (const k in PW_TIP) TIPS['pw_' + k] = { t: PW_TIP[k][0], ic: 'pwk', d: PW_TIP[k].slice(1).filter(Boolean) };

@@ -147,10 +147,8 @@
       if (P.fireCd > 0 || normalShots() >= 60) return;
       const n = shotCount(), dm = 1 + Math.floor(G.power / 5) + (G.power >= POWER_MAX ? 1 : 0) + (G.av === 6 ? prv('dmg') : 0);
       G.st.shots += n;       // +%50: çift, +%100: üçlü, +%125: çift hasar, +%200: dörtlü, +%250: üç kat hasar
-      const pierce = G.power >= 13 ? 1 : 0;
-      for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce });
-      if (G.power >= 11) for (let q = -1; q <= 1; q += 2) shots.push({ x: P.x + q * 12, wy: P.wy + 10, v: 410 + P.speed, vx: q * (G.power >= 15 ? 150 : 110), dmg: dm, pierce: pierce, side: true });
-      if (G.power >= 15) for (let q = -1; q <= 1; q += 2) shots.push({ x: P.x + q * 14, wy: P.wy + 10, v: 430 + P.speed, vx: q * 55, dmg: dm, pierce: pierce, side: true });
+      const pierce = G.power >= 14 ? 1 : 0, bounce = G.power >= 12 ? 2 : G.power >= 8 ? 1 : 0;      // en çok üçlü namlu; seken ve delici mermi kademeleri
+      for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce, bounce: bounce });
       P.fireCd = 1 / fireRate();
       A.play(n > 1 ? 'shoot2' : 'shoot');
     };

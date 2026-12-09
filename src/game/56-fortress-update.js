@@ -87,8 +87,9 @@
     const bonusPerCard = Math.max(1, Math.round(fDmgAt(F.sv.levels.dmg) * (drone ? 0.125 : 0.25)));
     const damage = Math.max(1, Math.round(dmg)) + fLv('dd') * bonusPerCard;
     const add = (ox, vx) => { if (F.shots.length < FT.MAX_SHOTS) F.shots.push({ x: x + ox, y: y, vx: drone ? 0 : vx, vy: drone ? -FORT_DRONE_FLIGHT.speed : -FT.SHOT_V, dmg: damage, pierce: pierce, last: 0, drone: drone, homing: drone }); };
-    if (multi !== 1) add(0, 0);
-    if (multi > 0) { add(-9, -70); add(9, 70); }
+    if (multi === 1) { add(-7, 0); add(7, 0); }      // paralel namlular: yelpaze yok
+    else if (multi >= 2) { add(-12, 0); add(0, 0); add(12, 0); }
+    else add(0, 0);
   }
   const FORT_DRONE_OFFSETS = [[-23, 4], [23, 4]];
   function fDronePos(i) {

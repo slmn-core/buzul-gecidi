@@ -70,7 +70,7 @@
   for (const p of PW_CARDS) CODEX.push({ k: 'pw_' + p[0], n: p[1], c: 'GÜÇLENDİRME', d: p[2], hp: 0, atk: 0, spd: 0, dng: 0, pts: 0, from: 1, power: true });
   const FORT_POWER_CARDS = [
     ['dd', 'AĞIR MERMİ', 'Gemi ve drona kart başına en az 1 hasar ekler. Turda en fazla 4 kart.'],
-    ['multi', 'YELPAZE ATIŞ', 'İlk kart çift, ikinci kart üçlü atış açar.'],
+    ['multi', 'ÜÇLÜ NAMLU', 'İlk kart çift, ikinci kart üçlü atış açar.'],
     ['drone2', 'KANAT DRONU', 'İlk kart sol dronu, ikinci kart sağ dronu açar. Üçüncü kart ikisini güçlendirir.'],
     ['turret', 'NÖBET TARETİ', 'Taret kurar ve yükseltir. Sol taret 5 olunca sağ açılır.'],
     ['assist', 'TAKVİYE ÇAĞRISI', 'Rastgele bir pilot gelir ve özel saldırısını bir kez yapar. Her 5. sıradaki kartın takviye olma şansı %0,5.'],
