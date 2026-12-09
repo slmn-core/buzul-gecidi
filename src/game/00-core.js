@@ -130,7 +130,7 @@
   // ------------------------------------------------------------ durum
   // Gemi ve pilot kartları: açılma seviyesi, rol etiketleri, özel yaylım ve artı
   const SHIP_INFO = [
-    { req: 1, tags: ['DENGELİ'], sp: 'Klasik saçma: güçlendikçe 2-3-4 dalga', pa: 'Her işe yarar' },
+    { req: 1, tags: ['DENGELİ'], sp: 'Düz saçma: yan yana fişek duvarı', pa: 'Her işe yarar' },
     { req: 2, tags: ['HIZLI', 'DELİCİ'], sp: 'Buz mızrağı: düz hatta her şeyi deler', pa: 'Patlama %25 daha çabuk dolar' },
     { req: 4, tags: ['SALDIRI', 'ZİNCİR'], sp: 'Zincir şimşek: düşmandan düşmana seker', pa: 'Atış hızı +%15' },
     { req: 6, tags: ['SAVUNMA', 'KONTROL'], sp: 'Yıldız halkası: 360° patlama, mermileri siler', pa: 'Kalkan daha sık düşer' },

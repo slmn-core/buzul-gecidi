@@ -131,7 +131,7 @@
   // ------------------------------------------------------------ durum
   // Gemi ve pilot kartları: açılma seviyesi, rol etiketleri, özel yaylım ve artı
   const SHIP_INFO = [
-    { req: 1, tags: ['DENGELİ'], sp: 'Klasik saçma: güçlendikçe 2-3-4 dalga', pa: 'Her işe yarar' },
+    { req: 1, tags: ['DENGELİ'], sp: 'Düz saçma: yan yana fişek duvarı', pa: 'Her işe yarar' },
     { req: 2, tags: ['HIZLI', 'DELİCİ'], sp: 'Buz mızrağı: düz hatta her şeyi deler', pa: 'Patlama %25 daha çabuk dolar' },
     { req: 4, tags: ['SALDIRI', 'ZİNCİR'], sp: 'Zincir şimşek: düşmandan düşmana seker', pa: 'Atış hızı +%15' },
     { req: 6, tags: ['SAVUNMA', 'KONTROL'], sp: 'Yıldız halkası: 360° patlama, mermileri siler', pa: 'Kalkan daha sık düşer' },
@@ -1718,14 +1718,15 @@
   }
 
   function normalShots() { let n = 0; for (let i = 0; i < shots.length; i++) if (!shots[i].pellet && !shots[i].homing && !shots[i].side) n++; return n; }
-  // Şarj seviyesine göre 5–11 fişek, yelpaze açısı ±16°–±42°; tam şarjda fişekler çift hasar verir
-  function pellets(c) {
-    const n = 5 + Math.round(c * 6) + Math.min(8, G.power), half = (16 + 26 * c) * Math.PI / 180, v = 470;
+  // Şarj seviyesine göre 5–19 fişek, düz paralel sıralar; tam şarjda fişekler çift hasar verir
+  function pellets(c) {      // Keşif: düz saçma — yan yana paralel sıralar, açılma yok
+    const n = 5 + Math.round(c * 6) + Math.min(8, G.power), v = 470;
+    const cols = Math.min(9, Math.ceil(n / 2)), rows = Math.ceil(n / cols), gap = 9 + 3 * c;
     G.st.shots += n;
     const dm = (c >= 1 ? 2 : 1) + Math.floor(G.power / 5);
-    for (let i = 0; i < n; i++) {
-      const a = -half + 2 * half * i / (n - 1);
-      shots.push({ x: P.x, wy: P.wy + 14, v: Math.cos(a) * v + P.speed, vx: Math.sin(a) * v, dmg: dm, pellet: true });
+    for (let i = 0, k = 0; i < rows && k < n; i++) for (let j = 0; j < cols && k < n; j++, k++) {
+      const off = (j - (cols - 1) / 2) * gap + (i % 2 ? gap / 2 : 0);
+      shots.push({ x: P.x + off, wy: P.wy + 14 + i * 13, v: v + P.speed, vx: 0, dmg: dm, pellet: true });
     }
   }
   function powerUp() {
