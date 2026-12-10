@@ -80,13 +80,13 @@
   function openPage(m) {
     if (UNLOCK_AT[m] && unlGate(m)) return;
     if (m === 'map' && !window.MAP) return; if (m === 'meta' && !window.META) return;
-    if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('hit'); return; }
-    if (m === 'codex') { G.mode = 'codex'; G.cdSel = null; G.cdScroll = 0; G.drag = null; A.play('hit'); return; }
-    G.mode = m; G.pageFrom = 'title'; G.metaScroll = 0; G.drag = null; A.play('hit');
+    if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('click'); return; }
+    if (m === 'codex') { G.mode = 'codex'; G.cdSel = null; G.cdScroll = 0; G.drag = null; A.play('click'); return; }
+    G.mode = m; G.pageFrom = 'title'; G.metaScroll = 0; G.drag = null; A.play('click');
     if (m === 'map') MAP.open(mapSt());
     if (m === 'lb') lbLoad();
   }
-  function closePage() { G.mode = 'title'; G.drag = null; A.play('hit'); }
+  function closePage() { G.mode = 'title'; G.drag = null; A.play('click'); }
   function mapResult(r) {
     if (!r) return;
     if (r.action === 'close') { closePage(); return; }
@@ -136,10 +136,10 @@
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i], y = setRowY(i), g = setGeo(y);
       if (r.type === 'lvl') {
-        if (inBtn(p, g.minus)) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, g.plus)) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('hit'); return; }
-        if (inBtn(p, g.bar)) { G.set[r.k] = Math.round(clamp((p.x - g.bar.x) / g.bar.w, 0, 1) * 10) / 10; saveSet(); A.play('hit'); return; }
-      } else if (inBtn(p, g.tog)) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('hit'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
+        if (inBtn(p, g.minus)) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('click'); return; }
+        if (inBtn(p, g.plus)) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('click'); return; }
+        if (inBtn(p, g.bar)) { G.set[r.k] = Math.round(clamp((p.x - g.bar.x) / g.bar.w, 0, 1) * 10) / 10; saveSet(); A.play('click'); return; }
+      } else if (inBtn(p, g.tog)) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('click'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
     }
     if (window.__bgInstall && inBtn(p, { x: 24, y: 548, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
     if (inBtn(p, BTN.storeBack)) closePage();
@@ -237,8 +237,8 @@
     button(BTN.storeBack, 'GERİ', null, false, true);
   }
   function lbTap(p) {
-    for (let q = 0; q < 3; q++) if (inBtn(p, LB_TAB[q])) { LB.tab = q; lbLoad(); A.play('hit'); return; }
-    if (cloudOn() && inBtn(p, LB_BTN)) { if (CLOUD.user()) { CLOUD.signOut(); A.play('hit'); } else CLOUD.signIn(); return; }
+    for (let q = 0; q < 3; q++) if (inBtn(p, LB_TAB[q])) { LB.tab = q; lbLoad(); A.play('click'); return; }
+    if (cloudOn() && inBtn(p, LB_BTN)) { if (CLOUD.user()) { CLOUD.signOut(); A.play('click'); } else CLOUD.signIn(); return; }
     if (inBtn(p, BTN.storeBack)) closePage();
   }
   // ---- Koleksiyon sayfası
@@ -310,9 +310,9 @@
     button({ x: 110, y: y0 + 420, w: 140, h: 36 }, 'GERİ', null, true, true);
   }
   function codexTap(p) {
-    if (G.cdSel != null) { G.cdSel = null; A.play('hit'); return; }
+    if (G.cdSel != null) { G.cdSel = null; A.play('click'); return; }
     if (inBtn(p, BTN.storeBack)) { closePage(); return; }
-    for (let i = 0; i < CODEX.length; i++) if (inBtn(p, cdxCard(i)) && p.y > 100 && p.y < 586) { G.cdSel = i; A.play('hit'); return; }
+    for (let i = 0; i < CODEX.length; i++) if (inBtn(p, cdxCard(i)) && p.y > 100 && p.y < 586) { G.cdSel = i; A.play('click'); return; }
   }
   // ---- Günlük giriş ödülü: her gün artar (7 günlük döngü), bir gün atlanırsa başa döner
   const GIFT = [20, 30, 45, 60, 80, 110, 150];
@@ -355,7 +355,7 @@
   }
   function toMenu() {      // oyun bittikten sonra ana menüye dön
     G.mode = 'title'; G.boss = null; G.help = false; clearUltis(); shells.length = 0; orbs.length = 0; shots.length = 0;
-    mouse.down = false; unlockPointer(); A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0); A.play('hit');
+    mouse.down = false; unlockPointer(); A.stopMusic(); A.stopEngine(); A.setCharging(false); A.setLowHeat(false); A.setWind(0); A.setWeaponCharge(0); A.play('click');
     if (G.sec > 0 && !G.endless && !G.daily && !G.weekly) { G.last = G.sec; store('bg_last', String(G.sec)); }      // çıkılan etap devam noktası olur
     giftCheck();
   }
@@ -393,7 +393,7 @@
   function shopBack() {
     G.mode = G.shopFrom || 'title';
     G.drag = null;
-    A.play('hit');
+    A.play('click');
   }
   function shopToggle(i) {
     const item = SHOP_ITEMS[i];
@@ -403,7 +403,7 @@
       if (selected) G.shopSelection.delete(key);
       else G.shopSelection.add(key);
     }
-    A.play('hit');
+    A.play('click');
   }
   function shopPick(armed) {
     if (G.mode !== 'shop') return;
@@ -468,7 +468,7 @@
     k = contK(k);
     const cost = contCost(k);
     if (k < 1 || G.coins < cost) { G.deny = 0.5; A.play('deny'); return false; }
-    A.play('hit');
+    A.play('click');
     G.shopK = k; G.shopFrom = G.mode; G.mode = 'shop';      // devam öncesi: silahlı mı silahsız mı
     G.shopSelection = new Set(); G.shopFocus = -1;
     mouse.down = false;

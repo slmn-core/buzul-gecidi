@@ -61,7 +61,7 @@
           vault.shots.push({ x: P.x + (i - (count - 1) / 2) * 10, y: VAULT_SHIP_Y - 15, damage: 1 });
         }
         if (wingLevel()) vault.shots.push({ x: P.x - 27, y: VAULT_SHIP_Y - 6, damage: 1 });
-        A.play(count > 1 ? 'shoot2' : 'shoot');
+        A.play(count > 1 ? 'shoot2' : 'shoot', { x: P.x });
       }
       for (let i = vault.shots.length - 1; i >= 0 && vault.time > 0; i--) {
         const shot = vault.shots[i], before = shot.y;

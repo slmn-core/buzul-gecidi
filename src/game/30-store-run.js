@@ -18,15 +18,15 @@
     store('bg_sleds', JSON.stringify(G.ownS)); store('bg_avs', JSON.stringify(G.ownA));
     G.toasts.push({ title: 'TEST · TÜM GEMİ VE PİLOTLAR AÇILDI', sub: '', reward: 0, t: 0 }); A.play('lapDone');
   }
-  function openStore(tab) { if (unlGate('store')) return; G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); }
+  function openStore(tab) { if (unlGate('store')) return; G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('click'); }
   function closeStore() { G.stOwnedOnly = false; G.mode = 'title'; }
-  function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); G.stScroll = 0; stScrollTo(G.stCur); A.play('hit'); } }
+  function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); G.stScroll = 0; stScrollTo(G.stCur); A.play('click'); } }
   function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; if (G.ownA.includes(it.id)) store('bg_av', String(it.id)); } else { G.sled = it.id; if (G.ownS.includes(it.id)) store('bg_sled', String(it.id)); } }
   function storePick(i) {      // karta dokunmak: sahipsen kuşanır, değilse sadece seçer (satın almaz)
     const it = storeList()[i];
     if (!it) return;
     G.stCur = i;
-    if (stOwned(it)) { stEquip(it); A.play('powerUp'); } else A.play('hit');
+    if (stOwned(it)) { stEquip(it); A.play('powerUp'); } else A.play('click');
   }
   function storeBuy() {
     const it = stFocusBuy();
@@ -193,8 +193,8 @@
   const boostBtn = (i) => ({ x: 24, y: 150 + i * 62, w: 312, h: 54 });
   const DS_GO = { x: 24, y: 420, w: 312, h: 48 }, DS_BACK = { x: 110, y: 482, w: 140, h: 36 };
   const dsTotal = () => BOOSTS.reduce((a, b) => a + (G.dsel[b.k] ? b.c : 0), 0);
-  function startDaily() { G.mode = 'dshop'; G.dsel = G.dsel || {}; A.play('hit'); }
-  function dsToggle(i) { const b = BOOSTS[i]; G.dsel[b.k] = !G.dsel[b.k]; if (dsTotal() > G.coins) { G.dsel[b.k] = false; G.deny = 0.5; A.play('deny'); return; } A.play('hit'); }
+  function startDaily() { G.mode = 'dshop'; G.dsel = G.dsel || {}; A.play('click'); }
+  function dsToggle(i) { const b = BOOSTS[i]; G.dsel[b.k] = !G.dsel[b.k]; if (dsTotal() > G.coins) { G.dsel[b.k] = false; G.deny = 0.5; A.play('deny'); return; } A.play('click'); }
   function beginDaily() {
     const tot = dsTotal(); if (tot > G.coins) { G.deny = 0.5; A.play('deny'); return; }
     G.coins -= tot; store('bg_coins', String(G.coins));

@@ -109,7 +109,7 @@
     F.auto = !F.auto;
     F.autoX = F.x; F.autoCd = 0; F.tx = null; F.drag = null;
     store('bg_fort_auto', F.auto ? '1' : '0');
-    A.play('hit');
+    A.play('click');
   }
   function fortAutoMove(dt) {
     F.autoCd -= dt;
@@ -560,7 +560,7 @@
   };
   const fShopRow = (i) => ({ x: 20, y: 104 + i * 73, w: 320, h: 68 });
   const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 36 : 5), w: 92, h: 27 });
-  function fortShopBack() { G.mode = F.shopFrom === 'fortOver' ? 'fortOver' : 'fortMenu'; A.play('hit'); }
+  function fortShopBack() { G.mode = F.shopFrom === 'fortOver' ? 'fortOver' : 'fortMenu'; A.play('click'); }
   function fortKey(e) {
     if (G.mode !== 'fort' || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight')) return;
     keys[e.code === 'ArrowLeft' ? 'left' : 'right'] = true;
@@ -569,7 +569,7 @@
   function fortIntroDone() {
     store('bg_fort_intro', '1');
     G.mode = 'fortMenu';
-    A.play('hit');
+    A.play('click');
   }
   function fortPointer(p, e, isMouse) {
     const md = G.mode;

@@ -181,7 +181,7 @@
   const fRateDisplay = (level) => Math.round(fRateAt(level) * FORT_PLAY_SPEED * 10);
 
   // ---- akış
-  function openFort() { if (unlGate('weekly')) return; G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('hit'); }
+  function openFort() { if (unlGate('weekly')) return; G.mode = store('bg_fort_intro') === '1' ? 'fortMenu' : 'fortIntro'; F.introT = 0; F.introSi = 0; G.help = false; F.drag = null; A.play('click'); }
   const FORT_TIPS = [
     ['GEMİYİ SAĞA SOLA SÜRÜKLE', IS_TOUCH ? 'Parmağını kaydır; ateş kendiliğinden açılır.' : 'Fareyle sürükle ya da ok tuşlarını kullan; ateş otomatik.'],
     ['DÜŞEN KARTLARI TOPLA', 'Kırdığın buzlardan kart düşer; üstüne git, gücün artar.'],
@@ -251,12 +251,12 @@
     saveFort();
     A.setBossMode(false); A.stopMusic(); A.resume(); A.play(F.endlessNew ? 'extraLife' : 'lapDone');
   }
-  function fortToTitle() { G.mode = 'title'; F.drag = null; A.setBossMode(false); A.stopMusic(); A.resume(); A.play('hit'); saveFort(); giftCheck(); }
+  function fortToTitle() { G.mode = 'title'; F.drag = null; A.setBossMode(false); A.stopMusic(); A.resume(); A.play('click'); saveFort(); giftCheck(); }
   function fortPauseToggle() {
     if (G.mode === 'fort') { G.mode = 'fortPause'; A.pause(); }
     else if (G.mode === 'fortPause') { G.mode = 'fort'; A.resume(); }
   }
-  function fortOpenShop(from) { F.shopFrom = from || 'fortMenu'; G.mode = 'fortShop'; F.deny2 = -1; A.play('hit'); }
+  function fortOpenShop(from) { F.shopFrom = from || 'fortMenu'; G.mode = 'fortShop'; F.deny2 = -1; A.play('click'); }
   const CRYSTALS_PER_GOLD = 4;
   const fortGoldPrice = (cost) => Math.ceil(cost / CRYSTALS_PER_GOLD);
   function fortBuy(i, withGold = false) {

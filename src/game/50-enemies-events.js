@@ -488,7 +488,7 @@
   }
   function tipClose() {
     if (G.mode !== 'tip' || G.tipT < 0.35) return;
-    G.mode = 'playing'; G.tipK = null; P.fireCd = 0.15; A.play('hit');
+    G.mode = 'playing'; G.tipK = null; P.fireCd = 0.15; A.play('click');
     if (mouse.active) lockPointer();
   }
   const TIP_BTN = { x: 70, y: 412, w: 220, h: 44 };

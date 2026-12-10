@@ -1,5 +1,5 @@
 /*
- * Buzul Geçidi — ses modülü (audio module), v2 "premium" revision
+ * Buzul Geçidi — ses modülü (audio module), v3 "buz" revision (soft, layered, icy)
  *
  * Everything is synthesized with the Web Audio API at runtime: no samples,
  * no assets, no libraries. Even the reverb impulse response and the noise
@@ -44,17 +44,17 @@
   // ------------------------------------------------------------------ levels
   // Linear gains. Calibrated against offline renders of the complete chain.
   const LVL = {
-    master: 0.9,
+    master: 0.85,
     sfx: 0.80,
     ui: 0.8,
     loops: 0.55,
     music: 0.06,
     reverb: 0.62,
     delay: 0.45,
-    engine: 0.12,
-    wind: 0.4,
-    charging: 0.06,
-    whine: 0.09
+    engine: 0.07,
+    wind: 0.32,
+    charging: 0.045,
+    whine: 0.06
   };
   const SIL = 0.0001;              // end value for exponential ramps (−80 dB)
   const POOL_SFX = 18, POOL_UI = 6;  // global voice caps
@@ -67,7 +67,7 @@
   const STEP = 60 / BPM / 4;       // one 16th note
   const BAR = STEP * 16;
   const DELAY_TIME = STEP * 3;     // dotted eighth: tempo-synced delay
-  const ALARM_PERIOD = 1.2;        // low fuel / heat double beep (s)
+  const ALARM_PERIOD = 1.6;        // low fuel / heat double beep (s)
 
   // ------------------------------------------------------------------- music
   // Cinematic-electronic piece in D minor, 32 bars = four 8-bar phrases.
@@ -195,7 +195,6 @@
     }
     const bufWhite = noiseBuffer(2.0, 'white');
     const bufPink = noiseBuffer(2.0, 'pink');
-    const bufCrunch = noiseBuffer(1.5, 'crunch');
     const bufCrackle = noiseBuffer(1.5, 'crackle');
 
     // Reverb impulse response: 20 ms pre-delay, eight early reflections spread
@@ -244,7 +243,10 @@
       clip.curve = c;
     })();
     const masterGain = G(muted ? 0 : LVL.master);
-    masterIn.connect(masterLP); masterLP.connect(comp); comp.connect(limiter);
+    // tone shaping: tame the harsh 3 kHz region and the extreme highs
+    const eqPeak = F('peaking', 3200, 1.0); eqPeak.gain.value = -2.5;
+    const eqShelf = F('highshelf', 7000); eqShelf.gain.value = -4;
+    masterIn.connect(masterLP); masterLP.connect(eqPeak); eqPeak.connect(eqShelf); eqShelf.connect(comp); comp.connect(limiter);
     limiter.connect(clip); clip.connect(masterGain); masterGain.connect(ctx.destination);
 
     // --------------------------------------------------------------- buses
@@ -393,285 +395,317 @@
     // ------------------------------------------------------- one-shot defs
     // ui: uses the ui pool; cap: max simultaneous of this sound; dur: slot busy time;
     // lvl: calibrated gain; rev/dly: send levels; duck: [depth, hold, release]; pri: steal priority.
+    // interval: min gap between two plays (s); thin: rapid repeats get quieter (density tracker).
     // fn(S, t, k): k.r = random pitch factor, k.v = round-robin variant (0..2), k.x = pan (−1..1)
+    //
+    // v3 "buz" revision: no raw square/saw at the front of one-shots; every tone is
+    // lowpassed or a sine/triangle/bell, noise is pink or ice-crackle (no gritty
+    // sample-and-hold), frequent sounds are short, quiet and thinned.
+    const GLASS_S = [[1, 0.6, 0.14], [2.32, 0.24, 0.08], [3.1, 0.1, 0.05]];
+    const SOFT_B = [[1, 0.7, 0.45], [2, 0.18, 0.25], [3.01, 0.06, 0.15]];
     const SFX = {
+      // player shot: a soft icy "tsip" — short triangle pluck + faint glass sheen
       shoot: {
-        cap: 6, dur: 0.16, lvl: 0.84, rev: 0.07, pri: 0,
+        cap: 3, dur: 0.14, interval: 0.075, lvl: 0.4, rev: 0.12, pri: 0, thin: true,
         fn: function (S, t, k) {
-          const lpStart = [2600, 3200, 2200][k.v];
-          tick(S, t, 0.5, 3000);
-          tone(S, t, { type: 'square', f: 900 * k.r, f2: 420 * k.r, gl: 0.07, lp: lpStart, lp2: 900, lpd: 0.08, g: 0.5, a: 0.002, dur: 0.05, r: 0.05 });
-          tone(S, t, { type: 'sine', f: 260 * k.r, f2: 120, gl: 0.06, g: 0.4, a: 0.002, dur: 0.04, r: 0.04 });
+          const f = [1180, 1320, 1050][k.v] * k.r;
+          tone(S, t, { type: 'triangle', f: f, f2: f * 0.55, gl: 0.06, lp: 2400, lp2: 900, lpd: 0.07, g: 0.42, a: 0.003, dur: 0.03, r: 0.06 });
+          tone(S, t, { type: 'sine', f: f * 2.01, f2: f * 1.3, gl: 0.04, g: 0.07, a: 0.002, dur: 0.012, r: 0.04 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2600, q: 1.4, g: 0.16, a: 0.002, dur: 0.018, r: 0.04 });
+          tone(S, t, { type: 'sine', f: 190 * k.r, f2: 110, gl: 0.05, g: 0.2, a: 0.003, dur: 0.02, r: 0.05 });
         }
       },
       shoot2: {
-        cap: 6, dur: 0.22, lvl: 0.95, rev: 0.09, pri: 0,
+        cap: 3, dur: 0.16, interval: 0.085, lvl: 0.44, rev: 0.14, pri: 0, thin: true,
         fn: function (S, t, k) {
-          tick(S, t, 0.5, 2500);
-          tone(S, t, { type: 'sawtooth', f: 700 * k.r, f2: 330 * k.r, gl: 0.1, det: -9, lp: 3000, lp2: 700, lpd: 0.1, g: 0.3, a: 0.002, dur: 0.07, r: 0.06 });
-          tone(S, t, { type: 'sawtooth', f: 700 * k.r, f2: 330 * k.r, gl: 0.1, det: 9, lp: 3000, lp2: 700, lpd: 0.1, g: 0.3, a: 0.002, dur: 0.07, r: 0.06 });
-          hiss(S, t, { type: 'bandpass', f: 1800, f2: 400, q: 1.2, g: 0.25, a: 0.002, dur: 0.05, r: 0.05 });
-          tone(S, t, { type: 'sine', f: 180 * k.r, f2: 90, gl: 0.07, g: 0.45, a: 0.002, dur: 0.05, r: 0.05 });
+          const f = [980, 1100, 880][k.v] * k.r;
+          tone(S, t, { type: 'triangle', f: f, f2: f * 0.5, gl: 0.07, det: -12, lp: 2200, lp2: 800, lpd: 0.08, g: 0.3, a: 0.003, dur: 0.035, r: 0.07 });
+          tone(S, t, { type: 'triangle', f: f * 1.5, f2: f * 0.75, gl: 0.07, det: 12, lp: 2200, lp2: 800, lpd: 0.08, g: 0.18, a: 0.003, dur: 0.03, r: 0.06 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2200, f2: 900, q: 1.2, g: 0.18, a: 0.002, dur: 0.025, r: 0.05 });
+          tone(S, t, { type: 'sine', f: 170 * k.r, f2: 95, gl: 0.06, g: 0.25, a: 0.003, dur: 0.025, r: 0.05 });
         }
       },
+      // bullet hits an enemy: small glassy "tink" with a muffled body
       hit: {
-        cap: 6, dur: 0.3, lvl: 0.5, rev: 0.2, pri: 0,
+        cap: 4, dur: 0.22, interval: 0.045, lvl: 0.3, rev: 0.22, pri: 0, thin: true,
         fn: function (S, t, k) {
-          const ratio = [2.41, 2.76, 1.93][k.v];
-          fm(S, t, { f: 1400 * k.r, ratio: ratio, idx: 1.8, idx2: 0.1, idxd: 0.12, lp: 5000, g: 0.45, a: 0.002, dur: 0.03, r: 0.14 });
-          hiss(S, t, { hp: 1200, g: 0.3, a: 0.0015, dur: 0.015, r: 0.03 });
-          tone(S, t, { type: 'sine', f: 160 * k.r, f2: 70, gl: 0.08, g: 0.45, a: 0.002, dur: 0.03, r: 0.07 });
+          const f = [1760, 1976, 1568][k.v] * k.r;
+          bell(S, t, { f: f, parts: GLASS_S, g: 0.32 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3800, q: 0.9, g: 0.22, a: 0.002, dur: 0.03, r: 0.05 });
+          tone(S, t, { type: 'sine', f: 150 * k.r, f2: 80, gl: 0.06, g: 0.3, a: 0.003, dur: 0.025, r: 0.06 });
         }
       },
-      orb: {
-        cap: 5, dur: 0.24, lvl: 0.95, rev: 0.15, pri: 0,
+      // menu / page / button click
+      click: {
+        ui: true, cap: 2, dur: 0.16, interval: 0.04, lvl: 0.5, rev: 0.12, pri: 0,
         fn: function (S, t, k) {
-          tick(S, t, 0.25, 1500);
-          tone(S, t, { type: 'triangle', f: 480 * k.r, f2: 160, gl: 0.12, lp: 2000, lp2: 500, lpd: 0.12, g: 0.6, a: 0.003, dur: 0.06, r: 0.1 });
-          hiss(S, t, { type: 'bandpass', f: 900, f2: 300, q: 1.5, g: 0.3, a: 0.003, dur: 0.05, r: 0.08 });
+          const f = [880, 988, 784][k.v];
+          tone(S, t, { type: 'sine', f: f, f2: f * 0.92, gl: 0.05, g: 0.38, a: 0.002, dur: 0.02, r: 0.07 });
+          tone(S, t, { type: 'triangle', f: f * 2, g: 0.05, a: 0.002, dur: 0.01, r: 0.04 });
+          hiss(S, t, { buf: bufPink, type: 'highpass', f: 4000, q: 0.5, g: 0.06, a: 0.0015, dur: 0.006, r: 0.015 });
+        }
+      },
+      // enemy shot: a muffled snow "fwump"
+      orb: {
+        cap: 3, dur: 0.25, interval: 0.07, lvl: 0.5, rev: 0.2, pri: 0, thin: true,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'sine', f: 620 * k.r, f2: 300, gl: 0.1, lp: 1600, g: 0.42, a: 0.004, dur: 0.05, r: 0.12 });
+          tone(S, t, { type: 'triangle', f: 930 * k.r, f2: 450, gl: 0.08, lp: 1400, g: 0.08, a: 0.004, dur: 0.03, r: 0.08 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1200, f2: 500, q: 1.2, g: 0.2, a: 0.004, dur: 0.05, r: 0.08 });
         }
       },
       explode: {
-        cap: 4, dur: 1.3, lvl: 0.95, rev: 0.45, pri: 2, duck: [0.35, 0.1, 0.6],
+        cap: 4, dur: 1.3, lvl: 0.78, rev: 0.4, pri: 2, duck: [0.3, 0.1, 0.6], thin: true,
         fn: function (S, t, k) {
-          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 6000, f2: 200, fd: 0.5, q: 0.9, g: 0.9, a: 0.003, d: 0.1, s: 0.5, dur: 0.3, r: 0.5 });
-          hiss(S, t, { hp: 2500, g: 0.5, a: 0.0015, dur: 0.03, r: 0.04 });
-          tone(S, t, { type: 'sine', f: 95 * k.r, f2: 34, gl: 0.45, g: 0.9, a: 0.005, dur: 0.3, r: 0.3 });
-          tone(S, t, { type: 'triangle', f: 140 * k.r, f2: 50, gl: 0.3, lp: 600, lp2: 120, lpd: 0.3, g: 0.5, a: 0.003, dur: 0.15, r: 0.3 });
-          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 500, f2: 150, fd: 0.9, g: 0.35, a: 0.05, dur: 0.4, r: 0.6 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 3500, f2: 180, fd: 0.45, q: 0.7, g: 1.0, a: 0.004, d: 0.12, s: 0.45, dur: 0.25, r: 0.5 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 4200, q: 0.8, g: 0.28, a: 0.005, dur: 0.15, r: 0.35 });
+          tone(S, t, { type: 'sine', f: 90 * k.r, f2: 36, gl: 0.4, g: 0.85, a: 0.006, dur: 0.25, r: 0.3 });
+          tone(S, t, { type: 'triangle', f: 140 * k.r, f2: 55, gl: 0.3, lp: 500, lp2: 120, lpd: 0.3, g: 0.35, a: 0.004, dur: 0.12, r: 0.3 });
+          bell(S, t + 0.04, { f: 2100 * k.r, parts: GLASS_S, g: 0.07 });
         }
       },
       bigExplode: {
-        cap: 3, dur: 2.2, lvl: 1.0, rev: 0.55, pri: 3, duck: [0.5, 0.2, 0.9],
+        cap: 3, dur: 2.2, lvl: 0.9, rev: 0.5, pri: 3, duck: [0.45, 0.2, 0.9],
         fn: function (S, t, k) {
-          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 7000, f2: 150, fd: 0.8, q: 0.9, g: 1.0, a: 0.003, d: 0.15, s: 0.5, dur: 0.5, r: 0.8 });
-          hiss(S, t, { hp: 2000, g: 0.6, a: 0.0015, dur: 0.04, r: 0.05 });
-          tone(S, t, { type: 'sine', f: 75 * k.r, f2: 28, gl: 0.7, g: 1.0, a: 0.006, dur: 0.5, r: 0.5 });
-          tone(S, t, { type: 'triangle', f: 110 * k.r, f2: 40, gl: 0.5, lp: 500, lp2: 90, lpd: 0.5, g: 0.6, a: 0.004, dur: 0.3, r: 0.5 });
-          hiss(S, t + 0.12, { buf: bufCrackle, type: 'bandpass', f: 2500, q: 1, g: 0.35, a: 0.01, dur: 0.3, r: 0.5 });
-          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 400, f2: 120, fd: 1.4, g: 0.4, a: 0.1, dur: 0.8, r: 1.0 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 4200, f2: 140, fd: 0.8, q: 0.7, g: 1.1, a: 0.005, d: 0.15, s: 0.5, dur: 0.45, r: 0.8 });
+          tone(S, t, { type: 'sine', f: 72 * k.r, f2: 28, gl: 0.7, g: 1.0, a: 0.008, dur: 0.45, r: 0.5 });
+          tone(S, t, { type: 'triangle', f: 110 * k.r, f2: 40, gl: 0.5, lp: 450, lp2: 90, lpd: 0.5, g: 0.45, a: 0.005, dur: 0.3, r: 0.5 });
+          hiss(S, t + 0.08, { buf: bufCrackle, type: 'bandpass', f: 3800, q: 0.9, g: 0.32, a: 0.01, dur: 0.35, r: 0.5 });
+          for (let i = 0; i < 3; i++) bell(S, t + 0.1 + rnd(0, 0.35), { f: rnd(1800, 3200), parts: GLASS_S, g: 0.06 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 400, f2: 120, fd: 1.4, g: 0.35, a: 0.1, dur: 0.8, r: 1.0 });
         }
       },
       fortIceHit: {
-        cap: 1, dur: 0.16, interval: 0.14, lvl: 0.35, rev: 0.04, pri: 0,
+        cap: 1, dur: 0.16, interval: 0.14, lvl: 0.32, rev: 0.06, pri: 0, thin: true,
         fn: function (S, t, k) {
           tone(S, t, { type: 'sine', f: 164 * k.r, f2: 86, gl: 0.055, g: 0.56, a: 0.004, dur: 0.035, r: 0.08 });
           hiss(S, t, { buf: bufPink, type: 'lowpass', f: 530, f2: 250, fd: 0.07, g: 0.38, a: 0.004, dur: 0.03, r: 0.08 });
+          bell(S, t, { f: 2400 * k.r, parts: [[1, 0.5, 0.06]], g: 0.05 });
         }
       },
       fortIceBreak: {
-        cap: 2, dur: 0.28, interval: 0.13, lvl: 0.54, rev: 0.08, pri: 1,
+        cap: 2, dur: 0.3, interval: 0.13, lvl: 0.5, rev: 0.12, pri: 1, thin: true,
         fn: function (S, t, k) {
           tone(S, t, { type: 'sine', f: 136 * k.r, f2: 59, gl: 0.11, g: 0.66, a: 0.006, dur: 0.075, r: 0.14 });
-          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 850, f2: 310, fd: 0.14, g: 0.54, a: 0.008, dur: 0.09, r: 0.16 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 1200, f2: 300, fd: 0.14, g: 0.6, a: 0.006, dur: 0.08, r: 0.16 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3600, q: 0.9, g: 0.2, a: 0.003, dur: 0.06, r: 0.12 });
         }
       },
       fortIceHeavy: {
-        cap: 1, dur: 0.44, interval: 0.18, lvl: 0.58, rev: 0.11, pri: 2,
+        cap: 1, dur: 0.5, interval: 0.18, lvl: 0.56, rev: 0.16, pri: 2,
         fn: function (S, t, k) {
           tone(S, t, { type: 'sine', f: 104 * k.r, f2: 43, gl: 0.19, g: 0.8, a: 0.007, dur: 0.13, r: 0.22 });
-          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 690, f2: 190, fd: 0.24, g: 0.65, a: 0.01, dur: 0.15, r: 0.23 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 1000, f2: 190, fd: 0.24, g: 0.7, a: 0.008, dur: 0.15, r: 0.23 });
+          hiss(S, t + 0.03, { buf: bufCrackle, type: 'bandpass', f: 3200, q: 0.9, g: 0.25, a: 0.004, dur: 0.12, r: 0.2 });
         }
       },
       vaultHit: {
-        cap: 1, dur: 0.18, interval: 0.11, lvl: 0.42, rev: 0.09, pri: 1,
+        cap: 1, dur: 0.18, interval: 0.11, lvl: 0.4, rev: 0.12, pri: 1,
         fn: function (S, t, k) {
-          tone(S, t, { type: 'triangle', f: 184 * k.r, f2: 92, gl: 0.065, g: 0.66, a: 0.003, dur: 0.05, r: 0.08 });
-          tone(S, t + 0.018, { type: 'square', f: 622 * k.r, f2: 466, gl: 0.07, lp: 1350, g: 0.16, a: 0.003, dur: 0.04, r: 0.075 });
+          tone(S, t, { type: 'triangle', f: 184 * k.r, f2: 92, gl: 0.065, g: 0.62, a: 0.003, dur: 0.05, r: 0.08 });
+          bell(S, t + 0.015, { f: 1244 * k.r, parts: [[1, 0.6, 0.12], [2.7, 0.15, 0.06]], g: 0.14 });
         }
       },
       fortCannon: {
-        cap: 1, dur: 0.22, interval: 0.1, lvl: 0.32, rev: 0.04, pri: 0,
+        cap: 1, dur: 0.22, interval: 0.1, lvl: 0.3, rev: 0.05, pri: 0, thin: true,
         fn: function (S, t, k) {
           tone(S, t, { type: 'triangle', f: 156 * k.r, f2: 68, gl: 0.075, lp: 410, g: 0.65, a: 0.004, dur: 0.06, r: 0.1 });
         }
       },
+      // ice enemy breaks: a main glass ring plus a few scattered splinters
       shatter: {
-        cap: 4, dur: 0.7, lvl: 0.7, rev: 0.5, pri: 1,
+        cap: 3, dur: 0.8, lvl: 0.52, rev: 0.5, dly: 0.08, pri: 1, thin: true,
         fn: function (S, t, k) {
-          tick(S, t, 0.6, 4000);
-          bell(S, t, { f: 3200 * k.r, parts: BELL_GLASS, g: 0.5 });
-          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 5000, q: 1.2, g: 0.6, a: 0.002, dur: 0.12, r: 0.25 });
-          tone(S, t, { type: 'sine', f: 2600 * k.r, f2: 1800, gl: 0.15, g: 0.2, a: 0.002, dur: 0.05, r: 0.15 });
+          const f = [2200, 2470, 1960][k.v] * k.r;
+          bell(S, t, { f: f, parts: BELL_GLASS, g: 0.32 });
+          for (let i = 0; i < 3; i++) bell(S, t + 0.03 + rnd(0, 0.12), { f: f * rnd(1.3, 2.1), parts: [[1, 0.5, 0.12], [2.1, 0.2, 0.07]], g: 0.1 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 4500, q: 1, g: 0.32, a: 0.002, dur: 0.1, r: 0.2 });
+          tone(S, t, { type: 'sine', f: 140 * k.r, f2: 70, gl: 0.06, g: 0.25, a: 0.003, dur: 0.03, r: 0.08 });
         }
       },
+      // "Buz fırtınası": a deep blow, a glassy chord and drifting ice crystals
       nuke: {
-        cap: 1, dur: 3.8, lvl: 1.0, rev: 0.6, pri: 4, duck: [0.7, 0.8, 1.5],
+        cap: 1, dur: 3.8, lvl: 0.9, rev: 0.6, pri: 4, duck: [0.7, 0.8, 1.5],
         fn: function (S, t, k) {
-          hiss(S, t, { hp: 800, lp: 9000, lp2: 120, lpd: 2.0, g: 1.0, a: 0.002, d: 0.3, s: 0.4, dur: 1.2, r: 1.0 });
+          hiss(S, t, { buf: bufPink, hp: 150, lp: 6000, lp2: 150, lpd: 2.0, g: 1.1, a: 0.01, d: 0.3, s: 0.4, dur: 1.2, r: 1.0 });
           tone(S, t, { type: 'sine', f: 62, f2: 28, gl: 2.4, g: 1.0, a: 0.01, dur: 1.8, r: 0.8 });
-          tone(S, t, { type: 'sawtooth', f: 880 * k.r, f2: 220, gl: 1.8, det: -12, lp: 3500, lp2: 300, lpd: 1.8, g: 0.25, a: 0.05, dur: 1.2, r: 0.6 });
-          tone(S, t, { type: 'sawtooth', f: 880 * k.r, f2: 220, gl: 1.8, det: 12, lp: 3500, lp2: 300, lpd: 1.8, g: 0.25, a: 0.05, dur: 1.2, r: 0.6 });
-          tone(S, t, { type: 'triangle', f: 120, f2: 35, gl: 1.0, lp: 400, lp2: 80, lpd: 1.0, g: 0.6, a: 0.004, dur: 0.6, r: 0.6 });
-          bell(S, t + 0.05, { f: 440, a: 0.02, parts: [[1, 0.6, 2.5], [1.5, 0.4, 2.0], [2, 0.3, 1.8]], g: 0.3 });
+          tone(S, t, { type: 'triangle', f: 660 * k.r, f2: 165, gl: 1.8, det: -10, lp: 2200, lp2: 300, lpd: 1.8, g: 0.22, a: 0.05, dur: 1.2, r: 0.6 });
+          tone(S, t, { type: 'triangle', f: 660 * k.r, f2: 165, gl: 1.8, det: 10, lp: 2200, lp2: 300, lpd: 1.8, g: 0.22, a: 0.05, dur: 1.2, r: 0.6 });
+          tone(S, t, { type: 'triangle', f: 120, f2: 35, gl: 1.0, lp: 400, lp2: 80, lpd: 1.0, g: 0.55, a: 0.004, dur: 0.6, r: 0.6 });
+          bell(S, t + 0.05, { f: 880, a: 0.02, parts: [[1, 0.5, 2.5], [1.5, 0.35, 2.0], [2, 0.25, 1.8], [3.01, 0.1, 1.2]], g: 0.2 });
+          hiss(S, t + 0.25, { buf: bufCrackle, type: 'bandpass', f: 5000, q: 0.9, g: 0.25, a: 0.15, dur: 0.8, r: 0.8 });
         }
       },
       blast: {
-        cap: 2, dur: 0.6, lvl: 0.68, rev: 0.3, pri: 2, engineDuck: true,
+        cap: 2, dur: 0.6, lvl: 0.6, rev: 0.32, pri: 2, engineDuck: true,
         fn: function (S, t, k) {
-          fm(S, t, { f: 1800 * k.r, f2: 200, gl: 0.3, ratio: 1.5, idx: 2, idx2: 0.2, idxd: 0.3, lp: 6000, lp2: 800, lpd: 0.3, g: 0.55, a: 0.002, dur: 0.15, r: 0.25 });
-          hiss(S, t, { type: 'bandpass', f: 3000, f2: 500, fd: 0.3, q: 0.8, g: 0.5, a: 0.005, dur: 0.15, r: 0.25 });
-          tone(S, t, { type: 'sine', f: 120, f2: 45, gl: 0.25, g: 0.7, a: 0.003, dur: 0.12, r: 0.2 });
+          fm(S, t, { f: 900 * k.r, f2: 180, gl: 0.3, ratio: 1.5, idx: 1.2, idx2: 0.1, idxd: 0.3, lp: 3500, lp2: 600, lpd: 0.3, g: 0.45, a: 0.003, dur: 0.15, r: 0.25 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2200, f2: 400, fd: 0.3, q: 0.8, g: 0.5, a: 0.006, dur: 0.15, r: 0.25 });
+          tone(S, t, { type: 'sine', f: 120, f2: 45, gl: 0.25, g: 0.65, a: 0.004, dur: 0.12, r: 0.2 });
         }
       },
       blastReady: {
-        ui: true, cap: 1, dur: 0.5, lvl: 1, rev: 0.35, pri: 0,
+        ui: true, cap: 1, dur: 0.6, lvl: 0.8, rev: 0.4, dly: 0.12, pri: 0,
         fn: function (S, t) {
-          tick(S, t, 0.15, 5000);
-          bell(S, t, { f: 1320, parts: [[1, 0.8, 0.3], [1.5, 0.5, 0.25], [2, 0.25, 0.18]], g: 0.35 });
+          bell(S, t, { f: 1175, parts: SOFT_B, g: 0.26 });
+          bell(S, t + 0.09, { f: 1760, parts: SOFT_B, g: 0.2 });
         }
       },
       freeze: {
-        cap: 2, dur: 1.3, lvl: 1.15, rev: 0.5, pri: 1,
+        cap: 2, dur: 1.3, lvl: 0.9, rev: 0.55, pri: 1,
         fn: function (S, t, k) {
-          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3200, q: 1, g: 0.5, a: 0.01, d: 0.3, s: 0.4, dur: 0.5, r: 0.4 });
-          for (let i = -1; i <= 1; i++) tone(S, t, { type: 'sawtooth', f: 440 * k.r, f2: 220, gl: 0.8, det: 10 * i, lp: 1400, lp2: 350, lpd: 0.8, g: 0.2, a: 0.03, dur: 0.6, r: 0.4 });
-          bell(S, t + 0.05, { f: 2400 * k.r, parts: [[1, 0.5, 0.4], [1.21, 0.3, 0.3]], g: 0.2 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3200, q: 1, g: 0.45, a: 0.02, d: 0.3, s: 0.4, dur: 0.5, r: 0.4 });
+          for (let i = -1; i <= 1; i++) tone(S, t, { type: 'triangle', f: 440 * k.r, f2: 220, gl: 0.8, det: 10 * i, lp: 1300, lp2: 350, lpd: 0.8, g: 0.2, a: 0.04, dur: 0.6, r: 0.4 });
+          bell(S, t + 0.05, { f: 2400 * k.r, parts: [[1, 0.5, 0.4], [1.21, 0.3, 0.3]], g: 0.16 });
         }
       },
       powerUp: {
-        cap: 2, dur: 0.9, lvl: 1.1, rev: 0.4, pri: 1,
+        cap: 2, dur: 0.9, lvl: 0.8, rev: 0.45, dly: 0.15, pri: 1,
         fn: function (S, t, k) {
-          const notes = [523, 659, 784, 1047];
-          for (let i = 0; i < 4; i++) bell(S, t + i * 0.07, { f: notes[i] * k.r, parts: [[1, 0.7, 0.3], [2, 0.25, 0.2], [3, 0.1, 0.12]], g: 0.35 });
-          hiss(S, t, { hp: 6000, g: 0.15, a: 0.02, dur: 0.25, r: 0.2 });
-          tone(S, t, { type: 'triangle', f: 400, f2: 1600, gl: 0.25, lp: 2500, g: 0.12, a: 0.01, dur: 0.22, r: 0.1 });
+          const notes = [587, 740, 880, 1175];
+          for (let i = 0; i < 4; i++) bell(S, t + i * 0.065, { f: notes[i] * k.r, parts: SOFT_B, g: 0.28 });
+          hiss(S, t, { buf: bufPink, type: 'highpass', f: 5000, q: 0.5, g: 0.08, a: 0.05, dur: 0.25, r: 0.25 });
+          tone(S, t, { type: 'sine', f: 300, f2: 1200, gl: 0.25, lp: 1800, g: 0.06, a: 0.02, dur: 0.22, r: 0.1 });
         }
       },
       extraLife: {
-        cap: 1, dur: 1.5, lvl: 1.75, rev: 0.55, dly: 0.25, pri: 2,
+        cap: 1, dur: 1.5, lvl: 1.1, rev: 0.55, dly: 0.25, pri: 2,
         fn: function (S, t) {
           bell(S, t, { f: 659, parts: BELL_CHIME, g: 0.4 });
-          bell(S, t + 0.16, { f: 988, parts: BELL_CHIME, g: 0.4 });
-          bell(S, t + 0.32, { f: 1319, parts: BELL_CHIME, g: 0.3 });
-          hiss(S, t + 0.3, { hp: 7000, g: 0.1, a: 0.05, dur: 0.3, r: 0.3 });
+          bell(S, t + 0.16, { f: 988, parts: BELL_CHIME, g: 0.36 });
+          bell(S, t + 0.32, { f: 1319, parts: BELL_CHIME, g: 0.28 });
+          hiss(S, t + 0.3, { buf: bufPink, type: 'highpass', f: 6000, q: 0.5, g: 0.07, a: 0.05, dur: 0.3, r: 0.3 });
         }
       },
       buy: {
-        cap: 2, dur: 0.9, lvl: 1.4, rev: 0.4, pri: 1,
+        cap: 2, dur: 0.9, lvl: 1.0, rev: 0.4, pri: 1,
         fn: function (S, t) {
-          tick(S, t, 0.3, 3000);
           bell(S, t, { f: 440, parts: BELL_CHIME, g: 0.35 });
-          bell(S, t + 0.12, { f: 659, parts: BELL_CHIME, g: 0.35 });
+          bell(S, t + 0.12, { f: 659, parts: BELL_CHIME, g: 0.32 });
         }
       },
+      // not allowed: two soft low taps going down
       deny: {
-        ui: true, cap: 1, dur: 0.35, lvl: 0.55, rev: 0.05, pri: 0,
+        ui: true, cap: 1, dur: 0.35, lvl: 0.5, rev: 0.08, pri: 0,
         fn: function (S, t) {
-          tone(S, t, { type: 'square', f: 220, f2: 200, gl: 0.07, lp: 900, g: 0.3, a: 0.004, dur: 0.07, r: 0.03 });
-          tone(S, t, { type: 'sine', f: 110, g: 0.25, a: 0.004, dur: 0.07, r: 0.03 });
-          tone(S, t + 0.11, { type: 'square', f: 185, f2: 170, gl: 0.09, lp: 800, g: 0.3, a: 0.004, dur: 0.09, r: 0.05 });
-          tone(S, t + 0.11, { type: 'sine', f: 92, g: 0.25, a: 0.004, dur: 0.09, r: 0.05 });
+          tone(S, t, { type: 'triangle', f: 330, f2: 310, gl: 0.06, lp: 900, g: 0.34, a: 0.006, dur: 0.06, r: 0.06 });
+          tone(S, t, { type: 'sine', f: 165, g: 0.22, a: 0.006, dur: 0.06, r: 0.06 });
+          tone(S, t + 0.12, { type: 'triangle', f: 262, f2: 247, gl: 0.08, lp: 800, g: 0.34, a: 0.006, dur: 0.08, r: 0.08 });
+          tone(S, t + 0.12, { type: 'sine', f: 131, g: 0.22, a: 0.006, dur: 0.08, r: 0.08 });
         }
       },
       gate: {
-        cap: 1, dur: 1.2, lvl: 1.95, rev: 0.5, dly: 0.2, pri: 1,
+        cap: 1, dur: 1.2, lvl: 1.3, rev: 0.5, dly: 0.2, pri: 1,
         fn: function (S, t, k) {
           bell(S, t, { f: 330 * k.r, parts: BELL_WARM, g: 0.4 });
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 300, f2: 2200, fd: 0.3, q: 1.2, g: 0.25, a: 0.05, dur: 0.25, r: 0.1 });
-          hiss(S, t + 0.3, { buf: bufPink, type: 'bandpass', f: 2200, f2: 300, fd: 0.35, q: 1.2, g: 0.25, a: 0.02, dur: 0.3, r: 0.15 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 300, f2: 2200, fd: 0.3, q: 1.2, g: 0.22, a: 0.05, dur: 0.25, r: 0.1 });
+          hiss(S, t + 0.3, { buf: bufPink, type: 'bandpass', f: 2200, f2: 300, fd: 0.35, q: 1.2, g: 0.22, a: 0.02, dur: 0.3, r: 0.15 });
         }
       },
       lapDone: {
-        cap: 1, dur: 1.7, lvl: 0.75, rev: 0.5, dly: 0.3, pri: 3,
+        cap: 1, dur: 1.8, lvl: 0.8, rev: 0.55, dly: 0.3, pri: 3,
         fn: function (S, t) {
           const stab = function (at, notes, dur, r) {
             for (let i = 0; i < notes.length; i++) {
-              tone(S, at, { type: 'sawtooth', f: notes[i], det: -7, lp: 4000, lp2: 900, lpd: 0.3, g: 0.14, a: 0.005, dur: dur, r: r });
-              tone(S, at, { type: 'sawtooth', f: notes[i], det: 7, lp: 4000, lp2: 900, lpd: 0.3, g: 0.14, a: 0.005, dur: dur, r: r });
+              tone(S, at, { type: 'triangle', f: notes[i], det: -6, lp: 2600, lp2: 900, lpd: 0.3, g: 0.17, a: 0.008, dur: dur, r: r });
+              tone(S, at, { type: 'sine', f: notes[i], det: 6, g: 0.12, a: 0.008, dur: dur, r: r });
             }
-            hiss(S, at, { type: 'bandpass', f: 2000, q: 0.8, g: 0.35, a: 0.002, dur: 0.03, r: 0.12 });
-            tone(S, at, { type: 'sine', f: 90, f2: 60, gl: 0.15, g: 0.5, a: 0.003, dur: 0.1, r: 0.15 });
+            tone(S, at, { type: 'sine', f: 90, f2: 60, gl: 0.15, g: 0.4, a: 0.004, dur: 0.1, r: 0.15 });
           };
           stab(t, [294, 349, 440, 587], 0.12, 0.25);
           stab(t + 0.25, [392, 466, 587, 784], 0.35, 0.6);
-          bell(S, t + 0.25, { f: 1568, parts: [[1, 0.5, 0.5], [2, 0.15, 0.3]], g: 0.25 });
+          bell(S, t + 0.25, { f: 1568, parts: [[1, 0.5, 0.6], [2, 0.15, 0.3]], g: 0.22 });
         }
       },
       playerDie: {
-        cap: 1, dur: 2.0, lvl: 0.95, rev: 0.5, pri: 4, duck: [0.6, 0.6, 1.2], worldDrop: true,
+        cap: 1, dur: 2.0, lvl: 0.9, rev: 0.5, pri: 4, duck: [0.6, 0.6, 1.2], worldDrop: true,
         fn: function (S, t, k) {
-          hiss(S, t, { buf: bufCrunch, type: 'lowpass', f: 5000, f2: 200, fd: 0.4, q: 0.9, g: 0.9, a: 0.003, dur: 0.25, r: 0.4 });
-          tone(S, t, { type: 'sine', f: 80, f2: 30, gl: 0.5, g: 0.9, a: 0.005, dur: 0.3, r: 0.4 });
-          tone(S, t, { type: 'sawtooth', f: 420 * k.r, f2: 55, gl: 0.7, det: -8, lp: 2500, lp2: 200, lpd: 0.7, g: 0.3, a: 0.01, dur: 0.5, r: 0.3 });
-          tone(S, t, { type: 'sawtooth', f: 420 * k.r, f2: 55, gl: 0.7, det: 8, lp: 2500, lp2: 200, lpd: 0.7, g: 0.3, a: 0.01, dur: 0.5, r: 0.3 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 3500, f2: 200, fd: 0.4, q: 0.7, g: 1.0, a: 0.004, dur: 0.25, r: 0.4 });
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3800, q: 0.9, g: 0.25, a: 0.004, dur: 0.15, r: 0.3 });
+          tone(S, t, { type: 'sine', f: 80, f2: 30, gl: 0.5, g: 0.9, a: 0.006, dur: 0.3, r: 0.4 });
+          tone(S, t, { type: 'triangle', f: 420 * k.r, f2: 55, gl: 0.7, det: -8, lp: 1800, lp2: 200, lpd: 0.7, g: 0.3, a: 0.01, dur: 0.5, r: 0.3 });
+          tone(S, t, { type: 'triangle', f: 420 * k.r, f2: 55, gl: 0.7, det: 8, lp: 1800, lp2: 200, lpd: 0.7, g: 0.3, a: 0.01, dur: 0.5, r: 0.3 });
           hiss(S, t, { buf: bufPink, type: 'lowpass', f: 300, g: 0.3, a: 0.05, dur: 0.5, r: 0.8 });
         }
       },
       start: {
-        cap: 1, dur: 1.4, lvl: 0.97, rev: 0.35, pri: 2,
+        cap: 1, dur: 1.4, lvl: 0.9, rev: 0.4, pri: 2,
         fn: function (S, t) {
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 180, f2: 3200, fd: 0.7, q: 1.2, g: 0.45, a: 0.1, dur: 0.6, r: 0.3 });
-          tone(S, t, { type: 'sawtooth', f: 70, f2: 330, gl: 0.7, lp: 400, lp2: 2400, lpd: 0.7, g: 0.25, a: 0.05, dur: 0.6, r: 0.3 });
-          tick(S, t + 0.72, 0.4, 2500);
-          tone(S, t + 0.72, { type: 'sine', f: 110, f2: 45, gl: 0.15, g: 0.6, a: 0.003, dur: 0.08, r: 0.25 });
-          bell(S, t + 0.72, { f: 1760, parts: [[1, 0.5, 0.3], [1.5, 0.2, 0.2]], g: 0.12 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 180, f2: 3200, fd: 0.7, q: 1.2, g: 0.4, a: 0.1, dur: 0.6, r: 0.3 });
+          tone(S, t, { type: 'triangle', f: 70, f2: 330, gl: 0.7, lp: 400, lp2: 1800, lpd: 0.7, g: 0.28, a: 0.05, dur: 0.6, r: 0.3 });
+          tone(S, t + 0.72, { type: 'sine', f: 110, f2: 45, gl: 0.15, g: 0.55, a: 0.004, dur: 0.08, r: 0.25 });
+          bell(S, t + 0.72, { f: 1760, parts: [[1, 0.5, 0.4], [1.5, 0.2, 0.25]], g: 0.12 });
         }
       },
       vent: {
-        cap: 1, dur: 1.1, lvl: 1.2, rev: 0.3, pri: 1,
+        cap: 1, dur: 1.1, lvl: 0.9, rev: 0.3, pri: 1,
         fn: function (S, t) {
-          hiss(S, t, { type: 'bandpass', f: 2200, q: 0.6, g: 0.3, a: 0.08, d: 0.2, s: 0.7, dur: 0.5, r: 0.35 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2000, q: 0.6, g: 0.3, a: 0.08, d: 0.2, s: 0.7, dur: 0.5, r: 0.35 });
           tone(S, t, { type: 'sine', f: 220, f2: 660, gl: 0.8, g: 0.12, a: 0.1, dur: 0.6, r: 0.3 });
           tone(S, t, { type: 'sine', f: 330, f2: 990, gl: 0.8, g: 0.05, a: 0.1, dur: 0.6, r: 0.3 });
         }
       },
+      // coin: two soft glass notes a fourth apart, pitch varies on repeat
       coin: {
-        cap: 6, dur: 0.25, lvl: 1.1, rev: 0.2, pri: 0,
+        cap: 4, dur: 0.3, interval: 0.04, lvl: 0.7, rev: 0.25, pri: 0, thin: true,
         fn: function (S, t, k) {
-          fm(S, t, { f: 1046 * k.r, ratio: 2, idx: 0.6, idx2: 0.05, idxd: 0.1, g: 0.35, a: 0.002, dur: 0.04, r: 0.08 });
-          fm(S, t + 0.06, { f: 1396 * k.r, ratio: 2, idx: 0.6, idx2: 0.05, idxd: 0.1, g: 0.35, a: 0.002, dur: 0.05, r: 0.12 });
+          const f = [1175, 1319, 1568][k.v] * k.r;
+          bell(S, t, { f: f, parts: [[1, 0.7, 0.22], [2, 0.18, 0.12], [3.01, 0.05, 0.08]], g: 0.3 });
+          bell(S, t + 0.055, { f: f * 1.335, parts: [[1, 0.7, 0.3], [2, 0.18, 0.15]], g: 0.26 });
         }
       },
       bigCoin: {
-        cap: 2, dur: 0.6, lvl: 1, rev: 0.35, dly: 0.2, pri: 1,
+        cap: 2, dur: 0.7, lvl: 0.75, rev: 0.35, dly: 0.2, pri: 1,
         fn: function (S, t, k) {
-          const notes = [1046, 1318, 1568];
-          for (let i = 0; i < 3; i++) fm(S, t + i * 0.07, { f: notes[i] * k.r, ratio: 2, idx: 0.6, idx2: 0.05, idxd: 0.1, g: 0.35, a: 0.002, dur: 0.05, r: 0.14 });
-          bell(S, t + 0.14, { f: 3136, parts: [[1, 0.3, 0.25]], g: 0.2 });
+          const notes = [1175, 1480, 1760];
+          for (let i = 0; i < 3; i++) bell(S, t + i * 0.07, { f: notes[i] * k.r, parts: [[1, 0.7, 0.3], [2, 0.18, 0.15], [3.01, 0.05, 0.08]], g: 0.28 });
+          bell(S, t + 0.14, { f: 2960, parts: [[1, 0.3, 0.3]], g: 0.14 });
         }
       },
       // internal: weapon charge reached 1.0
       chargeFull: {
-        ui: true, cap: 1, dur: 0.5, lvl: 1, rev: 0.35, pri: 0,
+        ui: true, cap: 1, dur: 0.5, lvl: 0.8, rev: 0.35, pri: 0,
         fn: function (S, t) {
-          tick(S, t, 0.2, 6000);
-          bell(S, t, { f: 1760, parts: [[1, 0.6, 0.25], [2, 0.2, 0.15]], g: 0.25 });
-          bell(S, t + 0.05, { f: 2637, parts: [[1, 0.5, 0.25], [2, 0.15, 0.15]], g: 0.25 });
+          bell(S, t, { f: 1760, parts: [[1, 0.6, 0.3], [2, 0.15, 0.15]], g: 0.22 });
+          bell(S, t + 0.05, { f: 2637, parts: [[1, 0.5, 0.3], [2, 0.12, 0.15]], g: 0.2 });
         }
       },
-      // internal: low fuel / heat alarm, one double beep
+      // internal: low fuel / heat alarm — a soft falling two-note chime
       alarm: {
-        ui: true, cap: 1, dur: 0.3, lvl: 0.7, rev: 0.1, pri: 0,
+        ui: true, cap: 1, dur: 0.45, lvl: 0.45, rev: 0.2, pri: 0,
         fn: function (S, t, k) {
-          const f = 740 * k.r;
-          for (let i = 0; i < 2; i++) {
-            tone(S, t + i * 0.1, { type: 'sine', f: f, g: 0.35, a: 0.005, dur: 0.05, r: 0.04 });
-            tone(S, t + i * 0.1, { type: 'triangle', f: 2 * f, g: 0.06, a: 0.005, dur: 0.05, r: 0.04 });
-          }
+          const f = 660 * k.r;
+          tone(S, t, { type: 'sine', f: f, g: 0.35, a: 0.012, dur: 0.07, r: 0.12 });
+          tone(S, t, { type: 'triangle', f: 2 * f, lp: 2000, g: 0.04, a: 0.012, dur: 0.05, r: 0.08 });
+          tone(S, t + 0.16, { type: 'sine', f: f * 0.84, g: 0.3, a: 0.012, dur: 0.08, r: 0.14 });
         }
       }
     };
 
-    const lastPlayed = {}, roundRobin = {};
-    for (const n in SFX) { lastPlayed[n] = -10; roundRobin[n] = 0; }
+    const lastPlayed = {}, roundRobin = {}, density = {};
+    for (const n in SFX) { lastPlayed[n] = -10; roundRobin[n] = 0; density[n] = 0; }
 
     // Pitch jitter per sound family (fraction). Tonal UI sounds stay in tune.
-    const JITTER = { shoot: 0.05, shoot2: 0.05, hit: 0.08, orb: 0.06, explode: 0.1, bigExplode: 0.08, shatter: 0.06, coin: 0.02, freeze: 0.03, nuke: 0.03, blast: 0.04, playerDie: 0.03, alarm: 0 };
+    const JITTER = { shoot: 0.04, shoot2: 0.04, hit: 0.05, orb: 0.06, explode: 0.1, bigExplode: 0.08, shatter: 0.05, coin: 0.008, freeze: 0.03, nuke: 0.03, blast: 0.04, playerDie: 0.03, alarm: 0, click: 0 };
 
     // internal play: `at` is an absolute context time (offline scripts use it)
     function playAt(name, opts, at) {
       const def = SFX[name];
       if (!def) return;
       const t = at != null ? at : ctx.currentTime + 0.01;
-      if (t - lastPlayed[name] < (def.interval || 0.03)) return;      // same sound twice in 30 ms adds only loudness
+      const gap = t - lastPlayed[name];
+      if (gap < (def.interval || 0.03)) return;      // same sound twice in a few ms adds only loudness
       lastPlayed[name] = t;
       const pool = def.ui ? uiPool : sfxPool;
       const S = acquire(pool, name, def, t);
       if (!S) return;
       const j = JITTER[name] || 0.01;
       const k = { r: 1 + rnd(-j, j), v: roundRobin[name] = (roundRobin[name] + 1) % 3, x: 0 };
-      const amp = def.lvl * (1 + rnd(-0.16, 0.16));  // about ±1.5 dB
+      let amp = def.lvl * (1 + rnd(-0.14, 0.14));  // about ±1.2 dB
+      if (def.thin) {                              // rapid repeats: about −6 dB at 10 per second
+        density[name] = density[name] * Math.exp(-Math.max(0, gap) / 0.35) + 1;
+        amp *= Math.max(0.42, 1 / Math.sqrt(density[name]));
+      }
       S.in.gain.setValueAtTime(amp, t);
       S.rev.gain.setValueAtTime(def.rev || 0, t);
       S.dly.gain.setValueAtTime(def.dly || 0, t);
@@ -701,8 +735,8 @@
       const out = G(0), lp = F('lowpass', 400, 0.7);
       const idle = G(0), cruise = G(0), boost = G(0);
       const o1 = O('sine', 55), o2 = O('triangle', 110);
-      const s1 = O('sawtooth', 82), s2 = O('sawtooth', 82); s1.detune.value = -7; s2.detune.value = 7;
-      const sq = O('square', 165), sqG = G(0.12);
+      const s1 = O('triangle', 82), s2 = O('triangle', 82); s1.detune.value = -7; s2.detune.value = 7;
+      const sq = O('sine', 165), sqG = G(0.08);
       const air = ctx.createBufferSource(); air.buffer = bufPink; air.loop = true;
       const bp = F('bandpass', 1200, 1.2);
       o1.connect(idle); o2.connect(idle);
@@ -723,7 +757,7 @@
       eng.s1.frequency.setTargetAtTime(f * 1.5, t, tc);
       eng.s2.frequency.setTargetAtTime(f * 1.5, t, tc);
       eng.sq.frequency.setTargetAtTime(f * 3, t, tc);
-      eng.lp.frequency.setTargetAtTime(300 + 2200 * v * v, t, tc);
+      eng.lp.frequency.setTargetAtTime(260 + 1300 * v * v, t, tc);
       eng.bp.frequency.setTargetAtTime(800 + 2500 * v, t, tc);
       const idle = 1 - smooth(v, 0.12, 0.6), cruise = smooth(v, 0.05, 0.5) * (1 - 0.6 * smooth(v, 0.6, 1)), boost = smooth(v, 0.5, 1);
       eng.idle.gain.setTargetAtTime(idle * 0.9, t, tc);
@@ -763,11 +797,11 @@
     // Fuel station: rising tonal loop, slow filter sweep, a grain of clocked noise.
     let chg = null, chgOn = false;
     function buildCharging() {
-      const out = G(0), lp = F('lowpass', 900, 2);
-      const a = O('sawtooth', 110), b = O('sawtooth', 165.5), sub = O('sine', 55);
+      const out = G(0), lp = F('lowpass', 900, 0.9);
+      const a = O('triangle', 110), b = O('triangle', 165.5), sub = O('sine', 55);
       const lfo = O('sine', 0.45), lfoG = G(520), wob = O('sine', 0.3), wobG = G(22);
-      const grain = ctx.createBufferSource(); grain.buffer = bufCrunch; grain.loop = true;
-      const gbp = F('bandpass', 1500, 2), gG = G(0.12);
+      const grain = ctx.createBufferSource(); grain.buffer = bufPink; grain.loop = true;
+      const gbp = F('bandpass', 1500, 1.2), gG = G(0.05);
       a.connect(lp); b.connect(lp); sub.connect(lp); lp.connect(out);
       grain.connect(gbp); gbp.connect(gG); gG.connect(out); out.connect(loopDuck);
       lfo.connect(lfoG); lfoG.connect(lp.frequency);
@@ -788,7 +822,7 @@
     let wh = null, whV = 0;
     function buildWhine() {
       const out = G(0), lp = F('lowpass', 400, 1.5);
-      const a = O('sawtooth', 150), b = O('sine', 301.5), trem = O('sine', 4), tremG = G(0);
+      const a = O('triangle', 150), b = O('sine', 301.5), trem = O('sine', 4), tremG = G(0);
       a.connect(lp); b.connect(lp); lp.connect(out); out.connect(loopDuck);
       trem.connect(tremG); tremG.connect(out.gain);
       const t = ctx.currentTime; a.start(t); b.start(t); trem.start(t);
@@ -807,7 +841,7 @@
       const f = 150 * Math.pow(4, v), g = LVL.whine * (0.25 + 0.75 * v);
       wh.a.frequency.setTargetAtTime(f, t, 0.04);
       wh.b.frequency.setTargetAtTime(f * 2.01, t, 0.04);
-      wh.lp.frequency.setTargetAtTime(400 + 3000 * v * v, t, 0.05);
+      wh.lp.frequency.setTargetAtTime(400 + 1800 * v * v, t, 0.05);
       wh.trem.frequency.setTargetAtTime(4 + 10 * v, t, 0.05);
       wh.out.gain.setTargetAtTime(g, t, 0.05);
       wh.tremG.gain.setTargetAtTime(g * 0.3 * v, t, 0.05);
@@ -893,7 +927,7 @@
       o.start(t); s.start(t); o.stop(t + len + 0.1); s.stop(t + len + 0.1); reg(o, t + len + 0.1); reg(s, t + len + 0.1);
     }
     function mArp(t, midi, vel) {
-      const f = hz(midi), o = O('square', f), tri = O('triangle', f), g = G(0), lp = F('lowpass', 2400, 0.9);
+      const f = hz(midi), o = O('sine', f), tri = O('triangle', f), g = G(0), lp = F('lowpass', 2400, 0.7);
       glide(lp.frequency, t, 3200, 900, 0.12);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.16, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.045);
       o.connect(lp); tri.connect(lp); lp.connect(g); g.connect(arpG);
@@ -913,11 +947,11 @@
     }
     function mLead(t, midi, len, fromMidi) {
       const f = hz(midi), g = G(0), lp = F('lowpass', 2600, 1);
-      glide(lp.frequency, t, 3800, 1500, Math.min(0.25, len));
+      glide(lp.frequency, t, 3000, 1300, Math.min(0.25, len));
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.19, t + 0.02); g.gain.setTargetAtTime(0.14, t + 0.02, 0.15);
       g.gain.setTargetAtTime(0, t + len - 0.03, 0.03);
       for (let i = -1; i <= 1; i += 2) {
-        const o = O('sawtooth', f); o.detune.value = 6 * i;
+        const o = O(i < 0 ? 'triangle' : 'sawtooth', f); o.detune.value = 6 * i;
         if (fromMidi) glide(o.frequency, t, hz(fromMidi), f, 0.05);
         o.connect(lp); o.start(t); o.stop(t + len + 0.15); reg(o, t + len + 0.15);
       }

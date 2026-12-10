@@ -846,8 +846,8 @@
   }
   function drawMuteBtnFort() { iconBtn(FB.mute, function () { icoSpeaker(!muted); }, false); }
   // ---- Giriş: ana açılışla aynı çizgi roman çatısı (src/intro.js · FORT_COMIC)
-  const FORT_INTRO_SFX = [[0.05, 'hit'], [0.6, 'vent'], [1.4, 'lapDone'], [4.0, 'hit'], [4.6, 'shatter'], [4.65, 'bigExplode'], [5.6, 'freeze'], [8.0, 'hit'], [8.7, 'blastReady'],
-    [12.0, 'hit'], [12.8, 'blast'], [13.3, 'shatter'], [13.9, 'blast'], [14.6, 'shatter'], [14.65, 'bigExplode'], [15.2, 'lapDone']];
+  const FORT_INTRO_SFX = [[0.05, 'click'], [0.6, 'vent'], [1.4, 'lapDone'], [4.0, 'click'], [4.6, 'shatter'], [4.65, 'bigExplode'], [5.6, 'freeze'], [8.0, 'click'], [8.7, 'blastReady'],
+    [12.0, 'click'], [12.8, 'blast'], [13.3, 'shatter'], [13.9, 'blast'], [14.6, 'shatter'], [14.65, 'bigExplode'], [15.2, 'lapDone']];
   function fortIntroTick(dt) {
     F.introT = (F.introT || 0) + dt; F.introSi = F.introSi || 0;
     while (F.introSi < FORT_INTRO_SFX.length && FORT_INTRO_SFX[F.introSi][0] <= F.introT) {

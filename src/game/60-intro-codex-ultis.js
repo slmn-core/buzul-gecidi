@@ -1,8 +1,8 @@
   // ---- Açılış: çizgi roman, ilk açılışta bir kez; ardından eğitim uçuşu
   const INTRO_SKIP = { x: W - 86, y: H - 46, w: 76, h: 32 };
   // çizgi roman ses efektleri: [zaman (sn), ses]
-  const INTRO_SFX = [[0.05, 'hit'], [0.6, 'gate'], [4.0, 'hit'], [5.35, 'deny'], [6.15, 'deny'], [6.85, 'deny'], [7.0, 'freeze'], [8.0, 'hit'], [8.7, 'vent'], [12.0, 'hit'],
-    [12.7, 'blastReady'], [16.0, 'hit'], [16.3, 'start'], [16.9, 'blast'], [20.0, 'hit'], [20.6, 'orb'], [21.4, 'orb'], [22.7, 'shatter'], [22.75, 'bigExplode'], [23.3, 'lapDone']];
+  const INTRO_SFX = [[0.05, 'click'], [0.6, 'gate'], [4.0, 'click'], [5.35, 'deny'], [6.15, 'deny'], [6.85, 'deny'], [7.0, 'freeze'], [8.0, 'click'], [8.7, 'vent'], [12.0, 'click'],
+    [12.7, 'blastReady'], [16.0, 'click'], [16.3, 'start'], [16.9, 'blast'], [20.0, 'click'], [20.6, 'orb'], [21.4, 'orb'], [22.7, 'shatter'], [22.75, 'bigExplode'], [23.3, 'lapDone']];
   function introSfx() {
     G.introSi = G.introSi || 0;
     while (G.introSi < INTRO_SFX.length && INTRO_SFX[G.introSi][0] <= G.introT) {

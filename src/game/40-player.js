@@ -150,7 +150,7 @@
       const pierce = G.power >= 14 ? 1 : 0, bounce = G.power >= 12 ? 2 : G.power >= 8 ? 1 : 0;      // en çok üçlü namlu; seken ve delici mermi kademeleri
       for (let i = 0; i < n; i++) shots.push({ x: P.x + (i - (n - 1) / 2) * 9, wy: P.wy + 14, v: 440 + P.speed, vx: 0, dmg: dm, pierce: pierce, bounce: bounce });
       P.fireCd = 1 / fireRate();
-      A.play(n > 1 ? 'shoot2' : 'shoot');
+      A.play(n > 1 ? 'shoot2' : 'shoot', { x: P.x });
     };
     if (tb.seen && !cfg.auto) {
       // dokunmatik: tekli ateş hep otomatik; yaylım yalnızca düğmeyle (dokun: hemen, basılı tut: şarj et, bırak: at)

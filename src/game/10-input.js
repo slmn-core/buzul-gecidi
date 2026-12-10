@@ -149,13 +149,13 @@
     e.preventDefault();
     if (G.mode === 'intro') { introTap(p); return; }
     if (FORT_MODES[G.mode]) { fortPointer(p, e, isMouse); return; }
-    if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('hit'); } return; }
+    if (G.mode === 'dshop') { for (let i = 0; i < BOOSTS.length; i++) if (inBtn(p, boostBtn(i))) { dsToggle(i); return; } if (inBtn(p, DS_GO)) { if (isMouse) mouse.active = true; beginDaily(); return; } if (inBtn(p, DS_BACK)) { G.mode = G.dsFrom || 'title'; if (G.mode !== 'title') G.mode = 'title'; A.play('click'); } return; }
     if (G.mode === 'tip') { if (inBtn(p, TIP_BTN) || IS_TOUCH === false) tipClose(); else if (inBtn(p, { x: 36, y: 206, w: 288, h: 266 })) tipClose(); return; }
     if (G.mode === 'shop') { shopPointer(p, isMouse); return; }
     if (G.mode === 'map') { mapResult(MAP.pointerDown(p, mapSt())); G.drag = { map: true }; return; }
     if (G.mode === 'meta') {
       const h = META.hitTest(p, G.metaTab || 0);
-      if (h === 'close') { closePage(); return; } if (h === 'tab0' || h === 'tab1') { G.metaTab = h === 'tab1' ? 1 : 0; G.metaScroll = 0; A.play('hit'); return; }
+      if (h === 'close') { closePage(); return; } if (h === 'tab0' || h === 'tab1') { G.metaTab = h === 'tab1' ? 1 : 0; G.metaScroll = 0; A.play('click'); return; }
       G.drag = { y: p.y, s: G.metaScroll || 0, moved: false }; return;
     }
     if (G.mode === 'settings') { settingsTap(p); return; }
@@ -180,7 +180,7 @@
       const act = menuAction(p);
       if (!act) return;
       if (act === 'store') { openStore(); return; }
-      if (act === 'help') { G.help = true; A.play('hit'); return; }
+      if (act === 'help') { G.help = true; A.play('click'); return; }
       if (act === 'menu') { toMenu(); return; }
       if (act === 'map') { openPage('map'); return; }
       if (act === 'meta') { openPage('meta'); return; }
