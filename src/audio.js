@@ -404,25 +404,25 @@
     const GLASS_S = [[1, 0.6, 0.14], [2.32, 0.24, 0.08], [3.1, 0.1, 0.05]];
     const SOFT_B = [[1, 0.7, 0.45], [2, 0.18, 0.25], [3.01, 0.06, 0.15]];
     const SFX = {
-      // player shot: a soft icy "tsip" — short triangle pluck + faint glass sheen
+      // player shot (v253): no pitched "pew" — a soft, unpitched air puff over a low
+      // muted body. Plays up to ~11 times a second, so it sits low in the mix,
+      // is barely reverbed and thins out hard when fire is continuous.
       shoot: {
-        cap: 3, dur: 0.14, interval: 0.075, lvl: 0.4, rev: 0.12, pri: 0, thin: true,
+        cap: 2, dur: 0.12, interval: 0.085, lvl: 0.3, rev: 0.04, pri: 0, thin: true, thinMin: 0.34,
         fn: function (S, t, k) {
-          const f = [1180, 1320, 1050][k.v] * k.r;
-          tone(S, t, { type: 'triangle', f: f, f2: f * 0.55, gl: 0.06, lp: 2400, lp2: 900, lpd: 0.07, g: 0.42, a: 0.003, dur: 0.03, r: 0.06 });
-          tone(S, t, { type: 'sine', f: f * 2.01, f2: f * 1.3, gl: 0.04, g: 0.07, a: 0.002, dur: 0.012, r: 0.04 });
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2600, q: 1.4, g: 0.16, a: 0.002, dur: 0.018, r: 0.04 });
-          tone(S, t, { type: 'sine', f: 190 * k.r, f2: 110, gl: 0.05, g: 0.2, a: 0.003, dur: 0.02, r: 0.05 });
+          const m = [1, 1.06, 0.95][k.v] * k.r;
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1500 * m, f2: 650 * m, fd: 0.04, q: 0.8, g: 0.34, a: 0.003, dur: 0.022, r: 0.045 });
+          tone(S, t, { type: 'sine', f: 300 * m, f2: 150 * m, gl: 0.035, g: 0.3, a: 0.003, dur: 0.018, r: 0.045 });
+          hiss(S, t, { buf: bufCrackle, type: 'highpass', f: 5000, q: 0.5, g: 0.04, a: 0.002, dur: 0.01, r: 0.02 });
         }
       },
       shoot2: {
-        cap: 3, dur: 0.16, interval: 0.085, lvl: 0.44, rev: 0.14, pri: 0, thin: true,
+        cap: 2, dur: 0.14, interval: 0.085, lvl: 0.33, rev: 0.05, pri: 0, thin: true, thinMin: 0.34,
         fn: function (S, t, k) {
-          const f = [980, 1100, 880][k.v] * k.r;
-          tone(S, t, { type: 'triangle', f: f, f2: f * 0.5, gl: 0.07, det: -12, lp: 2200, lp2: 800, lpd: 0.08, g: 0.3, a: 0.003, dur: 0.035, r: 0.07 });
-          tone(S, t, { type: 'triangle', f: f * 1.5, f2: f * 0.75, gl: 0.07, det: 12, lp: 2200, lp2: 800, lpd: 0.08, g: 0.18, a: 0.003, dur: 0.03, r: 0.06 });
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2200, f2: 900, q: 1.2, g: 0.18, a: 0.002, dur: 0.025, r: 0.05 });
-          tone(S, t, { type: 'sine', f: 170 * k.r, f2: 95, gl: 0.06, g: 0.25, a: 0.003, dur: 0.025, r: 0.05 });
+          const m = [1, 1.06, 0.95][k.v] * k.r;
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1300 * m, f2: 550 * m, fd: 0.05, q: 0.7, g: 0.38, a: 0.003, dur: 0.026, r: 0.055 });
+          tone(S, t, { type: 'sine', f: 260 * m, f2: 125 * m, gl: 0.04, g: 0.34, a: 0.003, dur: 0.022, r: 0.05 });
+          hiss(S, t, { buf: bufCrackle, type: 'highpass', f: 5000, q: 0.5, g: 0.04, a: 0.002, dur: 0.01, r: 0.02 });
         }
       },
       // bullet hits an enemy: small glassy "tink" with a muffled body
@@ -704,7 +704,7 @@
       let amp = def.lvl * (1 + rnd(-0.14, 0.14));  // about ±1.2 dB
       if (def.thin) {                              // rapid repeats: about −6 dB at 10 per second
         density[name] = density[name] * Math.exp(-Math.max(0, gap) / 0.35) + 1;
-        amp *= Math.max(0.42, 1 / Math.sqrt(density[name]));
+        amp *= Math.max(def.thinMin || 0.42, 1 / Math.sqrt(density[name]));
       }
       S.in.gain.setValueAtTime(amp, t);
       S.rev.gain.setValueAtTime(def.rev || 0, t);
