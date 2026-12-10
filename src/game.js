@@ -3015,15 +3015,16 @@
       for (const d of F.drops) {
         const turret = d.k === 'turret';
         if (!fortCardAvailable(d.k)) continue;
-        if (d.y < FT.SHIP_Y - (turret ? 190 : 110) || d.y > FT.SHIP_Y + 20) continue;
+        if (d.y > FT.SHIP_Y + 20) continue;      // düşen kart nerede olursa olsun: yetişilebiliyorsa altına geç
         const distance = Math.abs(d.x - F.x);
         if (distance / 360 > (FT.SHIP_Y + 22 - d.y) / 130) continue;
         if (turret && distance < turretDistance) { turretDrop = d; turretDistance = distance; }
         const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
-      if (danger !== null) F.autoX = danger;
-      else if (turretDrop) F.autoX = turretDrop.x;
+      if (turretDrop) F.autoX = turretDrop.x;      // düşen kart her şeyden önce
+      else if (collecting) { /* F.autoX zaten kartın altı */ }
+      else if (danger !== null) F.autoX = danger;
       else if (cardX !== null) F.autoX = cardX;
       else if (!collecting) F.autoX = threatX ?? F.autoX;
     }
