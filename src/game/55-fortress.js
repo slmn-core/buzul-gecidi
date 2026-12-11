@@ -28,7 +28,8 @@
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
-  const FORT_MISSION_ROWS = 50;
+  const FORT_MISSION_WAVES = 50;
+  const FORT_MISSION_ROWS = FORT_MISSION_WAVES * FT.ROWS;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'MIKNATIS', d: 'Kartları daha uzaktan toplar' },
@@ -220,7 +221,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
-    F.banner = 'HEDEF · ' + (F.startRowOffset + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
+    F.banner = 'HEDEF · ' + ((F.startRowOffset + F.nextMissionRow) / FT.ROWS) + '. DALGA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
@@ -281,10 +282,10 @@
     F.rowsSpawned++;
     const w = F.wave;
     const finale = F.rowsSpawned === F.nextMissionRow;
-    const boss = finale || (w % FT.BOSS_EVERY === 0 && F.rowInWave === 0);
+    const boss = finale || (w % FT.BOSS_EVERY === 0 && w % FORT_MISSION_WAVES !== 0 && F.rowInWave === 0);
     if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03)), F.stylePulse = 1;      // Ayaz: dalga başı onarım
     if (F.rowInWave === 0) { F.curWave = w; F.banner = boss ? 'DALGA ' + w + ' · BEKÇİ BLOK' : 'DALGA ' + w; F.bannerT = 0; if (boss) A.setBossMode(true); A.setIntensity(clamp(0.45 + 0.04 * (w % 10), 0, 1)); }
-    if (finale && F.rowInWave !== 0) { F.banner = 'SON SIRA · BEKÇİ BLOK'; F.bannerT = 0; A.setBossMode(true); }
+    if (finale && F.rowInWave !== 0) { F.banner = 'DALGA ' + w + ' · BÖLÜM SONU BEKÇİSİ'; F.bannerT = 0; A.setBossMode(true); }
     const rid = F.rowId + 1;
     const rowCard = fortDrop();
     if (boss) {

@@ -2327,7 +2327,8 @@
   const FORT_ASSIST_ZONE = FT.LINE_Y * 0.75;
   const FORT_ASSIST_MINE_RADIUS = 61;
   const FORT_ASSIST_PASS_TIME = 1.15;
-  const FORT_MISSION_ROWS = 50;
+  const FORT_MISSION_WAVES = 50;
+  const FORT_MISSION_ROWS = FORT_MISSION_WAVES * FT.ROWS;
   // Pilot tarzları: seçili pilot Buz Üssü'nde oynayışı değiştirir (anahtar = COS.AVATARS id)
   const FORT_STYLE = {
     0: { n: 'MIKNATIS', d: 'Kartları daha uzaktan toplar' },
@@ -2519,7 +2520,7 @@
     }
     F.endless = true; F.missionWon = false; F.supply = null; G.mode = 'fort';
     F.nextMissionRow += FORT_MISSION_ROWS;
-    F.banner = 'HEDEF · ' + (F.startRowOffset + F.nextMissionRow) + '. SIRA'; F.bannerT = 0;
+    F.banner = 'HEDEF · ' + ((F.startRowOffset + F.nextMissionRow) / FT.ROWS) + '. DALGA'; F.bannerT = 0;
     A.resume(); A.startMusic();
   }
   function fortSupplyPick(choice) {      // 0: üssü onar (can tamsa kalkan) · 1: hızlı atış (sonraki ikmale kadar) · 2: kristal
@@ -2580,10 +2581,10 @@
     F.rowsSpawned++;
     const w = F.wave;
     const finale = F.rowsSpawned === F.nextMissionRow;
-    const boss = finale || (w % FT.BOSS_EVERY === 0 && F.rowInWave === 0);
+    const boss = finale || (w % FT.BOSS_EVERY === 0 && w % FORT_MISSION_WAVES !== 0 && F.rowInWave === 0);
     if (F.rowInWave === 0 && w > F.startWave && fStyle() === 2 && F.hp > 0) F.hp = Math.min(F.hpMax, F.hp + Math.ceil(F.hpMax * 0.03)), F.stylePulse = 1;      // Ayaz: dalga başı onarım
     if (F.rowInWave === 0) { F.curWave = w; F.banner = boss ? 'DALGA ' + w + ' · BEKÇİ BLOK' : 'DALGA ' + w; F.bannerT = 0; if (boss) A.setBossMode(true); A.setIntensity(clamp(0.45 + 0.04 * (w % 10), 0, 1)); }
-    if (finale && F.rowInWave !== 0) { F.banner = 'SON SIRA · BEKÇİ BLOK'; F.bannerT = 0; A.setBossMode(true); }
+    if (finale && F.rowInWave !== 0) { F.banner = 'DALGA ' + w + ' · BÖLÜM SONU BEKÇİSİ'; F.bannerT = 0; A.setBossMode(true); }
     const rid = F.rowId + 1;
     const rowCard = fortDrop();
     if (boss) {
@@ -4520,7 +4521,8 @@
     ctx.restore();
     comicFrame();
     const title = win ? 'ÜS SAVUNULDU!' : F.guardianBreach ? 'BEKÇİ ÜSSE ULAŞTI!' : 'ÜS DÜŞTÜ!';
-    const sub = F.guardianBreach ? 'BÖLÜM BAŞARISIZ' : !F.endless ? FORT_TITLE
+    const goalWave = (F.startRowOffset + F.nextMissionRow) / FT.ROWS;
+    const sub = win ? goalWave + '. DALGA TAMAMLANDI' : F.guardianBreach ? 'BÖLÜM BAŞARISIZ' : !F.endless ? FORT_TITLE
       : F.endlessNew ? 'SONSUZ REKORU · +' + F.endlessRows + ' SIRA' : 'BU TUR +' + F.endlessRows + ' SIRA · REKOR +' + F.sv.endlessBest + ' SIRA';
     if (C) {
       C.caption(ctx, [title], cx, 138, { a: clamp(t / 0.25, 0, 1), size: title.length > 13 ? 26 : 36, rot: -0.03, center: true, pad: 10, bg: win ? '#ffd83a' : '#ff5a3a', color: win ? '#12100a' : '#ffffff' });
@@ -4544,9 +4546,9 @@
     coinIcon(cx - 70, 359, 5.5, 1); text('+' + F.gold + ' altın  ·  toplam ' + G.coins, cx - 60, 364, 14, '#ffd95a', 'left', 700);
     fortCoin(cx - 70, 380, 5.5); text('+' + ffmt(F.runCry) + ' kristal  ·  ' + F.kills + ' blok', cx - 60, 385, 14, '#9fe8ff', 'left', 700);
     if (F.overT <= 0.8) return;
-    const nextRow = F.startRowOffset + F.nextMissionRow + 1;
+    const nextWave = goalWave + 1;
     button(FB.oAgain, F.missionWon ? (F.endless ? 'DEVAM' : 'SONSUZA DEVAM') : 'TEKRAR',
-      F.missionWon ? 'SIRA ' + nextRow + '–' + (nextRow + FORT_MISSION_ROWS - 1) : null, true, true);
+      F.missionWon ? 'DALGA ' + nextWave + '–' + (goalWave + FORT_MISSION_WAVES) : null, true, true);
     button(FB.oShop, FORT_UPGRADES, null, false, true);
     button(FB.oMenu, 'MENÜ', null, false, true);
     if (FUP.some((u) => F.sv.crystals >= fCost(u, F.sv.levels[u.k]))) {      // kristal bir yükseltmeye yetiyor: mağazaya çağır
