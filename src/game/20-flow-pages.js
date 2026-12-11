@@ -369,7 +369,7 @@
     { key: 'fuel', name: 'YEDEK YAKIT', detail: 'Yakıt %20’ye inince bir kez +35', icon: 'fu', price: 50 }
   ];
   const CONTINUE_SETS = [
-    { name: 'HÜCUM SETİ', detail: 'Dron + Çift Atış + Kalkan', keys: ['wing', 'double', 'shield'], price: 230 },
+    { name: 'HÜCUM SETİ', detail: 'Dron + Çift Atış + Kalkan · Altın Kasası için', keys: ['wing', 'double', 'shield'], price: 230 },
     { name: 'TOPLAYICI SETİ', detail: 'Mıknatıs + Kalkan + Yakıt', keys: ['mag', 'shield', 'fuel'], price: 150 }
   ];
   const continueGear = () => G.continueGear;
@@ -440,7 +440,7 @@
     dim(0.89);
     text('DEVAM · ETAP ' + (G.shopK + 1), W / 2, 51, 30, '#f2f8ff', 'center', 700);
     text(G.coins + ' ALTIN', W / 2, 78, 16, '#ffda79', 'center', 700);
-    text('EKİPMAN · BU ETAP BOYUNCA', W / 2, 111, 13, '#a8cce4', 'center', 700);
+    text('EKİPMAN · TUR BOYUNCA', W / 2, 111, 13, '#a8cce4', 'center', 700);
     for (const [i, item] of SHOP_ITEMS.entries()) {
       const b = shopBtn(i), isSet = !!item.keys;
       const selected = (item.keys || [item.key]).every(key => G.shopSelection.has(key));

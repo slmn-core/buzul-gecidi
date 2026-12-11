@@ -937,7 +937,7 @@
     { key: 'fuel', name: 'YEDEK YAKIT', detail: 'Yakıt %20’ye inince bir kez +35', icon: 'fu', price: 50 }
   ];
   const CONTINUE_SETS = [
-    { name: 'HÜCUM SETİ', detail: 'Dron + Çift Atış + Kalkan', keys: ['wing', 'double', 'shield'], price: 230 },
+    { name: 'HÜCUM SETİ', detail: 'Dron + Çift Atış + Kalkan · Altın Kasası için', keys: ['wing', 'double', 'shield'], price: 230 },
     { name: 'TOPLAYICI SETİ', detail: 'Mıknatıs + Kalkan + Yakıt', keys: ['mag', 'shield', 'fuel'], price: 150 }
   ];
   const continueGear = () => G.continueGear;
@@ -1008,7 +1008,7 @@
     dim(0.89);
     text('DEVAM · ETAP ' + (G.shopK + 1), W / 2, 51, 30, '#f2f8ff', 'center', 700);
     text(G.coins + ' ALTIN', W / 2, 78, 16, '#ffda79', 'center', 700);
-    text('EKİPMAN · BU ETAP BOYUNCA', W / 2, 111, 13, '#a8cce4', 'center', 700);
+    text('EKİPMAN · TUR BOYUNCA', W / 2, 111, 13, '#a8cce4', 'center', 700);
     for (const [i, item] of SHOP_ITEMS.entries()) {
       const b = shopBtn(i), isSet = !!item.keys;
       const selected = (item.keys || [item.key]).every(key => G.shopSelection.has(key));
@@ -5351,7 +5351,7 @@
 
   const VAULT_Y = 218, VAULT_SHIP_Y = 553, VAULT_RADIUS = 66;
   const VAULT_FIRE_TIME = 15, VAULT_COLLECT_TIME = 2;
-  const VAULT_LOCKS = [12, 26, 44];
+  const VAULT_LOCKS = [12, 26, 118];
 
   function startGoldVault() {
     G.vault = { time: VAULT_FIRE_TIME, collect: VAULT_COLLECT_TIME, damage: 0, locks: 0,
@@ -5636,6 +5636,12 @@
       ctx.fillStyle = '#eef4ff'; ctx.fillRect(-5, -6, 3, 12); ctx.fillRect(2, -6, 3, 12);
     }, false);
     const firing = vault.time > 0, left = Math.ceil(firing ? vault.time : vault.collect);
+    if (firing && vault.locks === 2) {
+      const progress = clamp((vault.damage - VAULT_LOCKS[1]) / (VAULT_LOCKS[2] - VAULT_LOCKS[1]), 0, 1);
+      text('ZIRHLI KİLİT', cx, 109, 12, '#ffe3a2', 'center', 700);
+      ctx.fillStyle = '#132538'; ctx.fillRect(cx - 48, 116, 96, 4);
+      ctx.fillStyle = '#ffca63'; ctx.fillRect(cx - 48, 116, 96 * progress, 4);
+    }
     if (C) {
       C.caption(ctx, ['ALTIN KASASI'], cx, 44, { a: 1, size: 30, rot: -0.03, center: true, pad: 9 });
       C.caption(ctx, [left + ' SN · ' + (firing ? 'KİLİTLERİ KIR!' : 'ALTINLARI TOPLA!')], cx, 84, { a: 1, size: 16, bg: firing && vault.time < 5 ? '#ffd9d2' : '#ffffff', color: firing && vault.time < 5 ? '#b3200e' : '#1a5fa8', rot: 0.025, center: true, pad: 6 });
