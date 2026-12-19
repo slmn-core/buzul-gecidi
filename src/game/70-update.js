@@ -355,6 +355,7 @@
     let scroll = 0;
     if (G.mode === 'tip') G.tipT += dt;
     if (G.mode === 'intro') { G.introT += dt; introSfx(); }
+    else if (introMusic) stopIntroMusic();
 
     G.stBuyT += dt; G.bossMagT = Math.max(0, (G.bossMagT || 0) - dt); G.fxFlash = Math.max(0, (G.fxFlash || 0) - dt);
     if (G.mode === 'playing') {      // toplam uçuş süresi → pilot seviyesi

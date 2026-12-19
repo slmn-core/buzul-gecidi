@@ -49,7 +49,10 @@
     pop(P.x, P.wy + 120, 'TEST: BEKÇİYE ATLANDI', '#7dffb0');
   }
 
-  function firstGesture() { A.init(); A.setMuted(muted); }
+  function firstGesture() {
+    A.init(); A.setMuted(muted);
+    startIntroMusic();
+  }
 
   // ------------------------------------------------------------ oyun kolu (Gamepad API, standart dizilim)
   // Sol çubuk / yön tuşları: yön ve hız · RT / LT: hızlan / yavaşla · A: ateş (basılı tut: yaylım)
@@ -108,7 +111,7 @@
       if (G.mode === 'title') tryContinue(G.last);
       else if (G.mode === 'gameover' && G.overT > 0.8 && !G.weekly) tryContinue(G.sec);
     }
-    if (hit[8]) { muted = !muted; A.setMuted(muted); store('bg_muted', muted ? '1' : '0'); }
+    if (hit[8]) toggleMute();
   }
 
   window.addEventListener('keydown', function (e) {
@@ -283,6 +286,7 @@
   }, { passive: false });
 
   document.addEventListener('visibilitychange', function () {
+    syncIntroMusic();
     if (document.hidden && G.mode === 'playing' && !cfg.auto) togglePause();
     if (document.hidden && G.mode === 'fort') fortPauseToggle();
   });

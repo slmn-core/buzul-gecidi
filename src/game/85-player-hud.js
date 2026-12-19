@@ -441,7 +441,7 @@
     return 'DEVAM · ETAP ' + (k + 1);
   }
 
-  function toggleMute() { muted = !muted; A.setMuted(muted); store('bg_muted', muted ? '1' : '0'); }
+  function toggleMute() { muted = !muted; A.setMuted(muted); syncIntroMusic(); store('bg_muted', muted ? '1' : '0'); }
   // Yuvarlak simge düğmesi: hafif degrade, ince kenar, üstte parlama
   function iconBtn(b, draw, active) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w / 2;

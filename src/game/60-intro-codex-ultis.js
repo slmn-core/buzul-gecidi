@@ -3,6 +3,27 @@
   // çizgi roman ses efektleri: [zaman (sn), ses]
   const INTRO_SFX = [[0.05, 'click'], [0.6, 'gate'], [4.0, 'click'], [5.35, 'deny'], [6.15, 'deny'], [6.85, 'deny'], [7.0, 'freeze'], [8.0, 'click'], [8.7, 'vent'], [12.0, 'click'],
     [12.7, 'blastReady'], [16.0, 'click'], [16.3, 'start'], [16.9, 'blast'], [20.0, 'click'], [20.6, 'orb'], [21.4, 'orb'], [22.7, 'shatter'], [22.75, 'bigExplode'], [23.3, 'lapDone']];
+  let introMusic = null;
+  function startIntroMusic() {
+    if (G.mode !== 'intro') return;
+    if (!introMusic) {
+      introMusic = new Audio('assets/kar-fenerleri.mp3');
+      introMusic.loop = true;
+    }
+    syncIntroMusic();
+  }
+  function syncIntroMusic() {
+    if (!introMusic) return;
+    introMusic.volume = clamp(G.set.music, 0, 1) * 0.36;
+    introMusic.muted = muted;
+    if (document.hidden || G.mode !== 'intro') introMusic.pause();
+    else if (introMusic.paused) introMusic.play().catch(() => {});
+  }
+  function stopIntroMusic() {
+    if (!introMusic) return;
+    introMusic.pause();
+    introMusic = null;
+  }
   function introSfx() {
     G.introSi = G.introSi || 0;
     while (G.introSi < INTRO_SFX.length && INTRO_SFX[G.introSi][0] <= G.introT) {
@@ -11,6 +32,7 @@
     }
   }
   function introEnd() {
+    stopIntroMusic();
     store('bg_intro', '1');
     G.introT = 0; startGame(0); G.banner.b = 'Eğitim Uçuşu'; G.banner.t = 0;
   }
