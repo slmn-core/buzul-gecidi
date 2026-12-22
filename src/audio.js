@@ -48,7 +48,7 @@
     sfx: 0.80,
     ui: 0.8,
     loops: 0.55,
-    music: 0.06,
+    music: 0.16,
     reverb: 0.62,
     delay: 0.45,
     engine: 0.07,
@@ -63,7 +63,7 @@
   // --------------------------------------------------------------- scheduler
   const TICK_MS = 40;              // wake-up interval of the music/alarm scheduler
   const AHEAD = 0.25;              // how far ahead events go on the audio clock (s)
-  const BPM = 118;
+  const BPM = 104;
   const STEP = 60 / BPM / 4;       // one 16th note
   const BAR = STEP * 16;
   const DELAY_TIME = STEP * 3;     // dotted eighth: tempo-synced delay
@@ -969,10 +969,19 @@
     const layers = [padG, bassG, arpG, drumsG, leadG, riserG];
     for (let i = 0; i < layers.length; i++) layers[i].connect(musicDuck);
     const padRev = G(0.55), leadRev = G(0.4), leadDly = G(0.4), arpDly = G(0.28), snareRev = G(0.3);
-    padG.connect(padRev); padRev.connect(reverbIn);
-    leadG.connect(leadRev); leadRev.connect(reverbIn); leadG.connect(leadDly); leadDly.connect(delayIn);
-    arpG.connect(arpDly); arpDly.connect(delayIn);
-    snareRev.connect(reverbIn);
+    // music effect sends follow the music level (they used to bypass it: the volume
+    // slider only turned the dry signal down and the mix was mostly reverb)
+    const mSend = G(0), mSendDly = G(0);
+    mSend.connect(reverbIn); mSendDly.connect(delayIn);
+    padG.connect(padRev); padRev.connect(mSend);
+    leadG.connect(leadRev); leadRev.connect(mSend); leadG.connect(leadDly); leadDly.connect(mSendDly);
+    arpG.connect(arpDly); arpDly.connect(mSendDly);
+    snareRev.connect(mSend);
+    const SEND_K = 1.5;
+    function musicLevelTo(v, t, ramp) {
+      const ps = [[musicBus.gain, v], [mSend.gain, v * SEND_K], [mSendDly.gain, v * SEND_K]];
+      for (let i = 0; i < ps.length; i++) { hold(ps[i][0], t); ps[i][0].linearRampToValueAtTime(ps[i][1], t + ramp); }
+    }
     const bassLP = F('lowpass', 900, 0.7); bassLP.connect(bassG);
 
     const music = { on: false, bar: 0, step: 0, nextT: 0, intensity: 0.6, boss: false, bossCur: false, lastLead: 0, tgt: { bass: 0, arp: 0, drums: 0, lead: 0 } };
@@ -999,67 +1008,65 @@
     function setBossMode(on) { music.boss = !!on; }     // takes effect at the next bar
 
     // -- instruments
+    // v4 music voices: calm and icy — soft drums, round bass, glass arp, celesta-like lead
     function mKick(t, vel) {
-      const o = O('sine', 165), g = G(0);
-      glide(o.frequency, t, 165, 46, 0.09);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.004); g.gain.setTargetAtTime(0, t + 0.03, 0.07);
-      o.connect(g); g.connect(drumsG); o.start(t); o.stop(t + 0.45); reg(o, t + 0.45);
-      const n = ctx.createBufferSource(); n.buffer = bufWhite; const hp = F('highpass', 3000, 0.5), ng = G(0);
-      ng.gain.setValueAtTime(0, t); ng.gain.linearRampToValueAtTime(vel * 0.25, t + 0.001); ng.gain.setTargetAtTime(0, t + 0.002, 0.004);
-      n.connect(hp); hp.connect(ng); ng.connect(drumsG); n.start(t, 0.3); n.stop(t + 0.05); reg(n, t + 0.05);
+      const o = O('sine', 120), g = G(0);
+      glide(o.frequency, t, 120, 44, 0.1);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.8, t + 0.006); g.gain.setTargetAtTime(0, t + 0.03, 0.08);
+      o.connect(g); g.connect(drumsG); o.start(t); o.stop(t + 0.5); reg(o, t + 0.5);
     }
-    function mSnare(t, vel) {
-      const n = ctx.createBufferSource(); n.buffer = bufWhite; const bp = F('bandpass', 1800, 0.8), g = G(0);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.6, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.045);
-      n.connect(bp); bp.connect(g); g.connect(drumsG); g.connect(snareRev); n.start(t, Math.random()); n.stop(t + 0.3); reg(n, t + 0.3);
-      const o = O('triangle', 200), og = G(0); glide(o.frequency, t, 200, 140, 0.05);
-      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(vel * 0.4, t + 0.003); og.gain.setTargetAtTime(0, t + 0.005, 0.03);
-      o.connect(og); og.connect(drumsG); o.start(t); o.stop(t + 0.2); reg(o, t + 0.2);
+    function mSnare(t, vel) {      // a brushed snow tap, not a snare crack
+      const n = ctx.createBufferSource(); n.buffer = bufPink; const bp = F('bandpass', 2200, 0.7), g = G(0);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.42, t + 0.006); g.gain.setTargetAtTime(0, t + 0.012, 0.05);
+      n.connect(bp); bp.connect(g); g.connect(drumsG); g.connect(snareRev); n.start(t, Math.random()); n.stop(t + 0.35); reg(n, t + 0.35);
     }
     function mHat(t, vel, open) {
-      const n = ctx.createBufferSource(); n.buffer = bufWhite; const hp = F('highpass', 7500, 0.6), g = G(0);
-      const dec = open ? 0.09 : 0.018;
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.22, t + 0.002); g.gain.setTargetAtTime(0, t + 0.004, dec);
-      n.connect(hp); hp.connect(g); g.connect(drumsG); n.start(t, Math.random()); n.stop(t + dec * 6 + 0.02); reg(n, t + dec * 6 + 0.02);
+      const n = ctx.createBufferSource(); n.buffer = bufWhite; const hp = F('highpass', 7000, 0.6), lp = F('lowpass', 10000, 0.5), g = G(0);
+      const dec = open ? 0.08 : 0.016;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.11, t + 0.003); g.gain.setTargetAtTime(0, t + 0.005, dec);
+      n.connect(hp); hp.connect(lp); lp.connect(g); g.connect(drumsG); n.start(t, Math.random()); n.stop(t + dec * 6 + 0.02); reg(n, t + dec * 6 + 0.02);
     }
     function mBass(t, midi, len) {
-      const f = hz(midi), o = O('sawtooth', f), s = O('sine', f / 2), g = G(0), flt = F('lowpass', 420, 1.2);
-      glide(flt.frequency, t, 900, 180, Math.min(len, 0.25));
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.006); g.gain.setTargetAtTime(0.38, t + 0.006, 0.08);
-      g.gain.setTargetAtTime(0, t + len - 0.02, 0.02);
+      const f = hz(midi), o = O('triangle', f), s = O('sine', f / 2), g = G(0), flt = F('lowpass', 420, 0.8);
+      glide(flt.frequency, t, 700, 220, Math.min(len, 0.25));
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.6, t + 0.012); g.gain.setTargetAtTime(0.4, t + 0.012, 0.1);
+      g.gain.setTargetAtTime(0, t + len - 0.03, 0.03);
       o.connect(flt); flt.connect(g); s.connect(g); g.connect(bassLP);
-      o.start(t); s.start(t); o.stop(t + len + 0.1); s.stop(t + len + 0.1); reg(o, t + len + 0.1); reg(s, t + len + 0.1);
+      o.start(t); s.start(t); o.stop(t + len + 0.15); s.stop(t + len + 0.15); reg(o, t + len + 0.15); reg(s, t + len + 0.15);
     }
-    function mArp(t, midi, vel) {
-      const f = hz(midi), o = O('sine', f), tri = O('triangle', f), g = G(0), lp = F('lowpass', 2400, 0.7);
-      glide(lp.frequency, t, 3200, 900, 0.12);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.16, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.045);
-      o.connect(lp); tri.connect(lp); lp.connect(g); g.connect(arpG);
-      o.start(t); tri.start(t); o.stop(t + 0.3); tri.stop(t + 0.3); reg(o, t + 0.3); reg(tri, t + 0.3);
+    // glass pluck: three sine partials with their own decays
+    function mGlass(t, f, vel, dest, long) {
+      const parts = [[1, 1, long ? 0.5 : 0.16], [2, 0.22, long ? 0.3 : 0.1], [3.01, 0.07, long ? 0.18 : 0.06]];
+      for (let i = 0; i < parts.length; i++) {
+        const pp = parts[i], o = O('sine', f * pp[0]), g = G(0), end = t + 0.01 + pp[2] * 6;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * pp[1], t + 0.004); g.gain.setTargetAtTime(0, t + 0.004, pp[2]);
+        o.connect(g); g.connect(dest); o.start(t); o.stop(end); reg(o, end);
+      }
     }
+    function mArp(t, midi, vel) { mGlass(t, hz(midi), vel * 0.15, arpG, false); }
     function mPad(t, notes, dur, boss) {
       const g = G(0);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.11, t + 0.7); g.gain.setTargetAtTime(0, t + dur - 0.3, 0.3);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 1.1); g.gain.setTargetAtTime(0, t + dur - 0.3, 0.4);
       g.connect(padLP);
-      const end = t + dur + 1.2;
+      const end = t + dur + 1.8;
       for (let i = 0; i < notes.length; i++) {
-        const f = hz(notes[i]), det = boss ? 11 : 7;
-        const a = O('sawtooth', f), b = O('sawtooth', f); a.detune.value = -det; b.detune.value = det;
-        a.connect(g); b.connect(g); a.start(t); b.start(t); a.stop(end); b.stop(end); reg(a, end); reg(b, end);
+        const f = hz(notes[i]), det = boss ? 10 : 6;
+        const a = O('triangle', f), b = O(boss ? 'sawtooth' : 'sine', f), c = O('sine', f * 2), cg = G(0.18);
+        a.detune.value = -det; b.detune.value = det; c.detune.value = det * 0.5;
+        a.connect(g); b.connect(g); c.connect(cg); cg.connect(g);
+        a.start(t); b.start(t); c.start(t); a.stop(end); b.stop(end); c.stop(end); reg(a, end); reg(b, end); reg(c, end);
       }
-      const sub = O('triangle', hz(notes[0] - 12)), sg = G(0.6); sub.connect(sg); sg.connect(g); sub.start(t); sub.stop(end); reg(sub, end);
+      const sub = O('sine', hz(notes[0] - 12)), sg = G(0.7); sub.connect(sg); sg.connect(g); sub.start(t); sub.stop(end); reg(sub, end);
     }
     function mLead(t, midi, len, fromMidi) {
-      const f = hz(midi), g = G(0), lp = F('lowpass', 2600, 1);
-      glide(lp.frequency, t, 3000, 1300, Math.min(0.25, len));
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.19, t + 0.02); g.gain.setTargetAtTime(0.14, t + 0.02, 0.15);
-      g.gain.setTargetAtTime(0, t + len - 0.03, 0.03);
-      for (let i = -1; i <= 1; i += 2) {
-        const o = O(i < 0 ? 'triangle' : 'sawtooth', f); o.detune.value = 6 * i;
-        if (fromMidi) glide(o.frequency, t, hz(fromMidi), f, 0.05);
-        o.connect(lp); o.start(t); o.stop(t + len + 0.15); reg(o, t + len + 0.15);
-      }
-      lp.connect(g); g.connect(leadG);
+      const f = hz(midi), g = G(0), lp = F('lowpass', 2000, 0.7);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.03); g.gain.setTargetAtTime(0.13, t + 0.03, 0.2);
+      g.gain.setTargetAtTime(0, t + len - 0.04, 0.05);
+      const o = O('triangle', f), o2 = O('sine', f); o2.detune.value = 5;
+      if (fromMidi) { glide(o.frequency, t, hz(fromMidi), f, 0.05); glide(o2.frequency, t, hz(fromMidi), f, 0.05); }
+      o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(leadG);
+      o.start(t); o2.start(t); o.stop(t + len + 0.3); o2.stop(t + len + 0.3); reg(o, t + len + 0.3); reg(o2, t + len + 0.3);
+      mGlass(t, f * 2, 0.05, leadG, true);      // glass attack on top
     }
     function mRiser(t, dur) {
       const n = ctx.createBufferSource(); n.buffer = bufWhite; n.loop = true;
@@ -1088,6 +1095,8 @@
       const ch = CHORDS[prog[Math.floor(inPhrase / 2)]];
       const tgt = music.tgt;
 
+      // wind chime: now and then a single glass note high above the chord
+      if (step === 8 && Math.random() < 0.4) mGlass(t, hz(ch.arp[Math.floor(Math.random() * 4)] + 24 + tr), 0.035, padRev, true);
       // pad: one chord per two bars
       if (step === 0 && inPhrase % 2 === 0) mPad(t, ch.pad.map(function (n) { return n + tr; }), 2 * BAR, boss);
 
@@ -1105,7 +1114,7 @@
         const pat = boss ? ARP_BOSS : phrase < 2 ? ARP_A : ARP_B, idx = pat[step];
         if (idx >= 0) {
           const up = (!boss && phrase >= 2) ? 12 : 0, acc = step % 4 === 0 ? 1 : step % 2 === 0 ? 0.7 : 0.5;
-          mArp(t, ch.arp[idx] + up + tr, acc);
+          if (step % 2 === 0 || music.intensity > 0.7) mArp(t, ch.arp[idx] + up + tr, acc);
         }
       }
       // drums
@@ -1119,7 +1128,7 @@
           if (step % 4 === 0 || (step === 14 && inPhrase % 2 === 1)) mKick(t, step % 4 === 0 ? 1 : 0.7);
           if (step === 4 || step === 12) mSnare(t, 0.9);
           if (fill) mSnare(t, 0.45 + 0.14 * (step - 12));
-          else mHat(t, step % 4 === 0 ? 0.7 : step % 2 === 0 ? 0.5 : 0.28, step === 14 && inPhrase % 4 === 3);
+          else if (step % 2 === 0 || music.intensity > 0.75) mHat(t, step % 4 === 0 ? 0.7 : step % 2 === 0 ? 0.5 : 0.28, step === 14 && inPhrase % 4 === 3);
         }
       }
       // lead: alternate phrases
@@ -1174,14 +1183,14 @@
       music.on = true; music.bar = 0; music.step = 0; music.nextT = t; music.lastLead = 0;
       music.bossCur = false;
       padLP.frequency.setTargetAtTime(1100, t, 0.5);
-      hold(musicBus.gain, t); musicBus.gain.setValueAtTime(0, t); musicBus.gain.linearRampToValueAtTime(LVL.music * musicVol, t + 0.6);
+      musicLevelTo(0, t, 0.001); musicLevelTo(LVL.music * musicVol, t + 0.002, 0.6);
       applyIntensity(t);
     }
     function stopMusic(at) {
       if (!music.on) return;
       music.on = false;
       const t = at != null ? at : ctx.currentTime;
-      hold(musicBus.gain, t); musicBus.gain.linearRampToValueAtTime(0, t + 0.45);
+      musicLevelTo(0, t, 0.45);
       for (let i = 0; i < mSrc.length; i++) { try { mSrc[i].n.stop(t + 0.5); } catch (e) { /* done */ } }
       mSrc.length = 0;
     }
@@ -1209,7 +1218,7 @@
       setIntensity: setIntensity, setBossMode: setBossMode,
       scheduleUntil: scheduleUntil,
       tick: tick,
-      musicBus: musicBus, sfxBus: sfxBus, uiBus: uiBus, loopBus: loopBus, musicOn: function () { return music.on; }
+      musicBus: musicBus, musicLevelTo: musicLevelTo, sfxBus: sfxBus, uiBus: uiBus, loopBus: loopBus, musicOn: function () { return music.on; }
     };
   }
 
@@ -1246,7 +1255,7 @@
   }
   function setMusicLevel(v) {
     musicVol = Math.max(0, Math.min(1, +v || 0));
-    if (live && live.musicOn()) live.musicBus.gain.setTargetAtTime(LVL.music * musicVol, live.ctx.currentTime, 0.05);
+    if (live && live.musicOn()) live.musicLevelTo(LVL.music * musicVol, live.ctx.currentTime, 0.1);
   }
   function setSfxLevel(v) {
     sfxVol = Math.max(0, Math.min(1, +v || 0));
