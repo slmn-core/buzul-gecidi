@@ -440,7 +440,7 @@
     'SKORU PAYLAŞ': 'SHARE SCORE', 'BAŞTAN BAŞLA': 'START OVER',
     'Devam edince puan sıfırlanır, etabın başından başlarsın.': 'Continuing resets your score and restarts the stage.', 'Devam için # altın daha gerekli.': 'Need # more gold to continue.',
     'SONSUZ MODA DEVAM': 'CONTINUE TO ENDLESS', 'Sonsuz modda kanyon bitmez, her etap biraz daha zorlaşır.': 'In endless mode the canyon never ends; each stage gets a bit harder.',
-    'YENİDEN BAŞLA': 'RESTART', 'SOLUCAN DELİĞİ!': 'WORMHOLE!', 'İLERİDE ALTIN KASASI...': 'GOLD VAULT AHEAD...', 'TÜNEL KOŞUSU BAŞLIYOR...': 'TUNNEL RUN STARTING...',
+    'YENİDEN BAŞLA': 'RESTART', 'SOLUCAN DELİĞİ': 'WORMHOLE', 'İLERİDE ALTIN KASASI...': 'GOLD VAULT AHEAD...', 'TÜNEL KOŞUSU BAŞLIYOR...': 'TUNNEL RUN STARTING...',
     'KANYONUN ÖTE YAKASINA...': 'TO THE FAR SIDE OF THE CANYON...', 'OYUNDAN ÇIK': 'QUIT GAME', 'Çıkınca bu etaptan altınla devam edebilirsin.': 'After quitting you can continue this stage with gold.',
     'Hassasiyeti düğmelerle ayarla': 'Adjust sensitivity with the buttons', 'BEKÇİYE ATLANIYOR': 'SKIPPING TO GUARDIAN'
   });

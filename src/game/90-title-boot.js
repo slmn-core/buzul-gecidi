@@ -301,34 +301,30 @@
     }
   }
 
-  function drawWormhole(time) {      // pano içinde gerçekçi tünel: derin uzay, ışıldayan sarmal gaz, yıldız izleri, parlak çekirdek
-    const t = 1 - time / WORMHOLE_DURATION, C = window.COMIC, TAU = Math.PI * 2;
-    if (C) C.setFont(FONT);
-    const back = (x) => { x = clamp(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
+  function drawWormhole(time) {      // tam ekran kozmik tünel: çerçeve ve çizgi roman yazısı yok; hız çizgileri, parlak çekirdek, sade yazı
+    const t = 1 - time / WORMHOLE_DURATION, TAU = Math.PI * 2;
     const rad = (x, y, r0, r1, stops) => { const g = ctx.createRadialGradient(x, y, r0, x, y, r1); for (let i = 0; i < stops.length; i += 2) g.addColorStop(stops[i], stops[i + 1]); return g; };
+    const cx = W / 2, cy = H * 0.46;
     ctx.save();
     ctx.globalAlpha = clamp(Math.min(t * 9, (1 - t) * 12), 0, 1);
-    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, W, H);
-    if (C) C.ht(ctx, 'rad', '#1e3560', -40, -40, W + 80, H + 80, 0.5);
-    const e = t / 0.2, s = 0.3 + 0.7 * back(e), px = 18, py = 66, pw = W - 36, ph = H - 132, cx = W / 2, cy = py + ph * 0.46;
-    ctx.translate(W / 2, H / 2); ctx.rotate(-0.035 + (1 - clamp(e, 0, 1)) * 0.45 + Math.sin(G.t * 0.7) * 0.004); ctx.scale(s, s); ctx.translate(-W / 2, -H / 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(px + 1, py + 3, pw + 16, ph + 16);
-    ctx.fillStyle = '#f1eadb'; ctx.fillRect(px - 9, py - 9, pw + 18, ph + 18);
-    ctx.fillStyle = CINK; ctx.fillRect(px - 5, py - 5, pw + 10, ph + 10);
-    ctx.save(); ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-    // kozmik tünel (Tünel Koşusu ile aynı): sisli duvarlar akar ve kayar, solucan deliğine dalarken hızlanır
-    const speed = 0.6 + t * 1.6, spin = G.t * 0.9 + t * 4;
-    drawCosmicTunnel(cx, cy, 0, 330, 4 + t * 10, px, py, pw, ph);
+    drawCosmicTunnel(cx, cy, 0, 330, 4 + t * 10, 0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
-    void spin; void speed;
+    // hız çizgileri: merkezden dışa akan ince ışık izleri, dalış ilerledikçe uzar
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 54; i++) {
+      const a = hash(i * 1.7) * TAU + t * 0.6, ph = (hash(i * 7.3) + G.t * (0.45 + t * 1.6) * (0.6 + hash(i * 3.1))) % 1;
+      const r0 = 34 + ph * ph * 430, len = (8 + ph * 110) * (0.35 + t), al = ph * (0.18 + 0.4 * t);
+      ctx.strokeStyle = (i % 3 ? 'rgba(150,205,255,' : 'rgba(200,160,255,') + al.toFixed(3) + ')'; ctx.lineWidth = 0.6 + ph * 1.6;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0 * 0.86, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * (r0 + len) * 0.86, cy + Math.sin(a) * (r0 + len)); ctx.stroke();
+    }
     // çekirdek: sıcak beyaz merkez, mavi hale, ince mercek halkası
-    const pop = clamp((t - 0.74) / 0.2, 0, 1), core = 26 + pop * 190 + Math.sin(G.t * 9) * 1.5;
+    const pop = clamp((t - 0.74) / 0.2, 0, 1), core = 26 + pop * 220 + Math.sin(G.t * 9) * 1.5;
     ctx.fillStyle = rad(cx, cy, 0, core * 3.2, [0, 'rgba(120,170,255,0.5)', 0.4, 'rgba(90,110,255,0.16)', 1, 'rgba(60,60,200,0)']); ctx.fillRect(cx - core * 3.2, cy - core * 3.2, core * 6.4, core * 6.4);
     ctx.fillStyle = rad(cx, cy, 0, core, [0, 'rgba(255,255,255,1)', 0.35, 'rgba(225,240,255,0.85)', 1, 'rgba(150,200,255,0)']); ctx.fillRect(cx - core, cy - core, core * 2, core * 2);
-    ctx.beginPath(); ctx.ellipse(cx, cy, core * 1.15 * 0.86, core * 1.15, 0, 0, TAU); ctx.strokeStyle = 'rgba(235,245,255,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    for (const [k, al] of [[1.15, 0.55], [1.9, 0.22]]) { ctx.beginPath(); ctx.ellipse(cx, cy, core * k * 0.86, core * k, 0, 0, TAU); ctx.strokeStyle = 'rgba(235,245,255,' + al + ')'; ctx.lineWidth = 1.1; ctx.stroke(); }
     ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(cx - core * 2.6, cy - 0.7, core * 5.2, 1.4);      // yatay mercek parlaması
     // gemi: sarmal çizerek merkeze dalar, arkasında motor ışığı
-    const dive = clamp((t - 0.12) / 0.7, 0, 1), at = (d) => { const a2 = -1.2 + d * 6.2, r2 = 150 * Math.pow(1 - d, 1.25); return [cx + Math.cos(a2) * r2 * 0.86, cy + Math.sin(a2) * r2, a2]; };
+    const dive = clamp((t - 0.12) / 0.7, 0, 1), at = (d) => { const a2 = -1.2 + d * 6.2, r2 = 170 * Math.pow(1 - d, 1.25); return [cx + Math.cos(a2) * r2 * 0.86, cy + Math.sin(a2) * r2, a2]; };
     const sc = 2.3 * (1 - dive) + 0.25;
     for (let k = 14; k >= 1; k--) {
       const [x, y] = at(Math.max(0, dive - k * 0.016)), size = (3 + sc * 5) * (1 - k / 15);
@@ -338,14 +334,21 @@
     if (dive < 0.98) {
       const [sx, sy0, ang] = at(dive);
       ctx.save(); ctx.translate(sx, sy0); ctx.rotate(ang + Math.PI * 1.02); ctx.scale(sc, sc);
-      if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else inkPoly([0, -15, 10, 9, -10, 9], '#ed8d43', 2);
+      if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t);
       ctx.restore();
     }
-    ctx.fillStyle = rad(cx, cy, ph * 0.3, ph * 0.72, [0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.6)']); ctx.fillRect(px, py, pw, ph);      // kenar karartması
-    ctx.restore();      // pano kırpması biter
-    if (C) {
-      C.sfx(ctx, 'VUUUŞ!', px + pw * 0.66, py + ph * 0.17, 50, 0.14, (t - 0.22) / 0.12, '#ffffff', '#7fd3ff');
-      C.caption(ctx, G.vault ? ['SOLUCAN DELİĞİ!', 'İLERİDE ALTIN KASASI...'] : G.tunnel ? ['SOLUCAN DELİĞİ!', 'TÜNEL KOŞUSU BAŞLIYOR...'] : ['SOLUCAN DELİĞİ!', 'KANYONUN ÖTE YAKASINA...'], px - 8, py + ph - 46, { a: clamp((t - 0.3) / 0.15, 0, 1), sizes: [28, 17], rot: -0.025, left: true, pad: 10 });
+    ctx.fillStyle = rad(cx, cy, H * 0.28, H * 0.72, [0, 'rgba(0,0,0,0)', 1, 'rgba(0,0,0,0.62)']); ctx.fillRect(0, 0, W, H);      // kenar karartması
+    // sade yazı: ince çizgi, aralıklı başlık, küçük alt satır
+    const ta = clamp((t - 0.22) / 0.14, 0, 1) * clamp((0.9 - t) / 0.1, 0, 1);
+    if (ta > 0) {
+      ctx.globalAlpha *= ta;
+      const ty = H - 132 + (1 - ta) * 8, sub = G.vault ? 'İLERİDE ALTIN KASASI...' : G.tunnel ? 'TÜNEL KOŞUSU BAŞLIYOR...' : 'KANYONUN ÖTE YAKASINA...';
+      ctx.fillStyle = 'rgba(160,210,255,0.8)'; ctx.fillRect(cx - 70, ty - 30, 140, 1);
+      try { ctx.letterSpacing = '5px'; } catch (e) { /* eski tarayıcı */ }
+      text('SOLUCAN DELİĞİ', cx + 2, ty, 22, '#ffffff', 'center', 700);
+      try { ctx.letterSpacing = '2px'; } catch (e) { /* eski tarayıcı */ }
+      text(sub, cx + 1, ty + 22, 11.5, 'rgba(175,215,255,0.95)', 'center', 500);
+      try { ctx.letterSpacing = '0px'; } catch (e) { /* eski tarayıcı */ }
     }
     ctx.restore();
     const fl = clamp((t - 0.88) / 0.1, 0, 1) * clamp((1 - t) * 14, 0, 1);      // çıkış parlaması
