@@ -7811,7 +7811,7 @@
     if (G.shake > 0.2 && G.set.shake) ctx.translate((Math.random() - 0.5) * G.shake * 1.6, (Math.random() - 0.5) * G.shake * 1.6);
     if (params.get('zoom') === '1' && (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'dying')) {
       ctx.translate(P.x, PSY);
-      ctx.scale(1.1, 1.1);
+      ctx.scale(1.21, 1.21);
       ctx.translate(-P.x, -PSY);
     }
     drawWater();
