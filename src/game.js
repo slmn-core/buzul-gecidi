@@ -1644,7 +1644,7 @@
       }
       if (got) {
         coinsL.splice(i, 1);
-        if (c.pw) { if (window.META) metaNote(META.on('power', { k: c.k })); tutHint('pw_' + c.k); if (c.k === 'tm') { G.slowT = 4; pop(P.x, P.wy + 34, 'ZAMAN YAVAŞLADI', '#9fd0ff'); A.play('freeze'); vib(30); continue; } if (c.k === 'gh') { G.ghostT = 6; pop(P.x, P.wy + 34, 'HAYALET', '#dde8ff'); A.play('powerUp'); continue; } if (c.k === 'x2') { G.x2T = 10; pop(P.x, P.wy + 34, 'ÇİFT PUAN', '#ffe14d'); A.play('buy'); continue; } if (c.k === 'fu') { G.heat = 100; pop(P.x, P.wy + 34, 'YAKIT DOLDU', '#ffba68'); A.play('vent'); continue; } if (c.k === 'mag') magnetUp(); else if (c.k === 'wd') windUp(); else if (c.k === 'sk') skateUp(); else if (c.k === 'sh') shieldUp(); else if (c.k === 'wing') wingUp(); else powerUp(); continue; }
+        if (c.pw) { if (window.META) metaNote(META.on('power', { k: c.k })); tutHint('pw_' + c.k); if (c.k === 'tm') { G.slowT = 4; pop(P.x, P.wy + 34, 'ZAMAN YAVAŞLADI', '#9fd0ff'); A.play('freeze'); vib(30); continue; } if (c.k === 'gh') { G.ghostT = 6; pop(P.x, P.wy + 34, 'HAYALET', '#dde8ff'); A.play('ghost'); continue; } if (c.k === 'x2') { G.x2T = 10; pop(P.x, P.wy + 34, 'ÇİFT PUAN', '#ffe14d'); A.play('buy'); continue; } if (c.k === 'fu') { G.heat = 100; pop(P.x, P.wy + 34, 'YAKIT DOLDU', '#ffba68'); A.play('vent'); continue; } if (c.k === 'mag') magnetUp(); else if (c.k === 'wd') windUp(); else if (c.k === 'sk') skateUp(); else if (c.k === 'sh') shieldUp(); else if (c.k === 'wing') wingUp(); else powerUp(); continue; }
         let gv = c.v * (evOn('aurora') ? 2 : 1); if (G.sled === 5) { G.goldAcc += gv * 0.2; const ex = Math.floor(G.goldAcc); G.goldAcc -= ex; gv += ex; }      // Altın İmparator: +%20
         if (gv) tutHint('coin');
         G.coins += gv; G.runCoins += gv; G.st.coins += gv; store('bg_coins', String(G.coins)); if (window.META) metaNote(META.on('coin', { v: gv }));
@@ -1762,7 +1762,7 @@
   }
   function windUp() {
     if (G.windPf) { overNuke(); return; }
-    G.windPf = 1; pop(P.x, P.wy + 34, 'RÜZGÂR KALKANI', '#9ff5e8'); G.flash = Math.max(G.flash, 0.2); A.play('powerUp');
+    G.windPf = 1; pop(P.x, P.wy + 34, 'RÜZGÂR KALKANI', '#9ff5e8'); G.flash = Math.max(G.flash, 0.2); A.play('shield');
   }
   function magnetUp() {
     if (G.mag >= MAG_MAX) { overNuke(); return; }
@@ -1780,12 +1780,12 @@
   function shieldUp() {
     if (G.shield >= SHIELD_MAX) { overNuke(); return; }
     G.shield++;
-    pop(P.x, P.wy + 34, G.shield > 1 ? 'ÇİFT KALKAN' : 'KALKAN', '#8fd0ff'); G.flash = Math.max(G.flash, 0.2); A.play('powerUp');
+    pop(P.x, P.wy + 34, G.shield > 1 ? 'ÇİFT KALKAN' : 'KALKAN', '#8fd0ff'); G.flash = Math.max(G.flash, 0.2); A.play('shield');
   }
   function wingUp() {
     if (G.wing >= WING_MAX) { overNuke(); return; }
     G.wing = Math.min(WING_MAX, G.wing + 1); G.wingCd = 0.4;
-    pop(P.x, P.wy + 34, G.wing === 1 ? 'YARDIMCI DRONLAR' : G.wing === 2 ? 'DRONLAR HIZLANDI' : 'DRONLAR TAM GÜÇ', '#7dffb0'); G.flash = Math.max(G.flash, 0.2); A.play('powerUp');
+    pop(P.x, P.wy + 34, G.wing === 1 ? 'YARDIMCI DRONLAR' : G.wing === 2 ? 'DRONLAR HIZLANDI' : 'DRONLAR TAM GÜÇ', '#7dffb0'); G.flash = Math.max(G.flash, 0.2); A.play('wing');
   }
   // Kanat yardımcıları: iki yanda uçar, en yakın düşmanlara güdümlü misil atar. 1: 1,4 sn'de bir · 2: 0,9 sn · 3: çift misil, 3 hasar. Can kaybedince gitmez.
   function wingFire(dt) {
@@ -1960,7 +1960,7 @@
   function bossUpdate(e, dt, playing) {
     if (!playing) return false;
     if (!e.on) {
-      e.on = true; e.scr = 18; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bigExplode'); G.shake = Math.max(G.shake, 6);
+      e.on = true; e.scr = 18; e.onT = G.fly; G.boss = e; G.bossIntro = { t: 0, k: e.kind || 0 }; A.play('bossIn'); G.shake = Math.max(G.shake, 6);
       e.cd = Math.max(e.cd, 2.2); e.cd2 = Math.max(e.cd2, 3); e.cd3 = Math.max(e.cd3, 6);      // giriş sinematiği sırasında ateş etmez
       e.maxHp = e.hp = Math.round(e.baseHp * (1 + 0.06 * G.power + 0.08 * G.wing));      // can: silah gücüne ve dronlara göre katsayı
       tutHint('boss'); vib(60);
@@ -1998,7 +1998,7 @@
       const uk = e.kind === 9 ? [0, 4, 6, 5][(e.uc = ((e.uc || 0) + 1) % 4)] : e.kind;
       e.ult = { k: uk, t: 0, fired: false, dur: uk === 8 ? 2.8 : uk === 4 ? 1.4 : 1.1 };
       if (uk === 0) e.x = clamp(e.x, (t.L + t.R) / 2 - 18, (t.L + t.R) / 2 + 18);      // radar: bekçi ortalanır, iki yanda eşit kaçış alanı
-      pop(W / 2, P.wy + 200, ULTI_NAMES[e.kind], '#ff8f80'); A.play('blastReady'); G.shake = Math.max(G.shake, 3);
+      pop(W / 2, P.wy + 200, ULTI_NAMES[e.kind], '#ff8f80'); A.play('warn'); G.shake = Math.max(G.shake, 3);
     }
     if (e.ult) {
       const u = e.ult; u.t += dt; e.ulti = clamp(u.t / 0.9, 0, 1);
@@ -2138,7 +2138,7 @@
         if (y < -40 || G.mode !== 'playing') continue;
         e.on = true; e.scr = -40; e.life = 18; e.mk = Math.floor(G.sec / 10) % 3; e.cd = 1.4; e.cd3 = 5; e.spin = 0;
         e.maxHp = e.hp = Math.round((70 + 18 * Math.floor(G.sec / 10)) * (1 + 0.08 * G.power + 0.1 * G.wing));
-        pop(W / 2, P.wy + 240, 'ARA BEKÇİ · ' + MINI_NAMES[e.mk], '#ffcf8a'); A.play('blastReady'); vib(40);
+        pop(W / 2, P.wy + 240, 'ARA BEKÇİ · ' + MINI_NAMES[e.mk], '#ffcf8a'); A.play('warn'); vib(40);
       }
       if (G.mode !== 'playing') continue;
       e.life -= dt; e.cd -= dt; e.cd3 -= dt;
@@ -4733,7 +4733,7 @@
       if (e.dead || e.flee || L.t > L.warn + L.dur) { lasers.splice(i, 1); continue; }
       const x0 = e.x, y0 = e.scr - 4;
       if (L.track && L.t < L.warn - (L.lock || 0.3)) L.ang = Math.atan2(PSY - y0, P.x - x0);      // kilitlendikten sonra açı sabit: kaçma payı
-      if (L.track && !L.lockSnd && L.t >= L.warn - (L.lock || 0.3)) { L.lockSnd = true; A.play('blastReady'); }
+      if (L.track && !L.lockSnd && L.t >= L.warn - (L.lock || 0.3)) { L.lockSnd = true; A.play('warn'); }
       else if (L.t >= L.warn) L.ang += L.sweep * dt;
       L.on = L.t >= L.warn;
       if (L.on && live) {      // nokta-doğru parçası uzaklığı
@@ -5388,7 +5388,7 @@
     A.stopEngine();
     A.setWind(0);
     A.setWeaponCharge(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) G.wormhole = WORMHOLE_DURATION;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { G.wormhole = WORMHOLE_DURATION; A.play('warp'); }
   }
 
   function vaultScatter(vault, count, value) {
@@ -5408,7 +5408,7 @@
       vault.locks++;
       const opened = vault.locks === VAULT_LOCKS.length;
       vaultScatter(vault, opened ? 22 : 8, opened ? 10 : 5);
-      A.play(opened ? 'bigExplode' : 'fortCannon');
+      A.play(opened ? 'bigExplode' : 'lockBreak', { x: W / 2 }); if (opened) A.play('treasure');
       pops.push({ s: opened ? 'ŞANGIR!' : 'KRAK!', x: W / 2 + (opened ? 0 : (vault.locks - 2) * 70), y: VAULT_Y - (opened ? 96 : 84), rot: opened ? -0.08 : (vault.locks - 2) * 0.2, t: 0, life: opened ? 1.6 : 0.8, big: true });
       if (opened) { vault.time = 0; vault.shots.length = 0; }
     }
@@ -5782,7 +5782,7 @@
       earned: 0, pops: [], flash: 0, speed: 6.2, bank: 0 };
     P.x = W / 2; mouse.mx = 0; touch.dx = 0;
     A.stopEngine(); A.setWind(0); A.setWeaponCharge(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) G.wormhole = WORMHOLE_DURATION;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { G.wormhole = WORMHOLE_DURATION; A.play('warp'); }
   }
 
   const tunPos = (a, s, r) => [W / 2 + Math.cos(a) * r * s, TUN.CY + TUN.OY * s + Math.sin(a) * r * 0.9 * s];
@@ -5827,10 +5827,10 @@
           tn.earned += val; G.coins += val; store('bg_coins', String(G.coins));
           tn.pops.push({ s: '+' + val, ga: g.ga, gold: true, t: 0 });
           tn.flash = g.gold ? 1 : 0.55;
-          A.play(g.gold ? 'extraLife' : 'coin', { x: px });
+          A.play('ring', { x: px, pitch: Math.pow(1.122, tn.combo - 1) * (g.gold ? 1.5 : 1) }); if (g.gold) A.play('bigCoin', { x: px });
         } else {
           tn.combo = 0;
-          tn.pops.push({ s: 'KAÇTI', ga: g.ga, gold: false, t: 0 });
+          tn.pops.push({ s: 'KAÇTI', ga: g.ga, gold: false, t: 0 }); A.play('miss', { x: px });
         }
       }
       if (g.z < 0.3) tn.gates.splice(i, 1);

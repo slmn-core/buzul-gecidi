@@ -169,7 +169,7 @@
       if (e.dead || e.flee || L.t > L.warn + L.dur) { lasers.splice(i, 1); continue; }
       const x0 = e.x, y0 = e.scr - 4;
       if (L.track && L.t < L.warn - (L.lock || 0.3)) L.ang = Math.atan2(PSY - y0, P.x - x0);      // kilitlendikten sonra açı sabit: kaçma payı
-      if (L.track && !L.lockSnd && L.t >= L.warn - (L.lock || 0.3)) { L.lockSnd = true; A.play('blastReady'); }
+      if (L.track && !L.lockSnd && L.t >= L.warn - (L.lock || 0.3)) { L.lockSnd = true; A.play('warn'); }
       else if (L.t >= L.warn) L.ang += L.sweep * dt;
       L.on = L.t >= L.warn;
       if (L.on && live) {      // nokta-doğru parçası uzaklığı

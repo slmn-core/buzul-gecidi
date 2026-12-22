@@ -8,7 +8,7 @@
     A.stopEngine();
     A.setWind(0);
     A.setWeaponCharge(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) G.wormhole = WORMHOLE_DURATION;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { G.wormhole = WORMHOLE_DURATION; A.play('warp'); }
   }
 
   function vaultScatter(vault, count, value) {
@@ -28,7 +28,7 @@
       vault.locks++;
       const opened = vault.locks === VAULT_LOCKS.length;
       vaultScatter(vault, opened ? 22 : 8, opened ? 10 : 5);
-      A.play(opened ? 'bigExplode' : 'fortCannon');
+      A.play(opened ? 'bigExplode' : 'lockBreak', { x: W / 2 }); if (opened) A.play('treasure');
       pops.push({ s: opened ? 'ŞANGIR!' : 'KRAK!', x: W / 2 + (opened ? 0 : (vault.locks - 2) * 70), y: VAULT_Y - (opened ? 96 : 84), rot: opened ? -0.08 : (vault.locks - 2) * 0.2, t: 0, life: opened ? 1.6 : 0.8, big: true });
       if (opened) { vault.time = 0; vault.shots.length = 0; }
     }

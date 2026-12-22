@@ -89,7 +89,7 @@
       earned: 0, pops: [], flash: 0, speed: 6.2, bank: 0 };
     P.x = W / 2; mouse.mx = 0; touch.dx = 0;
     A.stopEngine(); A.setWind(0); A.setWeaponCharge(0);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) G.wormhole = WORMHOLE_DURATION;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { G.wormhole = WORMHOLE_DURATION; A.play('warp'); }
   }
 
   const tunPos = (a, s, r) => [W / 2 + Math.cos(a) * r * s, TUN.CY + TUN.OY * s + Math.sin(a) * r * 0.9 * s];
@@ -134,10 +134,10 @@
           tn.earned += val; G.coins += val; store('bg_coins', String(G.coins));
           tn.pops.push({ s: '+' + val, ga: g.ga, gold: true, t: 0 });
           tn.flash = g.gold ? 1 : 0.55;
-          A.play(g.gold ? 'extraLife' : 'coin', { x: px });
+          A.play('ring', { x: px, pitch: Math.pow(1.122, tn.combo - 1) * (g.gold ? 1.5 : 1) }); if (g.gold) A.play('bigCoin', { x: px });
         } else {
           tn.combo = 0;
-          tn.pops.push({ s: 'KAÇTI', ga: g.ga, gold: false, t: 0 });
+          tn.pops.push({ s: 'KAÇTI', ga: g.ga, gold: false, t: 0 }); A.play('miss', { x: px });
         }
       }
       if (g.z < 0.3) tn.gates.splice(i, 1);

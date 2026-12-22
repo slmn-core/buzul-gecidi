@@ -662,6 +662,109 @@
           bell(S, t + 0.14, { f: 2960, parts: [[1, 0.3, 0.3]], g: 0.14 });
         }
       },
+      // danger cue: boss special attack / mini boss / lock-on — a low, soft two-note horn
+      warn: {
+        ui: true, cap: 1, dur: 0.7, interval: 0.25, lvl: 0.7, rev: 0.35, pri: 1,
+        fn: function (S, t) {
+          for (let i = 0; i < 2; i++) {
+            const at = t + i * 0.2, f = i ? 196 : 233;
+            tone(S, at, { type: 'triangle', f: f, lp: 900, g: 0.4, a: 0.02, dur: 0.11, r: 0.12 });
+            tone(S, at, { type: 'sine', f: f * 0.5, g: 0.3, a: 0.02, dur: 0.11, r: 0.12 });
+            tone(S, at, { type: 'triangle', f: f * 1.498, lp: 1200, g: 0.1, a: 0.02, dur: 0.09, r: 0.1 });
+          }
+        }
+      },
+      // boss arrives: deep swell, distant horn fifth, ice cracking around it
+      bossIn: {
+        cap: 1, dur: 2.6, lvl: 0.95, rev: 0.6, pri: 4, duck: [0.55, 0.5, 1.2],
+        fn: function (S, t) {
+          tone(S, t, { type: 'sine', f: 44, f2: 58, gl: 1.2, lin: true, g: 0.9, a: 0.25, dur: 1.2, r: 0.8 });
+          tone(S, t + 0.15, { type: 'triangle', f: 110, det: -8, lp: 500, lp2: 1100, lpd: 1.0, g: 0.3, a: 0.3, dur: 1.0, r: 0.7 });
+          tone(S, t + 0.15, { type: 'triangle', f: 164.8, det: 8, lp: 500, lp2: 1100, lpd: 1.0, g: 0.2, a: 0.3, dur: 1.0, r: 0.7 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 200, f2: 900, fd: 1.0, g: 0.5, a: 0.4, dur: 0.9, r: 0.8 });
+          hiss(S, t + 0.5, { buf: bufCrackle, type: 'bandpass', f: 3000, q: 0.9, g: 0.25, a: 0.2, dur: 0.7, r: 0.6 });
+        }
+      },
+      // shield pickup: a glass dome closing — rising shimmer and a settled chord
+      shield: {
+        cap: 1, dur: 1.0, lvl: 0.8, rev: 0.5, dly: 0.12, pri: 1,
+        fn: function (S, t) {
+          tone(S, t, { type: 'sine', f: 330, f2: 990, gl: 0.22, lp: 2200, g: 0.16, a: 0.02, dur: 0.2, r: 0.12 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 900, f2: 3600, fd: 0.22, q: 1.4, g: 0.14, a: 0.03, dur: 0.18, r: 0.12 });
+          bell(S, t + 0.2, { f: 784, parts: SOFT_B, g: 0.26 });
+          bell(S, t + 0.2, { f: 1175, parts: SOFT_B, g: 0.2 });
+          bell(S, t + 0.26, { f: 1568, parts: SOFT_B, g: 0.14 });
+        }
+      },
+      // helper drones: two small servo chirps
+      wing: {
+        cap: 1, dur: 0.6, lvl: 0.7, rev: 0.3, pri: 1,
+        fn: function (S, t) {
+          for (let i = 0; i < 2; i++) {
+            const at = t + i * 0.13, f = i ? 880 : 660;
+            tone(S, at, { type: 'triangle', f: f * 0.8, f2: f, gl: 0.06, lp: 2200, g: 0.26, a: 0.008, dur: 0.07, r: 0.08 });
+            tone(S, at, { type: 'sine', f: f * 2, g: 0.06, a: 0.008, dur: 0.05, r: 0.06 });
+          }
+          bell(S, t + 0.3, { f: 1320, parts: SOFT_B, g: 0.16 });
+        }
+      },
+      // ghost pickup: hollow airy breath with a fading high tone
+      ghost: {
+        cap: 1, dur: 1.1, lvl: 0.8, rev: 0.6, dly: 0.2, pri: 1,
+        fn: function (S, t) {
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 2400, f2: 700, fd: 0.6, q: 2.2, g: 0.4, a: 0.12, dur: 0.4, r: 0.4 });
+          tone(S, t, { type: 'sine', f: 1320, f2: 880, gl: 0.6, g: 0.1, a: 0.1, dur: 0.4, r: 0.4 });
+          tone(S, t, { type: 'sine', f: 1326, f2: 876, gl: 0.6, g: 0.08, a: 0.1, dur: 0.4, r: 0.4 });
+        }
+      },
+      // tunnel ring passed: a round glass note; the game raises the pitch with the combo
+      ring: {
+        cap: 3, dur: 0.5, interval: 0.05, lvl: 0.7, rev: 0.4, dly: 0.15, pri: 1,
+        fn: function (S, t, k) {
+          const f = 660 * k.r;
+          bell(S, t, { f: f, parts: SOFT_B, g: 0.34 });
+          bell(S, t + 0.03, { f: f * 1.5, parts: [[1, 0.5, 0.3], [2, 0.12, 0.15]], g: 0.16 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1800, f2: 600, fd: 0.12, q: 1, g: 0.12, a: 0.004, dur: 0.05, r: 0.1 });
+        }
+      },
+      // tunnel ring missed: a soft low "whup" passing by
+      miss: {
+        cap: 1, dur: 0.3, lvl: 0.5, rev: 0.15, pri: 0,
+        fn: function (S, t) {
+          tone(S, t, { type: 'sine', f: 220, f2: 110, gl: 0.16, g: 0.4, a: 0.01, dur: 0.08, r: 0.12 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 900, f2: 300, fd: 0.18, q: 1, g: 0.22, a: 0.01, dur: 0.08, r: 0.12 });
+        }
+      },
+      // wormhole jump: long rising whoosh, shimmer, then a soft drop
+      warp: {
+        cap: 1, dur: 2.2, lvl: 0.85, rev: 0.6, dly: 0.2, pri: 3, duck: [0.4, 0.6, 1.0],
+        fn: function (S, t) {
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 200, f2: 3200, fd: 1.1, q: 1.6, g: 0.55, a: 0.3, dur: 1.0, r: 0.5 });
+          tone(S, t, { type: 'triangle', f: 82, f2: 330, gl: 1.1, det: -9, lp: 500, lp2: 2000, lpd: 1.1, g: 0.22, a: 0.2, dur: 1.0, r: 0.4 });
+          tone(S, t, { type: 'triangle', f: 123, f2: 494, gl: 1.1, det: 9, lp: 500, lp2: 2000, lpd: 1.1, g: 0.16, a: 0.2, dur: 1.0, r: 0.4 });
+          for (let i = 0; i < 5; i++) bell(S, t + 0.5 + i * 0.13, { f: 1175 * Math.pow(1.122, i * 2), parts: [[1, 0.5, 0.25], [2, 0.12, 0.12]], g: 0.08 });
+          tone(S, t + 1.2, { type: 'sine', f: 140, f2: 48, gl: 0.35, g: 0.6, a: 0.006, dur: 0.15, r: 0.35 });
+        }
+      },
+      // vault lock breaks: heavy muted clank with a ringing metal partial
+      lockBreak: {
+        cap: 2, dur: 0.7, lvl: 0.75, rev: 0.4, pri: 2,
+        fn: function (S, t, k) {
+          tone(S, t, { type: 'sine', f: 130 * k.r, f2: 60, gl: 0.12, g: 0.8, a: 0.004, dur: 0.07, r: 0.15 });
+          hiss(S, t, { buf: bufPink, type: 'lowpass', f: 1800, f2: 400, fd: 0.12, g: 0.5, a: 0.003, dur: 0.05, r: 0.1 });
+          bell(S, t, { f: 523 * k.r, parts: [[1, 0.6, 0.5], [2.76, 0.3, 0.35], [5.4, 0.12, 0.2]], g: 0.26 });
+          bell(S, t + 0.02, { f: 784 * k.r, parts: [[1, 0.4, 0.3], [2.76, 0.15, 0.2]], g: 0.14 });
+        }
+      },
+      // vault opens: a cascade of coins over a warm chord
+      treasure: {
+        cap: 1, dur: 2.0, lvl: 0.85, rev: 0.5, dly: 0.25, pri: 3,
+        fn: function (S, t) {
+          const ch = [587, 740, 880, 1175];
+          for (let i = 0; i < ch.length; i++) bell(S, t + 0.25 + i * 0.05, { f: ch[i], parts: BELL_WARM, g: 0.2 });
+          for (let i = 0; i < 12; i++) bell(S, t + 0.3 + i * 0.07 + rnd(0, 0.03), { f: [1175, 1319, 1568, 1760, 2093][Math.floor(rnd(0, 5))], parts: [[1, 0.6, 0.18], [2, 0.15, 0.1]], g: 0.1 });
+        }
+      },
       // internal: weapon charge reached 1.0
       chargeFull: {
         ui: true, cap: 1, dur: 0.5, lvl: 0.8, rev: 0.35, pri: 0,
@@ -701,6 +804,7 @@
       if (!S) return;
       const j = JITTER[name] || 0.01;
       const k = { r: 1 + rnd(-j, j), v: roundRobin[name] = (roundRobin[name] + 1) % 3, x: 0 };
+      if (opts && typeof opts.pitch === 'number' && opts.pitch > 0.25 && opts.pitch < 4) k.r *= opts.pitch;
       let amp = def.lvl * (1 + rnd(-0.14, 0.14));  // about ±1.2 dB
       if (def.thin) {                              // rapid repeats: about −6 dB at 10 per second
         density[name] = density[name] * Math.exp(-Math.max(0, gap) / 0.35) + 1;
