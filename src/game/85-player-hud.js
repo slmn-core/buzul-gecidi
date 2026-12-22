@@ -190,7 +190,8 @@
     const d = f.y0 - P.wy;      // ayrıma kalan mesafe
     if (d > 760 || d < -260) return;
     const a = clamp(Math.min((760 - d) / 160, (d + 260) / 160), 0, 1), y = clamp(sy(f.y0 + 60), 118, 300);
-    const signs = [[W * 0.25, '‹ SAKİN KOL', 'düşman yok · az altın', '#9fe8ff'], [W * 0.75, 'ALTIN KOLU ›', 'çok altın · tehlikeli', '#ffd95a']];
+    const signs = f.flip ? [[W * 0.25, '‹ ALTIN KOLU', 'çok altın · tehlikeli', '#ffd95a'], [W * 0.75, 'SAKİN KOL ›', 'düşman yok · az altın', '#9fe8ff']]
+      : [[W * 0.25, '‹ SAKİN KOL', 'düşman yok · az altın', '#9fe8ff'], [W * 0.75, 'ALTIN KOLU ›', 'çok altın · tehlikeli', '#ffd95a']];
     ctx.save(); ctx.globalAlpha = a;
     for (const [x, title, sub2, col] of signs) {
       ctx.fillStyle = 'rgba(8,18,30,0.86)'; ctx.beginPath(); ctx.roundRect(x - 76, y - 20, 152, 44, 10); ctx.fill();

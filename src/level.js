@@ -21,7 +21,7 @@
    * gap: düşmanlar arası mesafe aralığı, mix: düşman türü ağırlıkları,
    * form: düşmanın ikili gelme olasılığı, fog: sis yoğunluğu, wind: rüzgâr gücü (px/sn),
    * ventGap: sıcak kaynaklar arası ortalama mesafe, drain: ısı kaybı çarpanı.
- * fork: etabın ortasında rota ayrımı: uzun bir ada nehri sakin (sol) ve altın dolu ama tehlikeli (sağ) kola böler.
+ * fork: etabın ortasında rota ayrımı: uzun bir ada nehri sakin ve altın dolu ama tehlikeli iki kola böler (tek numaralı etaplarda altın kolu solda).
    */
   var DEFS = [
     { name: 'Sakin Körfez',    name2: 'Durgun Koy',        pal: 0, cps: 12, minHalf: 78,  maxHalf: 135, shift: 50,  islands: 1, gap: [200, 300], form: 0.10, mix: { mine: 3, boat: 1 }, ventGap: 800, drain: 0.9 },
@@ -29,20 +29,20 @@
     { name: 'İkiz Adalar',     name2: 'Kardeş Kayalar',    pal: 2, cps: 18, minHalf: 60,  maxHalf: 150, shift: 70,  islands: 4, fork: true, gap: [150, 240], form: 0.25, mix: { mine: 3, boat: 3, skim: 2, turret: 1, ice: 1 }, ventGap: 950, drain: 1 },
     { name: 'Girdap Koyu',     name2: 'Burgaç Körfezi',    pal: 4, cps: 16, minHalf: 70,  maxHalf: 140, shift: 60,  islands: 2, gap: [160, 240], form: 0.20, mix: { whirl: 3, mine: 3, boat: 2, skim: 2 }, ventGap: 950, drain: 1 },
     { name: 'Sisli Boğaz',     name2: 'Puslu Geçit',       pal: 0, cps: 18, minHalf: 54,  maxHalf: 112, shift: 76,  islands: 2, gap: [150, 230], form: 0.25, mix: { mine: 3, boat: 3, skim: 2, turret: 1, hunter: 1 }, ventGap: 1000, drain: 1, fog: 0.9 },
-    { name: 'Kırık Buzullar',  name2: 'Çatlak Buzul',      pal: 1, cps: 20, minHalf: 56,  maxHalf: 150, shift: 70,  islands: 5, gap: [140, 220], form: 0.30, mix: { ice: 4, mine: 3, boat: 2, skim: 2, turret: 1, hunter: 1 }, ventGap: 1050, drain: 1.05 },
+    { name: 'Kırık Buzullar',  name2: 'Çatlak Buzul',      pal: 1, cps: 20, minHalf: 56,  maxHalf: 150, shift: 70,  islands: 5, fork: true, gap: [140, 220], form: 0.30, mix: { ice: 4, mine: 3, boat: 2, skim: 2, turret: 1, hunter: 1 }, ventGap: 1050, drain: 1.05 },
     { name: 'Kurt Geçidi',     name2: 'Avcı Vadisi',       pal: 2, cps: 20, minHalf: 44,  maxHalf: 88,  shift: 74,  islands: 0, gap: [140, 220], form: 0.30, mix: { hunter: 4, boat: 2, skim: 2, mine: 2 }, ventGap: 1050, drain: 1.05 },
     { name: 'Işık Çitleri',    name2: 'Kızıl Bariyer',     pal: 3, cps: 18, minHalf: 60,  maxHalf: 120, shift: 60,  islands: 2, gap: [150, 230], form: 0.30, mix: { beam: 4, mine: 2, boat: 3, skim: 2, turret: 1 }, ventGap: 1050, drain: 1.05 },
-    { name: 'Aurora Düzlüğü',  name2: 'Yeşil Ova',         pal: 3, cps: 20, minHalf: 100, maxHalf: 160, shift: 40,  islands: 4, gap: [100, 170], form: 0.35, mix: { turret: 4, boat: 3, skim: 3, mine: 2, hunter: 2 }, ventGap: 1100, drain: 1.1 },
+    { name: 'Aurora Düzlüğü',  name2: 'Yeşil Ova',         pal: 3, cps: 20, minHalf: 100, maxHalf: 160, shift: 40,  islands: 4, fork: true, gap: [100, 170], form: 0.35, mix: { turret: 4, boat: 3, skim: 3, mine: 2, hunter: 2 }, ventGap: 1100, drain: 1.1 },
     { name: 'Gözcünün Koyu',   name2: 'Gözcünün Pususu',   pal: 2, cps: 42, minHalf: 62,  maxHalf: 130, shift: 56,  islands: 1, gap: [130, 200], form: 0.30, mix: { mine: 3, boat: 2, skim: 2, turret: 1, hunter: 1, ice: 1 }, ventGap: 1000, drain: 1.1, boss: true },
     { name: 'Hızlı Akıntı',    name2: 'Çağlayan Hattı',    pal: 4, cps: 20, minHalf: 80,  maxHalf: 140, shift: 44,  islands: 1, gap: [150, 230], form: 0.30, mix: { mine: 3, ice: 2, skim: 2, boat: 2, hunter: 1 }, ventGap: 1100, drain: 1.1, rapids: 3 },
     { name: 'Yılan Kanal',     name2: 'Kıvrım Boğazı',     pal: 0, cps: 20, minHalf: 46,  maxHalf: 78,  shift: 104, islands: 0, gap: [150, 230], form: 0.30, mix: { mine: 3, boat: 2, skim: 2, ice: 2 }, ventGap: 1100, drain: 1.1 },
-    { name: 'Fener Adaları',   name2: 'Işıklı Takımada',   pal: 1, cps: 22, minHalf: 62,  maxHalf: 156, shift: 70,  islands: 6, gap: [120, 200], form: 0.35, mix: { boat: 4, turret: 3, mine: 2, skim: 2, hunter: 2, ice: 1 }, ventGap: 1150, drain: 1.15 },
+    { name: 'Fener Adaları',   name2: 'Işıklı Takımada',   pal: 1, cps: 22, minHalf: 62,  maxHalf: 156, shift: 70,  islands: 6, fork: true, gap: [120, 200], form: 0.35, mix: { boat: 4, turret: 3, mine: 2, skim: 2, hunter: 2, ice: 1 }, ventGap: 1150, drain: 1.15 },
     { name: 'Fırtına Hattı',   name2: 'Tipi Koridoru',     pal: 2, cps: 20, minHalf: 70,  maxHalf: 140, shift: 80,  islands: 2, gap: [110, 180], form: 0.40, mix: { skim: 6, boat: 2, hunter: 2, mine: 1, turret: 1 }, ventGap: 1150, drain: 1.2, wind: 60 },
     { name: 'Kör Gece',        name2: 'Zifiri Geçit',      pal: 2, cps: 20, minHalf: 58,  maxHalf: 110, shift: 70,  islands: 2, gap: [130, 200], form: 0.35, mix: { hunter: 4, mine: 3, boat: 2, turret: 2, whirl: 1 }, ventGap: 1150, drain: 1.15, fog: 0.7 },
     { name: 'Dar Boğaz',       name2: 'Sıkışık Kanal',     pal: 4, cps: 20, minHalf: 40,  maxHalf: 72,  shift: 88,  islands: 0, gap: [140, 210], form: 0.35, mix: { mine: 4, ice: 3, turret: 2, boat: 2, skim: 2, hunter: 1 }, ventGap: 1200, drain: 1.2 },
-    { name: 'Buz Labirenti',   name2: 'Kristal Dehliz',    pal: 0, cps: 22, minHalf: 60,  maxHalf: 156, shift: 70,  islands: 7, gap: [110, 180], form: 0.35, mix: { ice: 4, beam: 2, whirl: 2, mine: 2, boat: 2, turret: 2, hunter: 1 }, ventGap: 1150, drain: 1.2 },
-    { name: 'Kuzey Kapısı',    name2: 'Son Boğaz',         pal: 1, cps: 24, minHalf: 50,  maxHalf: 156, shift: 90,  islands: 5, gap: [95, 170],  form: 0.45, mix: { mine: 3, boat: 3, skim: 3, turret: 3, hunter: 2, ice: 2, beam: 1 }, ventGap: 1200, drain: 1.25, wind: 40 },
-    { name: 'Pusu Koyu',       name2: 'Tuzak Körfezi',     pal: 3, cps: 22, minHalf: 54,  maxHalf: 140, shift: 80,  islands: 4, gap: [100, 170], form: 0.45, mix: { hunter: 3, turret: 3, whirl: 2, beam: 2, mine: 2, skim: 2, boat: 2 }, ventGap: 1200, drain: 1.25 },
+    { name: 'Buz Labirenti',   name2: 'Kristal Dehliz',    pal: 0, cps: 22, minHalf: 60,  maxHalf: 156, shift: 70,  islands: 7, fork: true, gap: [110, 180], form: 0.35, mix: { ice: 4, beam: 2, whirl: 2, mine: 2, boat: 2, turret: 2, hunter: 1 }, ventGap: 1150, drain: 1.2 },
+    { name: 'Kuzey Kapısı',    name2: 'Son Boğaz',         pal: 1, cps: 24, minHalf: 50,  maxHalf: 156, shift: 90,  islands: 5, fork: true, gap: [95, 170],  form: 0.45, mix: { mine: 3, boat: 3, skim: 3, turret: 3, hunter: 2, ice: 2, beam: 1 }, ventGap: 1200, drain: 1.25, wind: 40 },
+    { name: 'Pusu Koyu',       name2: 'Tuzak Körfezi',     pal: 3, cps: 22, minHalf: 54,  maxHalf: 140, shift: 80,  islands: 4, fork: true, gap: [100, 170], form: 0.45, mix: { hunter: 3, turret: 3, whirl: 2, beam: 2, mine: 2, skim: 2, boat: 2 }, ventGap: 1200, drain: 1.25 },
     { name: 'Bekçinin Kapısı', name2: 'Bekçinin Dönüşü',   pal: 2, cps: 44, minHalf: 60,  maxHalf: 130, shift: 60,  islands: 1, gap: [110, 180], form: 0.40, mix: { mine: 3, boat: 2, skim: 2, turret: 2, hunter: 2, ice: 2, beam: 1 }, ventGap: 1000, drain: 1.2, boss: true }
   ];
 
@@ -361,25 +361,33 @@
     // --- rota ayrımının içeriği: sol kol boş ve az altınlı, sağ kol kalabalık ve altın dolu
     var fork = null;
     if (forkCp) {
-      var fs = forkCp * CP - 55, fe = fs + 110, fy0 = fs * ROW, fy1 = fe * ROW, rf = rng(k * 131 + 977);
+      var fs = forkCp * CP - 55, fe = fs + 110, fy0 = fs * ROW, fy1 = fe * ROW, rf = rng(k * 131 + 977), flip = k % 2 === 1;
       spawns = spawns.filter(function (e) { return e.type === 'boss' || e.type === 'mini' || e.y - y0 < fy0 - 40 || e.y - y0 > fy1 + 40; });
       coins = coins.filter(function (cn) { return cn.y - y0 < fy0 || cn.y - y0 > fy1; });
       for (y = fy0 + 70; y < fy1 - 60; y += 34) {
         var rr = rowOf(y);
         if (!(IR[rr] > IL[rr])) continue;
-        var lm = (L[rr] + IL[rr]) / 2, rm = (IR[rr] + R[rr]) / 2, rw = R[rr] - IR[rr];
+        var lm = (L[rr] + IL[rr]) / 2, rm = (IR[rr] + R[rr]) / 2, rw = R[rr] - IR[rr], gL = IR[rr], gR = R[rr];
+        if (flip) { var tmpM = lm; lm = rm; rm = tmpM; rw = IL[rr] - L[rr]; gL = L[rr]; gR = IL[rr]; }      // altın kolu solda
         var step = Math.round((y - fy0 - 70) / 34);
         if (step % 5 === 0) coins.push({ x: lm, y: y0 + y, v: 1 });      // sakin kol: seyrek altın
         var zx = rm + Math.sin(step * 0.9) * Math.max(0, rw / 2 - 22);      // altın kolu: kıvrılan sık dizi
         if (inWater(zx, y, 13)) coins.push({ x: zx, y: y0 + y, v: step % 6 === 5 ? 5 : 1 });
         if (step % 4 === 2) {      // altın kolunda mayın ve devriye
-          if (rf() < 0.5 || rw < 64) spawns.push({ type: 'mine', x: IR[rr] + 14 + rf() * (rw - 28), y: y0 + y + 17 });
-          else spawns.push({ type: 'boat', x: rm, minX: IR[rr] + 17, maxX: R[rr] - 17, y: y0 + y + 17, vx: (rf() < 0.5 ? -1 : 1) * (40 + rf() * 30) * hard });
+          var bL = gL, bR = gR;      // devriye sınırları: komşu satırlarda da suda kalsın
+          for (var q = 0; q <= 34; q += 17) {
+            var r2 = rowOf(y + q);
+            if (!(IR[r2] > IL[r2])) continue;
+            bL = Math.max(bL, flip ? L[r2] : IR[r2]); bR = Math.min(bR, flip ? IL[r2] : R[r2]);
+          }
+          var mx = bL + 16 + rf() * Math.max(0, bR - bL - 32);
+          if (rf() < 0.5 || bR - bL < 70) { if (inWater(mx, y + 17, 9)) spawns.push({ type: 'mine', x: mx, y: y0 + y + 17 }); }
+          else spawns.push({ type: 'boat', x: (bL + bR) / 2, minX: bL + 19, maxX: bR - 19, y: y0 + y + 17, vx: (rf() < 0.5 ? -1 : 1) * (40 + rf() * 30) * hard });
         }
       }
       spawns.sort(function (p1, p2) { return p1.y - p2.y; });
       coins.sort(function (p1, p2) { return p1.y - p2.y; });
-      fork = { y0: y0 + fy0, y1: y0 + fy1 };
+      fork = { y0: y0 + fy0, y1: y0 + fy1, flip: flip };
     }
 
     // --- süsler: çamlar, kayalar, kulübeler (0: çam, 1: kaya, 2: kulübe)
