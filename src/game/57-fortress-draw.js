@@ -575,6 +575,67 @@
       drawWingDrone(dx, dy, side * 0.10, lv, fire, side, 0.96);
     }
   }
+  function fortIceSpear() {      // buz sarkıtı gövdesi: ucu yukarı (0,-26), merkez 0,0 · takviye mızrağı ve bekçi sarkıtı ortak kullanır
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -6, 16, '150,225,255', 0.55); ctx.restore();
+    const ice = ctx.createLinearGradient(-6, 0, 6, 0);
+    ice.addColorStop(0, '#2f6fa8'); ice.addColorStop(0.35, '#9fdcf7'); ice.addColorStop(0.55, '#f4fdff'); ice.addColorStop(1, '#4f97cc');
+    ctx.fillStyle = ice; poly([0, -26, 4, -10, 5.5, 8, 2.5, 18, -2.5, 18, -5.5, 8, -4, -10]);
+    ctx.strokeStyle = 'rgba(20,60,100,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();      // yüzey çizgileri
+    ctx.moveTo(0, -26); ctx.lineTo(0.8, 17); ctx.moveTo(0, -26); ctx.lineTo(-3.2, 6); ctx.moveTo(4, -10); ctx.lineTo(1, 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; poly([0, -26, 1.6, -14, 0, -9, -1.2, -15]);
+  }
+  function fortDrawIcicle(ic) {
+    if (ic.warn > 0) {      // uyarı: şeritte ince kırmızı çizgi + üste hedef işareti; sarkıt bekçinin altında büyür
+      const k = 1 - ic.warn / FORT_ICICLE.WARN, blink = 0.55 + 0.45 * Math.sin(G.t * 26);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(' + cbRgb('255,90,90') + ',' + (0.35 + 0.4 * blink).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -G.t * 60;
+      ctx.beginPath(); ctx.moveTo(ic.x, ic.y + 20); ctx.lineTo(ic.x, FT.LINE_Y - 6); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,150,70,' + (0.5 + 0.5 * blink).toFixed(2) + ')'; poly([ic.x - 9, FT.LINE_Y - 20, ic.x + 9, FT.LINE_Y - 20, ic.x, FT.LINE_Y - 6]);
+      ctx.translate(ic.x, ic.y - 16 + 16 * k); ctx.rotate(Math.PI); ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); ctx.globalAlpha = 0.5 + 0.5 * k;
+      fortIceSpear();
+      ctx.restore();
+      return;
+    }
+    ctx.save(); ctx.translate(ic.x, ic.y); ctx.rotate(Math.PI);      // ucu aşağı
+    if (F.breathT <= 0) {      // arkasında silik kırağı izi
+      const mist = ctx.createLinearGradient(0, 10, 0, 52);
+      mist.addColorStop(0, 'rgba(215,242,255,0.32)'); mist.addColorStop(1, 'rgba(160,210,245,0)');
+      ctx.fillStyle = mist; poly([-5, 12, 5, 12, 8, 52, -8, 52]);
+    }
+    fortIceSpear();
+    if (ic.flash > 0 || F.breathT > 0) { ctx.globalCompositeOperation = 'lighter'; glow(0, -4, 20, '225,246,255', Math.max(clamp(ic.flash, 0, 1) * 0.8, F.breathT > 0 ? 0.35 : 0)); }
+    ctx.restore();
+    if (ic.h < ic.maxHp) {      // hasar aldıysa küçük can çizgisi
+      ctx.fillStyle = 'rgba(3,9,16,0.6)'; ctx.fillRect(ic.x - 10, ic.y - 25, 20, 3);
+      ctx.fillStyle = '#ffb270'; ctx.fillRect(ic.x - 10, ic.y - 25, 20 * clamp(ic.h / ic.maxHp, 0, 1), 3);
+    }
+  }
+  function fortDrawBreath() {      // BUZ NEFESİ düğmesi: dolarken dairesel süpürme, hazırken parlar
+    const b = FB.breath, cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w / 2;
+    const ready = F.breathCd <= 0, left = F.breathCd / FORT_BREATH.COOLDOWN;
+    const pulse = 0.5 + 0.5 * Math.sin(G.t * 5);
+    if (ready) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, r * (1.7 + 0.25 * pulse), '150,225,255', 0.3 + 0.25 * pulse); ctx.restore(); }
+    const shake = F.breathDeny > 0 ? Math.sin(F.breathDeny * 70) * 2.5 : 0;
+    ctx.save(); ctx.translate(shake, 0);
+    iconBtn(b, function () {      // kar tanesi
+      ctx.strokeStyle = ready ? '#e9f9ff' : 'rgba(191,233,255,0.4)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let q = 0; q < 6; q++) {
+        const a = q * Math.PI / 3 + Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
+        ctx.moveTo(0, 0); ctx.lineTo(c * 11, s * 11);
+        for (const side of [-1, 1]) { const a2 = a + side * 0.8; ctx.moveTo(c * 6.5, s * 6.5); ctx.lineTo(c * 6.5 + Math.cos(a2) * 4, s * 6.5 + Math.sin(a2) * 4); }
+      }
+      ctx.stroke();
+    }, false);
+    if (ready) { ctx.strokeStyle = 'rgba(159,232,255,' + (0.65 + 0.35 * pulse).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.3); ctx.stroke(); }
+    else {
+      ctx.fillStyle = 'rgba(3,9,16,0.6)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r - 1, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.closePath(); ctx.fill();      // kalan süre: saat yönünde kapanan dilim
+      ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI / 2 + left * Math.PI * 2, Math.PI * 1.5); ctx.stroke();
+      text(String(Math.ceil(F.breathCd)), cx, cy + 5, 14, F.breathDeny > 0 ? '#ff8a7a' : '#ffffff', 'center', 800);
+    }
+    ctx.restore();
+  }
   function fortHud() {
     const g = ctx.createLinearGradient(0, 0, 0, 74);
     g.addColorStop(0, 'rgba(3,9,16,0.85)'); g.addColorStop(1, 'rgba(3,9,16,0)');
@@ -588,6 +649,7 @@
     const pu = 1 + F.cryPulse * 0.8;
     fortCoin(22, 49, 5.5 * pu); text(ffmt(F.sv.crystals), 33, 54, 13, '#9fe8ff', 'left', 700);
     if (G.mode === 'fort') fortDrawAuto();
+    if (G.mode === 'fort' || G.mode === 'fortPause') fortDrawBreath();
     iconBtn(FB.pause, function () { ctx.fillStyle = '#ffe9b8'; ctx.fillRect(-6, -7, 4, 14); ctx.fillRect(2, -7, 4, 14); }, false);
     let mx = 14;      // kalıcı kartlar: simge + kademe
     for (const k of FMOD_HUD) {
@@ -643,6 +705,15 @@
         for (let d = 0; d < FORT_TIPS.length; d++) { ctx.fillStyle = d === i ? '#ffd83a' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - 10 + d * 10, y + 68, 2.5, 0, 6.3); ctx.fill(); }
         ctx.restore();
       }
+    }
+    if (F.breathTipT != null && F.tipT == null && G.mode === 'fort' && F.breathTipT > 0.2) {      // BUZ NEFESİ ilk kez hazır: tek seferlik ipucu
+      const u = F.breathTipT, a = clamp(Math.min((u - 0.2) * 4, (5 - u) * 3), 0, 1), y = 318;
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(8,18,30,0.88)'; ctx.beginPath(); ctx.roundRect(26, y, W - 52, 58, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(159,232,255,0.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+      fitText(FORT_BREATH_TIP[0], W / 2, y + 24, 16, W - 76, '#9fe8ff', 700);
+      fitText(FORT_BREATH_TIP[1], W / 2, y + 44, 12.5, W - 72, '#e6f3fa', 500);
+      ctx.restore();
     }
     if (F.bannerT < 1.8) {
       const a = F.bannerT < 0.25 ? F.bannerT / 0.25 : F.bannerT > 1.3 ? (1.8 - F.bannerT) / 0.5 : 1;
@@ -765,6 +836,17 @@
       fortDrawSnow();
       for (const mine of F.assistMines) fortDrawMine(mine);
       for (let i = 0; i < F.blocks.length; i++) fortDrawBlock(F.blocks[i]);
+      if (F.breathT > 0) {      // BUZ NEFESİ: donmuş bloklarda kırağı örtüsü (son yarım saniyede çözülür)
+        const a = Math.min(1, F.breathT / 0.5);
+        for (let i = 0; i < F.blocks.length; i++) {
+          const bb = F.blocks[i]; if (bb.h <= 0) continue;
+          const ww = fBW(bb), hh = fBH(bb);
+          ctx.fillStyle = 'rgba(214,242,255,' + (0.3 * a).toFixed(2) + ')'; ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * a).toFixed(2) + ')'; ctx.lineWidth = 1.4; ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * a).toFixed(2) + ')';
+          for (let q = 0; q < (bb.boss ? 10 : 3); q++) { const fx = bb.x + (hash(bb.seed * 3.7 + q) - 0.5) * (ww - 10), fy = bb.y + (hash(bb.seed * 1.9 + q * 5.3) - 0.5) * (hh - 8), fs = 1 + 1.2 * Math.abs(Math.sin(G.t * 4 + q + bb.seed)); ctx.fillRect(fx - fs / 2, fy - fs / 2, fs, fs); }
+        }
+      }
       if (F.mods.freeze > 0) { ctx.fillStyle = 'rgba(191,233,255,0.18)'; for (let i = 0; i < F.blocks.length; i++) { const bb = F.blocks[i], ww = fBW(bb), hh = fBH(bb); ctx.beginPath(); ctx.roundRect(bb.x - ww / 2, bb.y - hh / 2, ww, hh, 7); ctx.fill(); } }
       for (let i = 0; i < F.drops.length; i++) { const d = F.drops[i]; if (fortCardAvailable(d.k)) fortDrawModule(d.k, d.x, d.y, 0.9, d.t); }      // ana oyundaki güçlendirme görselleriyle iner
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';      // atışlar: ana oyundaki çizimin aynısı
@@ -787,14 +869,7 @@
           ctx.fillStyle = mist; poly([-7, 12, 7, 12, 12, 78, -12, 78]);
           ctx.fillStyle = 'rgba(255,255,255,0.8)';
           for (let q = 0; q < 5; q++) { const hy = 20 + ((G.t * 160 + q * 37 + s.x) % 56), hx = (hash(q * 4.1 + Math.floor(s.x)) - 0.5) * 16; ctx.fillRect(hx, hy, 1.6, 1.6); }      // kopan kırağı
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(0, -6, 16, '150,225,255', 0.55); ctx.restore();
-          const ice = ctx.createLinearGradient(-6, 0, 6, 0);
-          ice.addColorStop(0, '#2f6fa8'); ice.addColorStop(0.35, '#9fdcf7'); ice.addColorStop(0.55, '#f4fdff'); ice.addColorStop(1, '#4f97cc');
-          ctx.fillStyle = ice; poly([0, -26, 4, -10, 5.5, 8, 2.5, 18, -2.5, 18, -5.5, 8, -4, -10]);
-          ctx.strokeStyle = 'rgba(20,60,100,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.9; ctx.beginPath();      // yüzey çizgileri
-          ctx.moveTo(0, -26); ctx.lineTo(0.8, 17); ctx.moveTo(0, -26); ctx.lineTo(-3.2, 6); ctx.moveTo(4, -10); ctx.lineTo(1, 2); ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,0.9)'; poly([0, -26, 1.6, -14, 0, -9, -1.2, -15]);
+          fortIceSpear();
           ctx.restore(); continue;
         }
         if (s.gold) {
@@ -809,6 +884,7 @@
         fortDrawDroneMissile(s);
       }
     }
+    if (playing) for (let i = 0; i < F.icicles.length; i++) fortDrawIcicle(F.icicles[i]);
     if (G.mode !== 'fortOver' || F.overT < 0.6) fortDrawShip();
     for (let i = 0; i < F.parts.length; i++) {
       const p = F.parts[i];
@@ -826,6 +902,7 @@
       else text(n.s, n.x, yy, n.chain ? 11 : 13, n.chain ? '#c9a3ff' : '#ffffff', 'center', 700);
     }
     ctx.globalAlpha = 1;
+    if (F.breathFlash > 0) { ctx.fillStyle = 'rgba(214,242,255,' + (F.breathFlash / 0.35 * 0.55).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
     if (F.flash > 0) { ctx.fillStyle = 'rgba(' + cbRgb('255,90,90') + ',' + (F.flash * 0.5) + ')'; ctx.fillRect(0, 0, W, H); }
     ctx.restore();
     drawVignette();

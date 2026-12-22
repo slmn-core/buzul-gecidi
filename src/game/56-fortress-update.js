@@ -142,7 +142,10 @@
         const score = FT.SHIP_Y + 30 - distance * 0.4 + (FGOLD[d.k] ? 45 : 0);
         if (!collecting || score > best) { best = score; F.autoX = d.x; collecting = true; }
       }
+      let icicle = null;      // havadaki sarkıt: üsse en yakın olan, karttan sonra ilk hedef
+      for (const ic of F.icicles) if (ic.warn <= 0 && ic.h > 0 && ic.y < FT.SHIP_Y - 24 && (!icicle || ic.y > icicle.y)) icicle = ic;
       if (turretDrop) F.autoX = turretDrop.x;      // düşen kart her şeyden önce
+      else if (icicle && !collecting) F.autoX = icicle.x;
       else if (collecting) { /* F.autoX zaten kartın altı */ }
       else if (danger !== null) F.autoX = danger;
       else if (cardX !== null) F.autoX = cardX;
@@ -271,6 +274,8 @@
       if (F.supply.t >= FORT_SUPPLY.WAIT) fortSupplyPick(F.hp < F.hpMax * 0.6 ? 0 : 1);
       return;
     }
+    fortBreathTick(dt);
+    const realDt = dt;
     dt *= FORT_PLAY_SPEED;
     const rush = F.rush ? FORT_SUPPLY.RUSH : 1;
     const L = F.sv.levels;
@@ -298,7 +303,7 @@
     }
     // modüller
     // bloklar iner (dondurma: durur)
-    const v = F.mods.freeze > 0 ? 0 : fSpeedAt(F.curWave);
+    const v = F.mods.freeze > 0 || F.breathT > 0 ? 0 : fSpeedAt(F.curWave);
     for (let i = 0; i < F.blocks.length; i++) {
       const b = F.blocks[i];
       if (b.flash > 0) b.flash -= dt * 8;
@@ -307,6 +312,8 @@
       if (b.goldWeak > 0) b.goldWeak = Math.max(0, b.goldWeak - dt / FORT_PLAY_SPEED);
       if (b.h > 0 && b.y + fBH(b) / 2 >= FT.LINE_Y) { fortLoseLife(b); if (G.mode !== 'fort') break; }
     }
+    if (G.mode !== 'fort') return;
+    fortIcicleTick(realDt);
     if (G.mode !== 'fort') return;
     F.lastRowY += v * dt;
     if (fLv('turret')) {
@@ -335,6 +342,7 @@
       let gone = s.homing
         ? s.flight > FORT_DRONE_FLIGHT.lifetime || s.y < -140 || s.y > H + 140 || s.x < -140 || s.x > W + 140
         : s.y < -90 || s.x < 0 || s.x > W;
+      if (!gone && F.icicles.length && fortIcicleShot(s)) gone = true;
       if (s.turret || s.gold || s.assistLance) gone = fortShellCollisions(s, x0, y0) || gone;
       else if (!gone) {
         for (let j = 0; j < F.blocks.length; j++) {
@@ -506,6 +514,8 @@
   function fortUpdate(dt) {
     if (G.mode === 'fortPause') return;
     F.bg += dt;
+    F.breathFlash = Math.max(0, F.breathFlash - dt); F.breathDeny = Math.max(0, F.breathDeny - dt);
+    if (F.breathTipT != null && F.tipT == null && G.mode === 'fort') { F.breathTipT += dt; if (F.breathTipT > 5) { F.breathTipT = null; store('bg_fort_tip_breath', '1'); } }
     F.flash = Math.max(0, F.flash - dt); F.shake = Math.max(0, F.shake - dt * 22); F.deny = Math.max(0, F.deny - dt); F.cryPulse = Math.max(0, F.cryPulse - dt); F.hpHit = Math.max(0, F.hpHit - dt);
     F.bannerT += dt;
     if (F.tipT != null && G.mode === 'fort') { F.tipT += dt; if (F.tipT > FORT_TIPS.length * 5) { F.tipT = null; store('bg_fort_tips', '1'); } }
@@ -552,6 +562,7 @@
     mute: { x: 10, y: 10, w: 38, h: 38 },
     pause: { x: W - 48, y: 10, w: 38, h: 38 },
     auto: { x: W - 92, y: 10, w: 38, h: 38 },
+    breath: { x: 6, y: 594, w: 40, h: 40 },
     mStart: { x: 24, y: 430, w: 312, h: 50 }, mShop: { x: 24, y: 490, w: 312, h: 42 }, mBack: { x: 110, y: 548, w: 140, h: 36 },
     pGo: { x: 40, y: 246, w: 280, h: 46 }, pEnd: { x: 40, y: 302, w: 280, h: 40 },
     oAgain: { x: 40, y: 404, w: 280, h: 46 }, oShop: { x: 40, y: 460, w: 280, h: 38 }, oMenu: { x: 40, y: 508, w: 280, h: 38 },
@@ -562,6 +573,7 @@
   const fPayButton = (r, withGold) => ({ x: r.x + r.w - 102, y: r.y + (withGold ? 36 : 5), w: 92, h: 27 });
   function fortShopBack() { G.mode = F.shopFrom === 'fortOver' ? 'fortOver' : 'fortMenu'; A.play('click'); }
   function fortKey(e) {
+    if (G.mode === 'fort' && (e.code === 'Space' || e.code === 'KeyE')) { if (!e.repeat) fortBreath(); e.preventDefault(); return; }
     if (G.mode !== 'fort' || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight')) return;
     keys[e.code === 'ArrowLeft' ? 'left' : 'right'] = true;
     e.preventDefault();
@@ -586,6 +598,7 @@
       if (F.supply) { if (F.supply.t > 0.5) { if (inBtn(p, FB.supA)) fortSupplyPick(0); else if (inBtn(p, FB.supB)) fortSupplyPick(1); else if (inBtn(p, FB.supC)) fortSupplyPick(2); } return; }
       if (inBtn(p, FB.pause)) { fortPauseToggle(); return; }
       if (inBtn(p, FB.auto)) { fortToggleAuto(); return; }
+      if (inBtn(p, FB.breath)) { fortBreath(); return; }
       if (fLv('goldBoss') && inBtn(p, FB.goldStock)) {
         fortFireGold();
         return;
@@ -606,7 +619,7 @@
     if (md === 'fortIntro') { if (hit[0]) fortIntroTap({ x: 0, y: 0 }); else if (hit[9] || hit[1]) fortIntroDone(); return; }
     if (md === 'fortMenu') { if (hit[0] || hit[9]) fortStart(); else if (hit[2]) fortOpenShop('fortMenu'); else if (hit[1]) fortToTitle(); }
     else if (md === 'fortShop') { if (hit[1]) fortShopBack(); else if (hit[2]) fortBuyCrystals(); }
-    else if (md === 'fort') { if (F.supply) { if (F.supply.t > 0.5) { if (hit[0]) fortSupplyPick(0); else if (hit[2]) fortSupplyPick(1); else if (hit[3]) fortSupplyPick(2); } } else if (hit[9]) fortPauseToggle(); }
+    else if (md === 'fort') { if (F.supply) { if (F.supply.t > 0.5) { if (hit[0]) fortSupplyPick(0); else if (hit[2]) fortSupplyPick(1); else if (hit[3]) fortSupplyPick(2); } } else if (hit[9]) fortPauseToggle(); else if (hit[2]) fortBreath(); }
     else if (md === 'fortPause') { if (hit[0] || hit[9]) fortPauseToggle(); else if (hit[1]) fortEnd(); }
     else if (md === 'fortOver' && F.overT > 0.8) { if (hit[0] || hit[9]) { if (F.missionWon) fortContinue(); else fortStart(); } else if (hit[1]) fortToTitle(); }
   }

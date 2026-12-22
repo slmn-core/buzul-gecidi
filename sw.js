@@ -1,6 +1,6 @@
 /* Buzul Geçidi service worker.
    Yeni sürüm çıkarken sadece SURUM sayısını artır: eski önbellek activate'te silinir. */
-const SURUM = 'bg-v115';
+const SURUM = 'bg-v116';
 const ONBELLEK = SURUM;
 
 // Kurulumda indirilecek dosyalar (hepsi göreli: GitHub Pages alt yolunda da çalışır)
