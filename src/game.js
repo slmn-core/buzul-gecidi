@@ -2615,10 +2615,16 @@
       const patterned = (F.rowsSpawned > 10 || w >= 30) && F.rowInWave % 2 === 1;
       const deep = fEndlessDepth();
       const full = deep > 0 && F.rowInWave === 2;      // sonsuz: her dalgada bir sıra boşluksuz zırhlı duvar
-      if (patterned && !full) lanes.splice(lanes.indexOf((w + F.rowInWave) % NL), 1);
+      const lateSweep = w >= 20 && w % 5 === 0;
+      if (patterned && !full) {
+        const gapLane = lateSweep ? (w / 5 + (F.rowInWave === 1 ? 0 : 2)) % NL : (w + F.rowInWave) % NL;
+        lanes.splice(lanes.indexOf(gapLane), 1);
+      }
       const n = lanes.length, armorN = full ? Math.min(NL, 1 + Math.floor(deep / 3)) : 0;
       for (let q = 0; q < n; q++) {
-        const kind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : F.rowInWave === 2 && q === 1 && w >= F.startWave + 4 ? variant : null;
+        const baseKind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : F.rowInWave === 2 && q === 1 && w >= F.startWave + 4 ? variant : null;
+        const kind = lateSweep && !full && q === 0 && F.rowInWave === 0 ? 'volatile'
+          : lateSweep && !full && q === 0 && F.rowInWave === 3 ? 'split' : baseKind;
         const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : kind === 'volatile' ? 0.85 : 1;
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
         const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
@@ -5567,7 +5573,7 @@
   }
 
   const VAULT_Y = 218, VAULT_SHIP_Y = 553, VAULT_RADIUS = 66;
-  const VAULT_FIRE_TIME = 15, VAULT_COLLECT_TIME = 2;
+  const VAULT_FIRE_TIME = 15, VAULT_COLLECT_TIME = 2, VAULT_TREASURE_TIME = 3;
   let VAULT_LOCKS = [12, 26, 60];      // startGoldVault ateş gücüne göre yeniden hesaplar
   const VAULT_PLATE_HALF = 19;      // zırh plakasının yarı genişliği
   const vaultPlateX = (vault) => W / 2 + Math.sin(vault.plateT * 1.9) * 44;
@@ -5577,7 +5583,8 @@
       flash: 0, fireCd: 0, earned: 0, shots: [], coins: [], plateT: 0, plateHit: 0 };
     // kilitler ateş gücüne göre ölçeklenir: 15 sn'de ~51 yaylım atılır; 3. kilit bunların ~40'ını ister,
     // üstelik o aşamada kapının önünde gezen zırh plakası isabetleri keser
-    const per = shotCount() + (wingLevel() ? 1 : 0);
+    const naturalBarrels = G.power >= 6 ? 3 : G.power >= 4 ? 2 : 1;
+    const per = naturalBarrels + (G.wing ? 1 : 0);
     VAULT_LOCKS = [per * 8, per * 17, per * 40];
     A.stopEngine();
     A.setWind(0);
@@ -5604,7 +5611,7 @@
       vaultScatter(vault, opened ? 22 : 8, opened ? 10 : 5);
       A.play(opened ? 'bigExplode' : 'lockBreak', { x: W / 2 }); if (opened) A.play('treasure');
       pops.push({ s: opened ? 'ŞANGIR!' : 'KRAK!', x: W / 2 + (opened ? 0 : (vault.locks - 2) * 70), y: VAULT_Y - (opened ? 96 : 84), rot: opened ? -0.08 : (vault.locks - 2) * 0.2, t: 0, life: opened ? 1.6 : 0.8, big: true });
-      if (opened) { vault.time = 0; vault.shots.length = 0; }
+      if (opened) { vault.time = 0; vault.collect = VAULT_TREASURE_TIME; vault.shots.length = 0; }
     }
     if (vault.locks < VAULT_LOCKS.length) A.play('vaultHit', { x: W / 2 });
   }
@@ -5770,7 +5777,7 @@
       ctx.fillStyle = rad(0, 30, 0, 70, [0, 'rgba(255,225,150,0.35)', 1, 'rgba(255,225,150,0)']); ctx.fillRect(-R, -R, R * 2, R * 2);
       ctx.restore();
       ctx.beginPath(); ctx.arc(0, 0, R + 1, 0, TAU); ctx.lineWidth = 3; ctx.strokeStyle = lin(-R, -R, R, R, [0, '#d7b36a', 1, '#3b2a10']); ctx.stroke();
-      const sw = VAULT_COLLECT_TIME - vault.collect;      // savrulan kapak
+      const sw = VAULT_TREASURE_TIME - vault.collect;      // savrulan kapak
       ctx.save(); ctx.translate(88 + sw * 40, 6 + sw * sw * 32); ctx.rotate(0.5 + sw * 1.6); ctx.scale(0.42, 0.92);
       ctx.beginPath(); ctx.arc(0, 0, R - 2, 0, TAU); ctx.fillStyle = lin(-R, -R, R, R, [0, '#ffe9a0', 0.45, '#c98a22', 1, '#5c3a0c']); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(2,5,10,0.9)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fillStyle = rad(-3, -3, 0, 14, [0, '#e8edf3', 1, '#3a4049']); ctx.fill();
@@ -5873,7 +5880,7 @@
     }, false);
     const firing = vault.time > 0, left = Math.ceil(firing ? vault.time : vault.collect);
     // sade gösterge: aralıklı başlık, ince süre çubuğu, altta kazanç
-    const low = firing && vault.time < 5, frac = firing ? vault.time / VAULT_FIRE_TIME : vault.collect / VAULT_COLLECT_TIME;
+    const low = firing && vault.time < 5, frac = firing ? vault.time / VAULT_FIRE_TIME : vault.collect / (vault.locks === VAULT_LOCKS.length ? VAULT_TREASURE_TIME : VAULT_COLLECT_TIME);
     ctx.fillStyle = lin(0, 0, 0, 96, [0, 'rgba(3,7,14,0.85)', 1, 'rgba(3,7,14,0)']); ctx.fillRect(0, 0, W, 96);
     try { ctx.letterSpacing = '5px'; } catch (e) { /* eski tarayıcı */ }
     text('ALTIN KASASI', cx + 2, 44, 20, '#ffe3a2', 'center', 700);
@@ -7802,6 +7809,11 @@
     }
     ctx.save();
     if (G.shake > 0.2 && G.set.shake) ctx.translate((Math.random() - 0.5) * G.shake * 1.6, (Math.random() - 0.5) * G.shake * 1.6);
+    if (params.get('zoom') === '1' && (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'dying')) {
+      ctx.translate(P.x, PSY);
+      ctx.scale(1.1, 1.1);
+      ctx.translate(-P.x, -PSY);
+    }
     drawWater();
     collectRows();
     drawVents();

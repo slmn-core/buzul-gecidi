@@ -310,10 +310,16 @@
       const patterned = (F.rowsSpawned > 10 || w >= 30) && F.rowInWave % 2 === 1;
       const deep = fEndlessDepth();
       const full = deep > 0 && F.rowInWave === 2;      // sonsuz: her dalgada bir sıra boşluksuz zırhlı duvar
-      if (patterned && !full) lanes.splice(lanes.indexOf((w + F.rowInWave) % NL), 1);
+      const lateSweep = w >= 20 && w % 5 === 0;
+      if (patterned && !full) {
+        const gapLane = lateSweep ? (w / 5 + (F.rowInWave === 1 ? 0 : 2)) % NL : (w + F.rowInWave) % NL;
+        lanes.splice(lanes.indexOf(gapLane), 1);
+      }
       const n = lanes.length, armorN = full ? Math.min(NL, 1 + Math.floor(deep / 3)) : 0;
       for (let q = 0; q < n; q++) {
-        const kind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : F.rowInWave === 2 && q === 1 && w >= F.startWave + 4 ? variant : null;
+        const baseKind = full ? (q < armorN ? 'armored' : null) : q === 0 ? variant : patterned && q === 1 ? (variant === 'armored' ? 'fragile' : 'armored') : F.rowInWave === 2 && q === 1 && w >= F.startWave + 4 ? variant : null;
+        const kind = lateSweep && !full && q === 0 && F.rowInWave === 0 ? 'volatile'
+          : lateSweep && !full && q === 0 && F.rowInWave === 3 ? 'split' : baseKind;
         const hpScale = kind === 'fragile' ? 0.62 : kind === 'armored' ? 1.2 : kind === 'volatile' ? 0.85 : 1;
         const hp = Math.max(1, Math.ceil(fHpAt(w) * rand(0.9, 1.1) * hpScale));
         const weakOffset = kind === 'armored' ? (lanes[q] % 2 ? -18 : 18) : 0;
