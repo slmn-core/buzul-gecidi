@@ -391,7 +391,7 @@
       ctx.fillStyle = '#ff5fb8'; ctx.fillRect(0, 230, W * Math.min(1, bi.t * 3), 2); ctx.fillRect(W - W * Math.min(1, bi.t * 3), 324, W * Math.min(1, bi.t * 3), 2);
       text('BEKÇİ · ' + (Math.floor(G.sec / BOSS_EVERY) + 1) + '. BÖLÜM', W / 2 - sl, 254, 12, '#ff9fe0', 'center', 700);
       text(BOSS_NAMES[bi.k], W / 2 + sl, 290, 34, '#ffffff', 'center', 700);
-      if (cd) fitText(cd.d.split('.')[0] + '.', W / 2, 314, 12, 320, 'rgba(255,220,240,0.9)', 500);
+      if (cd) fitText((window.I18N ? I18N.t(cd.d) : cd.d).split('.')[0] + '.', W / 2, 314, 12, 320, 'rgba(255,220,240,0.9)', 500);
       ctx.globalAlpha = 1;
     }
     // etap başlığı

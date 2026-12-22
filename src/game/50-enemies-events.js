@@ -529,7 +529,7 @@
     // balon ölçüleri ve metin
     const ts = txtScale(), bx = 124, bw = 192, pad = 12, fs = 14.5 * ts, lh = 18 * ts;
     const bf = '600 ' + fs + 'px ' + FONT;
-    const lines = tipWrap(tp.d.join(' '), bw - pad * 2, bf);
+    const lines = tipWrap((window.I18N ? tp.d.map((l) => I18N.t(l)) : tp.d).join(' '), bw - pad * 2, bf);
     const bh = 46 * ts + lines.length * lh + 8;
     const by = Math.max(218, 314 - bh / 2), ay = clamp(by + bh / 2 + 4, 262, 352);
     // NOVA portresi (pop girişi)

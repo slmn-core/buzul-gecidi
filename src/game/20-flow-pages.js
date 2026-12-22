@@ -97,11 +97,12 @@
     { k: 'music', label: 'MÜZİK', type: 'lvl' }, { k: 'sfx', label: 'EFEKTLER', type: 'lvl' },
     { k: 'vib', label: 'TİTREŞİM', type: 'tog', touch: true }, { k: 'shake', label: 'EKRAN SARSINTISI', type: 'tog' }, { k: 'side', label: 'DÜĞMELER', type: 'side', touch: true },
     { k: 'lowq', label: 'DÜŞÜK GRAFİK (HIZLI)', type: 'tog' }, { k: 'fps', label: 'FPS GÖSTER', type: 'tog' },
-    { k: 'cb', label: 'RENK KÖRÜ MODU', type: 'tog' }, { k: 'big', label: 'YAZI BOYUTU', type: 'size' }
+    { k: 'cb', label: 'RENK KÖRÜ MODU', type: 'tog' }, { k: 'big', label: 'YAZI BOYUTU', type: 'size' },
+    { k: 'lang', label: 'DİL / LANGUAGE', type: 'lang', i18n: true }      // G.set'te tutulmaz: I18N kendi anahtarına (bg_lang) yazar
   ];
-  const setRows = () => SET_ROWS.filter((r) => !r.touch || IS_TOUCH);
-  // 9 satır (dokunmatik) 360×640'a sığsın: satır 42 px, aralık 48 px
-  const setRowY = (i) => 92 + i * 48;
+  const setRows = () => SET_ROWS.filter((r) => (!r.touch || IS_TOUCH) && (!r.i18n || window.I18N));
+  // 9 satır 360×640'a sığsın: satır 42 px, aralık 48 px; 10 satırda (dokunmatik + dil) aralık 44 px
+  const setRowY = (i) => 92 + i * (setRows().length > 9 ? 44 : 48);
   const setGeo = (y) => ({ minus: { x: 128, y: y + 8, w: 32, h: 26 }, plus: { x: 288, y: y + 8, w: 32, h: 26 }, bar: { x: 168, y: y + 8, w: 112, h: 26 }, tog: { x: 214, y: y + 5, w: 106, h: 32 } });
   function drawSettings() {
     dim(0.86);
@@ -109,7 +110,7 @@
     const rows = setRows();
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i], y = setRowY(i), v = G.set[r.k], g = setGeo(y);
-      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y, 312, 42, 11); ctx.fill();
+      ctx.fillStyle = 'rgba(8,18,30,0.8)'; ctx.beginPath(); ctx.roundRect(24, y, 312, rows.length > 9 ? 40 : 42, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(190,215,240,0.25)'; ctx.lineWidth = 1; ctx.stroke();
       if (r.type === 'lvl') {
         text(r.label, 40, y + 19, 13.5, '#ffe9b8', 'left', 700);
@@ -120,7 +121,7 @@
         ctx.fillStyle = '#ffd95a'; ctx.fillRect(g.bar.x, y + 18, g.bar.w * v, 6);
       } else {
         text(r.label, 40, y + 26, 13.5, '#ffe9b8', 'left', 700);
-        const lb = r.type === 'tog' ? (v ? 'AÇIK' : 'KAPALI') : r.type === 'size' ? (v ? 'BÜYÜK' : 'NORMAL') : (v ? 'SAĞDA' : 'SOLDA');
+        const lb = r.type === 'lang' ? (I18N.lang === 'en' ? 'ENGLISH' : 'TÜRKÇE') : r.type === 'tog' ? (v ? 'AÇIK' : 'KAPALI') : r.type === 'size' ? (v ? 'BÜYÜK' : 'NORMAL') : (v ? 'SAĞDA' : 'SOLDA');
         button(g.tog, lb, null, r.type === 'tog' && !!v, true);
       }
       if (r.k === 'cb' && v) {      // renk körü önizleme: desenli tehlike örneği
@@ -139,6 +140,7 @@
         if (inBtn(p, g.minus)) { G.set[r.k] = Math.max(0, Math.round((G.set[r.k] - 0.1) * 10) / 10); saveSet(); A.play('click'); return; }
         if (inBtn(p, g.plus)) { G.set[r.k] = Math.min(1, Math.round((G.set[r.k] + 0.1) * 10) / 10); saveSet(); A.play('click'); return; }
         if (inBtn(p, g.bar)) { G.set[r.k] = Math.round(clamp((p.x - g.bar.x) / g.bar.w, 0, 1) * 10) / 10; saveSet(); A.play('click'); return; }
+      } else if (r.type === 'lang') { if (inBtn(p, g.tog)) { I18N.toggle(); A.play('click'); return; }
       } else if (inBtn(p, g.tog)) { G.set[r.k] = G.set[r.k] ? 0 : 1; saveSet(); A.play('click'); if (r.k === 'vib') vib(60); if (r.k === 'lowq') resize(); return; }
     }
     if (window.__bgInstall && inBtn(p, { x: 24, y: 548, w: 140, h: 36 })) { try { window.__bgInstall.prompt(); } catch (_) { } return; }
@@ -160,7 +162,7 @@
       c.toBlob(function (blob) {
         if (!blob) return;
         const file = new File([blob], 'buzul-gecidi-skor.png', { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Buzul Geçidi', text: 'Buzul Geçidi’nde ' + G.score + ' puan! Etap ' + (G.sec + 1) }).catch(NOP);
+        if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Buzul Geçidi', text: ((s) => (window.I18N ? I18N.t(s) : s))('Buzul Geçidi’nde ' + G.score + ' puan! Etap ' + (G.sec + 1)) }).catch(NOP);
         else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'buzul-gecidi-skor.png'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
       }, 'image/png');
       A.play('buy');
@@ -294,9 +296,9 @@
     ctx.restore();
     text(c.n, W / 2, y0 + 192, 22, '#ffffff', 'center', 700);
     text(c.c + (!c.power ? '  ·  ' + (c.pts ? c.pts + ' PUAN' : 'PUAN YOK') : ''), W / 2, y0 + 212, 12, boss ? '#ff9fe0' : mini ? '#ffcf8a' : 'rgba(190,215,240,0.85)', 'center', 700);
-    if (c.power) { const words = c.d.split(' '); let line = '', ly = y0 + 250; for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 14px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 14, '#ffffff', 'center', 500); line = words[i]; ly += 20; } else line = tst; } if (line) text(line, W / 2, ly, 14, '#ffffff', 'center', 500); }
+    if (c.power) { const words = (window.I18N ? I18N.t(c.d) : c.d).split(' '); let line = '', ly = y0 + 250; for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 14px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 14, '#ffffff', 'center', 500); line = words[i]; ly += 20; } else line = tst; } if (line) text(line, W / 2, ly, 14, '#ffffff', 'center', 500); }
     else {
-      const words = c.d.split(' '); let line = '', ly = y0 + 240;
+      const words = (window.I18N ? I18N.t(c.d) : c.d).split(' '); let line = '', ly = y0 + 240;
       for (let i = 0; i < words.length; i++) { const tst = line ? line + ' ' + words[i] : words[i]; ctx.font = '500 13px ' + FONT; if (ctx.measureText(tst).width > 280 && line) { text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500); line = words[i]; ly += 18; } else line = tst; }
       if (line) text(line, W / 2, ly, 13, 'rgba(225,238,250,0.92)', 'center', 500);
       const rows = [['SALDIRI', c.atk], ['HIZ', c.spd], ['TEHLİKE', c.dng]], by = y0 + 312;
