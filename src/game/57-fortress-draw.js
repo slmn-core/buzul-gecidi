@@ -564,9 +564,7 @@
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x, y + 8, 34, '255,170,90', 0.18); ctx.restore();
     ctx.save(); ctx.translate(x, y); ctx.scale(1.35, 1.35);
     const fl = 7 + Math.random() * 4;
-    ctx.fillStyle = '#ffb347'; poly([-3.2, 10, 3.2, 10, 0, 10 + fl]);
-    ctx.fillStyle = '#fff6da'; poly([-1.6, 10, 1.6, 10, 0, 10 + fl * 0.55]);
-    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
+    if (window.COS) COS.drawSled(ctx, G.sled, 0, G.t, fl); else { ctx.fillStyle = '#f26a1b'; poly([0, -14, 9, 10, -9, 10]); }
     ctx.restore();
     const lv = Math.min(3, Math.max(1, fDroneLevel()));
     const fire = F.droneCd > fDroneInterval(fDroneLevel()) - 0.08;

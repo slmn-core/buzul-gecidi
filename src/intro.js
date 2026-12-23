@@ -550,13 +550,8 @@
     if (sw > 0 && sw < 1) { ctx.beginPath(); ctx.ellipse(p.x, p.y + 50, 30 + 120 * sw, 12 + 40 * sw, 0, 0, TAU); ctx.lineWidth = 4 * (1 - sw); ctx.strokeStyle = 'rgba(255,255,255,' + (0.8 * (1 - sw)).toFixed(3) + ')'; ctx.stroke(); }
     // motor alevi
     const boost = u > 0.7 ? 1 : 0.45;
-    for (let q = -1; q <= 1; q += 2) {
-      const x0 = p.x + q * 17, y0 = p.y + 48, L = (60 + 26 * Math.sin(u * 40 + q)) * boost + 50 * spd;
-      ctx.beginPath(); ctx.moveTo(x0 - 9, y0); ctx.quadraticCurveTo(x0 - 6, y0 + L * 0.6, x0, y0 + L); ctx.quadraticCurveTo(x0 + 6, y0 + L * 0.6, x0 + 9, y0); ctx.closePath();
-      ctx.fillStyle = lg(ctx, 0, y0, 0, y0 + L, [0, 'rgba(255,245,210,0.95)', 0.35, 'rgba(255,160,60,0.8)', 1, 'rgba(255,80,30,0)']); ctx.fill();
-    }
     ctx.save(); ctx.translate(p.x, p.y); ctx.scale(5, 5);
-    if (COS && COS.drawSled) COS.drawSled(ctx, 0, 0, t);
+    if (COS && COS.drawSled) COS.drawSled(ctx, 0, 0, t, 12 * boost + 10 * spd);
     else { poly(ctx, [0, -18, 14, 10, 0, 6, -14, 10]); ctx.fillStyle = '#f6782a'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = INK; ctx.stroke(); }
     ctx.restore();
     const fl = 1 - (u - 0.75) / 0.25;
