@@ -6314,15 +6314,18 @@
         const broad=fjordNoise(x/34,y/48), rough=fjordNoise(x/8,y/11);
         const grain=fjordNoise(x*1.6,y*1.6);
         const fissure=fjordNoise(x/2+y/8,y/6);
+        // Su çizgisi sabit kalır. Kar ve sığ su aynı yerde daralır.
+        const narrow=Math.max(0, Math.min(1, 0.46+1.6*fjordNoise(x/98+19,y/67)));
+        const width=1-0.68*narrow*narrow*(3-2*narrow);
         const z=d+rough*1.4+grain*0.28;
         let red,green,blue,alpha=255;
         if(z<0){
-          const surf=Math.max(0,1+z/(20+7*broad+4*rough));
+          const surf=Math.max(0,1+z/((20+7*broad+4*rough)*width));
           const froth=Math.max(0,1-Math.abs(z+1.6+rough)*0.76)*Math.max(0,grain*0.6+0.69);
           red=12+froth*195;green=174+froth*80;blue=191+froth*64;
           alpha=(surf*(120+rough*24)+froth*124)*(d>bank?Math.min(1,tip/6):1);
         }else{
-          const crest=z-14-5*broad-2.5*rough-fissure;
+          const crest=z-(14+5*broad+2.5*rough+fissure)*width;
           const stone=broad+0.41*rough+0.13*fissure+0.04*grain;
           const slab=fjordNoise((x+y*0.36)/6,y/21);
           if(crest<0){
@@ -6365,12 +6368,23 @@
     }
   }
 
-  function snowFir(x,y,size){
+  function snowFir(x,y,size,seed,side){
     ctx.save();ctx.translate(x,y);ctx.scale(size,size);
-    ctx.fillStyle='#193b6838';ctx.beginPath();ctx.ellipse(5,1,13,3,0.24,0,7);ctx.fill();
-    ctx.fillStyle='#384452';ctx.fillRect(-1.4,-7,2.8,9);
+    const fallen=hash(seed+56)<0.22;
+    const tilt=fallen ? -side*(1.22+hash(seed+7)*0.58) : (hash(seed+18)-0.5)*0.58;
+    if(fallen){
+      ctx.fillStyle='#24476848';ctx.beginPath();ctx.ellipse(-side*13,2,16,4,tilt+Math.PI/2,0,7);ctx.fill();
+      ctx.rotate(tilt);ctx.scale(0.73,1);
+      ctx.fillStyle='#513d33';ctx.fillRect(-2,-16,4,19);
+      ctx.fillStyle='#ce9662';ctx.fillRect(-1.6,1,3.2,2);
+      ctx.translate(0,-9);ctx.scale(1,0.73);
+    }else{
+      ctx.fillStyle='#193b6838';ctx.beginPath();ctx.ellipse(5,1,13,3,0.24,0,7);ctx.fill();
+      ctx.rotate(tilt);ctx.scale(0.76+hash(seed+8)*0.43,1);
+      ctx.fillStyle='#384452';ctx.fillRect(-1.4,-7,2.8,9);
+    }
     for(let j=0;j<4;j++){
-      const w=9-j*1.55,b=-2-j*5;
+      const w=8+hash(seed+j)*2-j*1.55,b=-2-j*5;
       ctx.fillStyle=G.night?'#102c4c':'#214956';
       poly([0,b-13,w,b-1,3,b,0,b+2,-4,b-1,-w,b]);
       ctx.fillStyle=G.night?'#6096c3':'#9bc3d9';
@@ -6386,13 +6400,22 @@
     for(let i=1;i<vr.n;i++){
       const row=vr.gA+i, y=vr.y[i], left=row%46===0, d=left?1:-1;
       if(row%23){
-        if(row%13===0 && Math.abs(row%23)>4 && Math.abs(row%23)<19){
-          const side=hash(row)>0.5?1:-1;
-          const bank=(side>0?vr.L:vr.R)[i], x=bank-side*35;
-          if(x>5 && x<W-5){
-            snowFir(x-side*13,y-5,0.65);
-            snowFir(x,y,0.7+hash(row+22)*0.33);
-            if(hash(row+81)>0.5)snowFir(x-side*17,y+8,0.85);
+        // Kaydırma sırasında ağaçlar aynı dünya koordinatlarında kalır.
+        const zone=Math.floor(row/9);
+        if(row===zone*9+Math.floor(hash(zone+0.71)*6)){
+          for(const side of [-1,1]){
+            const seed=zone*41+side*19.7;
+            if(hash(seed)<0.51)continue;
+            const beacon=Math.round(row/23);
+            if(Math.abs(row-23*beacon)<5 && side===(beacon%2===0?1:-1))continue;
+            const bank=(side>0?vr.L:vr.R)[i];
+            const count=1+Math.floor(hash(seed+3)*3);
+            for(let j=0;j<count;j++){
+              const id=seed+j*101;
+              const x=bank-side*(29+hash(id+6)*8+j*13);
+              if(x<5||x>W-5)continue;
+              snowFir(x,y+hash(id+10)*20-10,0.58+hash(id+14)*0.47,id,side);
+            }
           }
         }
         continue;
@@ -6460,7 +6483,7 @@
 
   const vr = { n: 0, y: [], L: [], R: [], IL: [], IR: [], gA: 0, gB: 0 };
   function collectRows() {
-    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 3, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
+    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 7, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
     let n = 0;
     for (let g = gA; g <= gB; g++, n++) {
       rowAt(g, T0);

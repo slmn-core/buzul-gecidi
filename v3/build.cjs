@@ -19,6 +19,7 @@ replace('ROUND = 1.6; drawDeco(); ROUND = 0;', 'fjordLights();');
 replace('    drawNight();','    drawNight();\n    fjordSnow();');
 replace('    drawWater();', "    G.night = params.has('gece') ? 1 : 0;\n    drawWater();");
 section('    // akıntı çizgileri', '    // hızlı akıntı:', '');
+replace('const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 3', 'const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 7');
 replace('0.62 * n','0.38 * n');
 replace('localStorage.getItem(key)', "localStorage.getItem('v3:' + key)");
 replace('localStorage.setItem(key, val)', "localStorage.setItem('v3:' + key, val)");
@@ -29,7 +30,7 @@ write('src/game.js',game.replace(/^.*\n/,'/* Üretim: node v3/build.cjs */\n'));
 write('src/i18n.js',read('../src/i18n.js').replace("'bg_lang'","'v3:bg_lang'"));
 const html=read('../index.html').split('\n').filter(s=>!s.includes('manifest.webmanifest')&&!s.includes('CLOUD.configure')&&!s.includes('src/cloud.js')).join('\n')
   .replace(/<script>\n\/\/ PWA:[\s\S]*?<\/script>/,'')
-  .replace('src="src/game.js?v=265"', 'src="src/game.js?v=269"')
+  .replace('src="src/game.js?v=265"', 'src="src/game.js?v=270"')
   .replaceAll('src="src/', 'src="../src/').replace('src="../src/game.js','src="src/game.js').replace('src="../src/i18n.js','src="src/i18n.js')
   .replace('href="icons/', 'href="../icons/').replace('<title>Buzul Geçidi','<title>V3 · Buz Kıyısı · Harita testi | Buzul Geçidi');
 write('index.html',html);
