@@ -29,7 +29,7 @@ write('src/game.js',game.replace(/^.*\n/,'/* Üretim: node fiyort/build.cjs */\n
 write('src/i18n.js',read('../src/i18n.js').replace("'bg_lang'","'fiyort:bg_lang'"));
 const html=read('../index.html').split('\n').filter(s=>!s.includes('manifest.webmanifest')&&!s.includes('CLOUD.configure')&&!s.includes('src/cloud.js')).join('\n')
   .replace(/<script>\n\/\/ PWA:[\s\S]*?<\/script>/,'')
-  .replace('src="src/game.js?v=265"', 'src="src/game.js?v=267"')
+  .replace('src="src/game.js?v=265"', 'src="src/game.js?v=268"')
   .replaceAll('src="src/', 'src="../src/').replace('src="../src/game.js','src="src/game.js').replace('src="../src/i18n.js','src="src/i18n.js')
   .replace('href="icons/', 'href="../icons/').replace('<title>Buzul Geçidi','<title>Fiyort · Harita testi | Buzul Geçidi');
 write('index.html',html);

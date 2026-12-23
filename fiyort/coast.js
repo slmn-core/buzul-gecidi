@@ -26,7 +26,7 @@
       c.putImageData(im,0,0);
     }
     const off=P.wy*0.72+G.t*3;
-    for(let j=Math.floor((off-H-48)/512);j<=Math.floor(off/512);j++){
+    for(let j=Math.floor((off-H-48)/512);j<=Math.ceil(off/512);j++){
       ctx.drawImage(fjordSea,-20,off-j*512-32,400,512.5);
     }
     const haze=ctx.createLinearGradient(0,0,0,H);
