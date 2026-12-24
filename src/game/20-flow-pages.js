@@ -15,7 +15,18 @@
       const e = ents[ents.length - 1];
       if (sp.type === 'beam') { e.hw = (sp.maxX - sp.minX) / 2; e.hp = 1e9; e.onT = sp.period * 0.55; e.period = sp.period + 2; e.bph = sp.ph;   // açık süre aynı, kapalı süre +2 sn
         e.on = false; e.warn = false; }
-      else if (sp.type === 'whirl') { e.hp = 1e9; e.r = sp.r; }
+      else if (sp.type === 'whirl') {
+        // Aynı rotada aynı boy. Ada varsa yalnızca girdabın bulunduğu kolu ölç.
+        const bank = terrain(sp.y, T2);
+        const split = bank.IR > bank.IL;
+        const lo = split && sp.x > bank.IR ? bank.IR : bank.L;
+        const hi = split && sp.x < bank.IL ? bank.IL : bank.R;
+        const roll = hash(sp.y * 0.73 + sp.x);
+        e.hp = 1e9;
+        e.r = k === 3 ? 63 : roll < 0.30 ? 36 : roll > 0.81 && hi - lo >= 232 ? 90 : 63;
+        e.x = clamp(sp.x, lo + e.r, hi - e.r);
+        e.drift = 0;
+      }
       else if (sp.type === 'mini') { e.hp = e.maxHp = 80; e.on = false; e.scr = -40; e.ulti = 0; e.lunge = 0; e.mk = 0; }
       else if (sp.type === 'boss') { e.baseHp = 160 + 75 * tier; e.hp = e.maxHp = e.baseHp; e.kind = tier % 10; e.cd3 = 4.5; e.ulti = 0; e.lunge = 0; e.spin = 0; e.scr = -60; e.on = false; e.flee = false; e.cd = 1.6; e.cd2 = 4; e.arenaEnd = s.arenaEnd; }
     }

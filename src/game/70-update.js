@@ -3,7 +3,7 @@
     for (let i = ents.length - 1; i >= 0; i--) {
       const e = ents[i], y = sy(e.wy);
       if (e.dead || y > H + 90) { ents.splice(i, 1); continue; }
-      if (y < -40) continue;
+      if (y < (e.type === 'whirl' ? -155 : -40)) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.type === 'beam' || e.type === 'whirl') { hazard(e, dt, playing); continue; }
       if (e.type === 'boss' && (!bossUpdate(e, dt, playing) || G.fly - e.onT < 0.65)) continue;

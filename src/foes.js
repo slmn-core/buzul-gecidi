@@ -1820,7 +1820,55 @@
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return (WHIRL_FOG = cv);
   }
-  function cWhirl(e, x, y, t) {      // dev girdap: çöken su, katmanlı köpük sarmalları, üstünde dönen sis
+  const whirlURL = typeof document !== 'undefined' && document.currentScript?.dataset?.whirlpool;
+  const whirlSea = whirlURL ? new Image() : null;
+  if (whirlSea) whirlSea.src = whirlURL;
+
+  function cWhirl(e, x, y, t) {
+    if (!whirlSea || !whirlSea.naturalWidth) return classicWhirl(e, x, y, t);
+    const R = e.r > 4 ? e.r : 44, phase = e.ph || 0;
+    c.translate(x, y);
+    const depth = c.createRadialGradient(0,0,R*0.5,0,0,R*1.48);
+    depth.addColorStop(0,'#002241da'); depth.addColorStop(0.63,'#0039577a');
+    depth.addColorStop(1,'#00496800');
+    c.fillStyle = depth; c.fillRect(-R*1.5,-R*1.5,R*3,R*3);
+    c.save();
+    // Resimdeki huninin gözü (0.49, 0.54) çarpışma merkeziyle çakışır.
+    c.rotate(-t*0.58 + phase);
+    const size = R*2.22;
+    c.drawImage(whirlSea, -size*0.49, -size*0.54, size, size);
+    c.restore();
+
+    // Aynı akıntıya kapılan köpük ve buz, merkeze yaklaştıkça hızlanır.
+    const opacity = c.globalAlpha;
+    const count = Math.round(R*1.7);
+    for (let i=0; i<count; i++) {
+      const ice = i < Math.ceil(R/20);
+      const u = (t*(ice?0.25:0.34) + i*0.618 + phase) % 1;
+      const a = phase + i*2.4 + 0.84*Math.sin(i*14.61) - u*(1.55 + 4.6*u*u);
+      const r = R*(1.37 - u*(0.84 + 0.46*u));
+      const sn = Math.sin(a), cs = Math.cos(a);
+      const fade = Math.min(1, u*6, (1-u)*4);
+      c.globalAlpha = opacity * fade;
+      if (ice) {
+        c.save(); c.translate(cs*r,sn*r);
+        c.rotate(a+1.15+u*2);
+        const scale = Math.sqrt(R/63)*(1-0.65*u);
+        c.scale(scale,scale);
+        path([-8,0,-4,-3,4,-4,8,-1,4,3,-5,4]); c.fillStyle='#4891be'; c.fill();
+        path([-8,0,-4,-3,4,-4,8,-1,2,1,-5,2]); c.fillStyle='#dffaff'; c.fill();
+        path([-8,0,-4,-3,4,-4,-2,-1]); c.fillStyle='#ffffff'; c.fill();
+        c.restore();
+      } else {
+        c.fillStyle = u<0.68?'#d6f9ffa6':'#7dd7eb6a';
+        c.beginPath(); c.ellipse(cs*r,sn*r,0.42+0.4*fade,0.6+(i%5)*0.34,a-0.26,0,TAU); c.fill();
+        if (i%3===0) { c.beginPath(); c.arc(cs*r-sn*3,sn*r+cs*3,0.49,0,TAU); c.fill(); }
+      }
+    }
+    c.globalAlpha = opacity;
+  }
+
+  function classicWhirl(e, x, y, t) {      // dev girdap: çöken su, katmanlı köpük sarmalları, üstünde dönen sis
     const radius = e.r > 4 ? e.r : 44, R = radius * 0.95, ph = e.ph || 0, fog = whirlFog();
     c.translate(x, y);
     c.scale(1, 0.94);

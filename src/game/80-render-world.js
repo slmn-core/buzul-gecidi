@@ -326,6 +326,13 @@
     }
   }
 
+  function drawWhirlpools() {
+    for (const e of ents) {
+      if (e.type !== 'whirl' || e.dead) continue;
+      const y = sy(e.wy);
+      if (y > -150 && y < H + 150) drawEnt(e, e.x, y);
+    }
+  }
   function drawEnts() {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i], y = sy(e.wy);
@@ -333,7 +340,7 @@
       if (y < -cull || y > H + cull || e.dead) continue;
       if (G.mode === 'playing' && y > 40 && e.type !== 'whirl' && e.type !== 'beam' && tipSeen.move) tutHint('enemy');
       if (G.mode === 'playing') codexSee(e.type === 'boss' ? 'boss' + (e.kind || 0) : e.type === 'mini' ? 'mini' + (e.mk || 0) : e.type);
-      drawEnt(e, e.x, y);
+      if (e.type !== 'whirl') drawEnt(e, e.x, y);
     }
   }
   function drawEnt(e, x, y) {

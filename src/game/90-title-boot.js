@@ -385,6 +385,7 @@
     }
     drawWater();
     collectRows();
+    if (!MENU[G.mode]) drawWhirlpools();
     drawVents();
     drawBanks();
     ROUND = 1.6; drawDeco(); ROUND = 0;

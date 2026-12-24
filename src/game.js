@@ -589,7 +589,18 @@
       const e = ents[ents.length - 1];
       if (sp.type === 'beam') { e.hw = (sp.maxX - sp.minX) / 2; e.hp = 1e9; e.onT = sp.period * 0.55; e.period = sp.period + 2; e.bph = sp.ph;   // açık süre aynı, kapalı süre +2 sn
         e.on = false; e.warn = false; }
-      else if (sp.type === 'whirl') { e.hp = 1e9; e.r = sp.r; }
+      else if (sp.type === 'whirl') {
+        // Aynı rotada aynı boy. Ada varsa yalnızca girdabın bulunduğu kolu ölç.
+        const bank = terrain(sp.y, T2);
+        const split = bank.IR > bank.IL;
+        const lo = split && sp.x > bank.IR ? bank.IR : bank.L;
+        const hi = split && sp.x < bank.IL ? bank.IL : bank.R;
+        const roll = hash(sp.y * 0.73 + sp.x);
+        e.hp = 1e9;
+        e.r = k === 3 ? 63 : roll < 0.30 ? 36 : roll > 0.81 && hi - lo >= 232 ? 90 : 63;
+        e.x = clamp(sp.x, lo + e.r, hi - e.r);
+        e.drift = 0;
+      }
       else if (sp.type === 'mini') { e.hp = e.maxHp = 80; e.on = false; e.scr = -40; e.ulti = 0; e.lunge = 0; e.mk = 0; }
       else if (sp.type === 'boss') { e.baseHp = 160 + 75 * tier; e.hp = e.maxHp = e.baseHp; e.kind = tier % 10; e.cd3 = 4.5; e.ulti = 0; e.lunge = 0; e.spin = 0; e.scr = -60; e.on = false; e.flee = false; e.cd = 1.6; e.cd2 = 4; e.arenaEnd = s.arenaEnd; }
     }
@@ -1938,17 +1949,37 @@
       if (playing && e.on && P.inv <= 0 && !cfg.god && Math.abs(P.wy - e.wy) < 9 && P.x > e.minX - 2 && P.x < e.maxX + 2) die('beam');
     } else if (playing) {
       const dx = e.x - P.x, dy = e.wy - P.wy, d = Math.hypot(dx, dy);
-      const reach = e.r * 1.3;      // çekim alanı görünen girdaptan biraz geniş
-      if (d < reach && d > 0.5) {
-        const k = 1 - d / reach, force = (60 + 210 * k) * k * e.hard;      // merkeze yaklaştıkça hızla artar
-        const pull = (force * dx / d + 70 * k * dy / d) * dt;      // içe çekiş + dönüş yönünde savurma
+      const reach = e.r * 1.65, core = Math.max(8, e.r * 0.17);
+      const k = Math.max(0, 1 - d / reach);
+      const speed = clamp(P.speed / (SPEED_CRUISE * G.sm), 0.5, 1.8);
+      const strength = (42 + 0.94 * e.r) * Math.min(1.15, e.hard) / Math.sqrt(speed);
+      const force = strength * k * (1.3 - 0.3 * k);
+      // Dönüş ve radyal akım. Alan dışında yaklaşık yarım saniyede sönümlenir.
+      const target = force * (dx + 0.38 * dy) / Math.max(d, 1);
+      e.drift += (clamp(target, -108, 108) - e.drift) * (1 - Math.exp(-dt * (k ? 10 : 6)));
+      if (Math.abs(e.drift) > 0.05) {
+        const pull = clamp(P.x + e.drift * dt, 4, W - 4) - P.x;
         P.x += pull;
-        if (mouse.active) mouse.mx += pull;
-        P.wy += Math.min(60, force * 0.3) * dt * dy / d;      // önündeyken hızlandırır, geçerken geri çeker (asla durdurmaz)
-        P.tilt += (dx > 0 ? 1 : -1) * k * 0.9 * dt * 6;
-        G.shake = Math.max(G.shake, k * k * 3.5);
+        if (mouse.active && !touch.on && !cfg.auto) mouse.mx += pull;
+        P.tilt += e.drift * 0.075 * dt;
       }
-      if (d < Math.max(11, e.r * 0.16) && P.inv <= 0 && !cfg.god) die('whirl');
+      if (k > 0) {
+        const along = force * (0.39 * dy - 0.2 * dx) / Math.max(1, d);
+        P.wy += clamp(along, -P.speed * 0.52, 44) * dt;
+      }
+      // Mıknatısla toplananlar akımdan kurtulur. Diğerleri gözün kıyısında döner.
+      for (const item of coinsL) {
+        if (item.pull || Math.abs(item.wy - e.wy) >= reach) continue;
+        const x = item.x - e.x, y = item.wy - e.wy, r = Math.hypot(x, y);
+        if (r >= reach) continue;
+        const flow = 1 - r / reach;
+        const angle = Math.atan2(y, x) + (0.45 + 2.1 * flow) * flow * dt;
+        const orbit = core + (item.pw ? 17 : 11);
+        const radius = Math.max(orbit, r + (orbit - r) * (1 - Math.exp(-flow * dt * 0.85)));
+        const nx = e.x + Math.cos(angle) * radius, ny = e.wy + Math.sin(angle) * radius;
+        if (!solid(nx, ny)) { item.x = nx; item.wy = ny; }
+      }
+      if (Math.hypot(e.x - P.x, e.wy - P.wy) < core && P.inv <= 0 && !cfg.god) die('whirl');
     }
   }
 
@@ -5163,7 +5194,7 @@
     for (let i = ents.length - 1; i >= 0; i--) {
       const e = ents[i], y = sy(e.wy);
       if (e.dead || y > H + 90) { ents.splice(i, 1); continue; }
-      if (y < -40) continue;
+      if (y < (e.type === 'whirl' ? -155 : -40)) continue;
       e.flash = Math.max(0, e.flash - dt);
       if (e.type === 'beam' || e.type === 'whirl') { hazard(e, dt, playing); continue; }
       if (e.type === 'boss' && (!bossUpdate(e, dt, playing) || G.fly - e.onT < 0.65)) continue;
@@ -6461,6 +6492,13 @@
     }
   }
 
+  function drawWhirlpools() {
+    for (const e of ents) {
+      if (e.type !== 'whirl' || e.dead) continue;
+      const y = sy(e.wy);
+      if (y > -150 && y < H + 150) drawEnt(e, e.x, y);
+    }
+  }
   function drawEnts() {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i], y = sy(e.wy);
@@ -6468,7 +6506,7 @@
       if (y < -cull || y > H + cull || e.dead) continue;
       if (G.mode === 'playing' && y > 40 && e.type !== 'whirl' && e.type !== 'beam' && tipSeen.move) tutHint('enemy');
       if (G.mode === 'playing') codexSee(e.type === 'boss' ? 'boss' + (e.kind || 0) : e.type === 'mini' ? 'mini' + (e.mk || 0) : e.type);
-      drawEnt(e, e.x, y);
+      if (e.type !== 'whirl') drawEnt(e, e.x, y);
     }
   }
   function drawEnt(e, x, y) {
@@ -7814,6 +7852,7 @@
     }
     drawWater();
     collectRows();
+    if (!MENU[G.mode]) drawWhirlpools();
     drawVents();
     drawBanks();
     ROUND = 1.6; drawDeco(); ROUND = 0;
