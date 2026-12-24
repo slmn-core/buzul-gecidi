@@ -1453,7 +1453,40 @@
 
   function idx(id, n) { id = id | 0; return id >= 0 && id < n ? id : 0; }
 
+  // Kaynak görseldeki rozetler eşit aralıklı değil. Her birini kendi
+  // merkez ve yarıçaplarıyla daireye oturt, etiketleri arayüz çizsin.
+  const portraitBounds = [
+    [220,189,179,178], [623,189,180,178], [1028,189,180,178],
+    [215,585,179,176], [621,586,183,178], [1027,585,181,176],
+    [217,987,179,185], [618,988,186,185], [1024,987,185,185]
+  ];
+  const portraitURL = typeof document !== 'undefined' && document.currentScript?.dataset?.portraits;
+  const portraits = portraitURL ? new Image() : null;
+  if (portraits) portraits.src = portraitURL;
+
+  function drawPortrait(ctx, i, x, y, r, t) {
+    const [cx,cy,rx,ry] = portraitBounds[i];
+    ctx.save();
+    ctx.translate(x,y);
+    circ(ctx,0,0,r); ctx.clip();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(portraits,cx-rx,cy-ry,2*rx,2*ry,-r,-r,2*r,2*r);
+    // Metal çerçevede kısa ışık yansıması, küçük HUD simgelerinde sabit.
+    if (r >= 20) {
+      const a = mod(t * 0.24 + i * 0.37, 1);
+      if (a < 0.28) {
+        const angle = 3.7 + a * 4;
+        ctx.globalCompositeOperation = 'lighter';
+        glow(ctx,Math.cos(angle)*r*0.97,Math.sin(angle)*r*0.97,
+          r*0.095,'255,223,154',0.6*Math.sin(Math.PI*a/0.28));
+      }
+    }
+    ctx.restore();
+  }
+
   const COS = {
+    get portraitsReady() { return !!(portraits && portraits.complete && portraits.naturalWidth); },
     SLEDS: [
       { id: 0, name: 'KEŞİF', price: 0, desc: 'Üslerin sadık turuncu kurye gemisi.' },
       { id: 1, name: 'KUTUP TİLKİSİ', price: 300, desc: 'İnce burunlu, buz kadar hafif yarışçı.' },
@@ -1488,6 +1521,7 @@
     },
     drawAvatar(ctx, id, x, y, r, t) {
       const i = idx(id, AV_FN.length);
+      if (COS.portraitsReady) return drawPortrait(ctx, i, x, y, r, +t || 0);
       frame(ctx, x, y, r, +t || 0, AV_BG[i], AV_FN[i]);
     },
   };

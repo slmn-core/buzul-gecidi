@@ -1,6 +1,6 @@
 /* Buzul Geçidi service worker.
    Yeni sürüm çıkarken sadece SURUM sayısını artır: eski önbellek activate'te silinir. */
-const SURUM = 'bg-v265';
+const SURUM = 'bg-v272';
 const ONBELLEK = SURUM;
 
 // Kurulumda indirilecek dosyalar (hepsi göreli: GitHub Pages alt yolunda da çalışır)
@@ -13,6 +13,7 @@ const ON_YUKLE = [
   './src/level.js',
   './src/audio.js',
   './src/cosmetics.js',
+  './assets/pilots-v15.webp',
   './src/foes.js',
   './src/meta.js',
   './src/map.js',
@@ -81,7 +82,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(agOncelikli(req, req.mode === 'navigate' ? './index.html' : null));
     return;
   }
-  if (font || (kendiSite && (url.pathname.includes('/icons/') || url.pathname.endsWith('/manifest.webmanifest')))) {
+  if (font || (kendiSite && (url.pathname.endsWith('/assets/pilots-v15.webp') || url.pathname.includes('/icons/') || url.pathname.endsWith('/manifest.webmanifest')))) {
     e.respondWith(onbellekOncelikli(req));
   }
   // Diğer istekler (ör. tools/) tarayıcıya bırakılır.

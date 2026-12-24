@@ -462,7 +462,7 @@
     const r = 64 + 26 * eBack(u / 0.7), y = cy + Math.sin(u * 2) * 3;
     ctx.fillStyle = rg(ctx, cx, y, r * 0.8, cx, y, r * 1.6, [0, 'rgba(160,225,255,0.5)', 1, 'rgba(160,225,255,0)']); ctx.fillRect(cx - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2);
     circle(ctx, cx + 6, y + 8, r + 5); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
-    if (TRANS && AVok) { const k = r / 90; ctx.drawImage(AV, cx - 100 * k, y - 100 * k, 200 * k, 200 * k); }
+    if (TRANS && AVok && !COS?.portraitsReady) { const k = r / 90; ctx.drawImage(AV, cx - 100 * k, y - 100 * k, 200 * k, 200 * k); }
     else if (COS && COS.drawAvatar) { ctx.save(); COS.drawAvatar(ctx, 0, cx, y, r, t); ctx.restore(); } else fallbackAvatar(ctx, cx, y, r);
     circle(ctx, cx, y, r + 3); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
     return r;
