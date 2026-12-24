@@ -410,7 +410,7 @@
   I.add({
     'BEKÇİYE ÇARPTIN': 'HIT THE GUARDIAN', 'PİLOT SEVİYESİ': 'PILOT LEVEL',
     'TANK!': 'CLANK!', 'KLANK!': 'CLANG!', 'DANK!': 'DONK!', 'ŞANGIR!': 'CRASH!',
-    'ZIRHLI KİLİT': 'ARMORED LOCK', 'ALTIN KASASI': 'GOLD VAULT', 'KİLİTLERİ KIR!': 'BREAK THE LOCKS!', 'ALTINLARI TOPLA!': 'GRAB THE GOLD!',
+    'SON KİLİT': 'FINAL LOCK', 'ALTIN KASASI': 'GOLD VAULT', 'KİLİTLERİ KIR!': 'BREAK THE LOCKS!', 'ALTINLARI TOPLA!': 'GRAB THE GOLD!',
     'KAÇTI': 'MISSED', 'TÜNEL KOŞUSU': 'TUNNEL RUN', 'BİTTİ': 'COMPLETE', 'HALKA': 'RINGS', 'ZIRH AÇIK': 'ARMOR OPEN',
     'GEMİ GELİŞTİ': 'SHIP UPGRADED', 'KADEME': 'TIER', 'ALTIN KOLU': 'GOLD CHANNEL', 'SAKİN KOL': 'CALM CHANNEL',
     'çok altın': 'lots of gold', 'tehlikeli': 'dangerous', 'düşman yok': 'no enemies', 'az altın': 'little gold',
