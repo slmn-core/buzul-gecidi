@@ -7553,6 +7553,9 @@
     ctx.restore();
   }
 
+  const titlePlanet = new Image();
+  titlePlanet.src = new URL('assets/kriyo-7.webp', document.baseURI).href;
+
   function drawTitle() {
     unlSync();
     dim(0.7);
@@ -7560,14 +7563,10 @@
       const sx2 = hash(q * 7.3) * W, sy2 = 20 + hash(q * 3.1 + 1) * 230, tw = 0.35 + 0.65 * Math.abs(Math.sin(G.t * (0.8 + hash(q) * 2) + q));
       ctx.fillStyle = 'rgba(230,240,255,' + tw * 0.8 + ')'; ctx.fillRect(sx2, sy2, 1.6, 1.6);
     }
-    {      // Kriyo-7: halkalı buz gezegeni
-      const gx = 300, gy = 118, gr = 22;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(gx, gy, 50, '120,200,255', 0.25); ctx.restore();
-      ctx.strokeStyle = 'rgba(200,230,255,0.5)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(gx, gy, 38, 10, -0.35, Math.PI, 6.28); ctx.stroke();
-      const pg = ctx.createRadialGradient(gx - 8, gy - 8, 2, gx, gy, gr);
-      pg.addColorStop(0, '#f2fbff'); pg.addColorStop(0.5, '#8fd0ee'); pg.addColorStop(1, '#2b5f8c');
-      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = 'rgba(200,230,255,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(gx, gy, 38, 10, -0.35, 0, Math.PI); ctx.stroke();
+    if (titlePlanet.naturalWidth) {
+      const y = 101 + 1.4 * Math.sin(G.t * 0.55);
+      glow(297, y, 52, '75,169,255', 0.22);
+      ctx.drawImage(titlePlanet, 246, y - 34, 102, 68);
     }
     text('KRİYO-7 · YAKIT KURYESİ', W / 2, 112, 12, '#ffcf8a', 'center', 500);
     drawFrozenTitle('BUZUL', 176, ['#ffffff', '#e7faff', '#79b6d9']);

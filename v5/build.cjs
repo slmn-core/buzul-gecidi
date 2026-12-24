@@ -50,6 +50,7 @@ replace('  startGame(3);', `  startGame(3);
     const whirl = ents.find(e => e.type === 'whirl');
     if (whirl) { P.wy = G.checkpoint = whirl.wy - 300; G.banner.t = 10; }
   }`);
+replace("'assets/kriyo-7.webp'", "'../assets/kriyo-7.webp'");
 write('src/game.js',game.replace(/^.*\n/,'/* Üretim: node v5/build.cjs */\n'));
 write('src/i18n.js',read('../src/i18n.js').replace("'bg_lang'","'v5:bg_lang'"));
 const html=read('../index.html').split('\n').filter(s=>!s.includes('manifest.webmanifest')&&!s.includes('CLOUD.configure')&&!s.includes('src/cloud.js')).join('\n')
