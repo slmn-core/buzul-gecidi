@@ -49,7 +49,7 @@
     stars: (k) => window.META ? META.stars(k) : 0, name: (k) => LV.info(k).name, cost: (k) => k <= 0 ? 0 : contCost(k),
     bossName: (k) => LV.info(k).boss ? BOSS_NAMES[Math.floor(k / BOSS_EVERY) % 10] : null, isBoss: (k) => !!LV.info(k).boss });
   // ---- Kademeli açılma: yeni oyuncuda menü sade başlar, etap bitirdikçe açılır (eski oyuncularda hepsi açık)
-  const UNLOCK_AT = { store: 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
+  const UNLOCK_AT = { store: freeLoadout ? 0 : 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
   const UNLOCK_NAME = { store: 'MAĞAZA', meta: 'GÖREVLER', map: 'HARİTA', codex: 'KARTLAR', daily: 'GÜNÜN ETABI', weekly: 'BUZ ÜSSÜ', lb: 'LİDERLİK' };
   const UNL = { lv: 0, fresh: {} };
   (function () {

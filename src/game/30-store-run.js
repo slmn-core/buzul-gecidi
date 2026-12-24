@@ -9,7 +9,7 @@
   const storeList = () => G.stOwnedOnly ? storeCatalog().filter(stOwned) : storeCatalog();
   const stOwnList = () => [G.ownS, G.ownA, G.ownT][G.stTab];
   const stCurId = () => [G.sled, G.av, G.trail][G.stTab];
-  const stOwned = (it) => (testLoadout && G.stTab < 2) || stOwnList().includes(it.id);
+  const stOwned = (it) => ((testLoadout || freeLoadout) && G.stTab < 2) || stOwnList().includes(it.id);
   const stEquipped = () => { const L = storeList(), c = stCurId(); for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
   const stFocusBuy = () => { const it = storeList()[G.stCur]; return it && !stOwned(it) ? it : null; };      // odaktaki alınmamış ürün: satın al düğmesi görünür
   function unlockAll() {      // test: tüm gemi ve pilotlar açılır

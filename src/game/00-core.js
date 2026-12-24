@@ -36,6 +36,8 @@
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
   const testLoadout = document.documentElement.hasAttribute('data-test-loadout');
+  // Geçici uçak ve pilot erişimi. Test sonunda index.html içindeki niteliği kaldır.
+  const freeLoadout = document.documentElement.hasAttribute('data-free-loadout');
   const cfg = { auto: params.has('auto'), god: params.has('god'), test: testLoadout || params.has('test') };   // test anahtarları
   const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 

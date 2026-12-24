@@ -37,6 +37,8 @@
   const ctx = canvas.getContext('2d');
   const params = new URLSearchParams(location.search);
   const testLoadout = document.documentElement.hasAttribute('data-test-loadout');
+  // Geçici uçak ve pilot erişimi. Test sonunda index.html içindeki niteliği kaldır.
+  const freeLoadout = document.documentElement.hasAttribute('data-free-loadout');
   const cfg = { auto: params.has('auto'), god: params.has('god'), test: testLoadout || params.has('test') };   // test anahtarları
   const IS_TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
@@ -621,7 +623,7 @@
     stars: (k) => window.META ? META.stars(k) : 0, name: (k) => LV.info(k).name, cost: (k) => k <= 0 ? 0 : contCost(k),
     bossName: (k) => LV.info(k).boss ? BOSS_NAMES[Math.floor(k / BOSS_EVERY) % 10] : null, isBoss: (k) => !!LV.info(k).boss });
   // ---- Kademeli açılma: yeni oyuncuda menü sade başlar, etap bitirdikçe açılır (eski oyuncularda hepsi açık)
-  const UNLOCK_AT = { store: 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
+  const UNLOCK_AT = { store: freeLoadout ? 0 : 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
   const UNLOCK_NAME = { store: 'MAĞAZA', meta: 'GÖREVLER', map: 'HARİTA', codex: 'KARTLAR', daily: 'GÜNÜN ETABI', weekly: 'BUZ ÜSSÜ', lb: 'LİDERLİK' };
   const UNL = { lv: 0, fresh: {} };
   (function () {
@@ -1060,7 +1062,7 @@
   const storeList = () => G.stOwnedOnly ? storeCatalog().filter(stOwned) : storeCatalog();
   const stOwnList = () => [G.ownS, G.ownA, G.ownT][G.stTab];
   const stCurId = () => [G.sled, G.av, G.trail][G.stTab];
-  const stOwned = (it) => (testLoadout && G.stTab < 2) || stOwnList().includes(it.id);
+  const stOwned = (it) => ((testLoadout || freeLoadout) && G.stTab < 2) || stOwnList().includes(it.id);
   const stEquipped = () => { const L = storeList(), c = stCurId(); for (let i = 0; i < L.length; i++) if (L[i].id === c) return i; return 0; };
   const stFocusBuy = () => { const it = storeList()[G.stCur]; return it && !stOwned(it) ? it : null; };      // odaktaki alınmamış ürün: satın al düğmesi görünür
   function unlockAll() {      // test: tüm gemi ve pilotlar açılır
