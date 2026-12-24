@@ -66,7 +66,7 @@
   let session = null;                           // { access_token, refresh_token, expires_at, user:{id,name,email,avatar} }
   let listeners = [];
   let refreshTimer = null;
-  let initDone = false;
+  let initDone = false, loginReturn = false;
   let pushState = null;                         // { data, timer, waiters[] }
 
   // ------------------------------------------------------------ yardımcılar
@@ -192,6 +192,7 @@
     const loc = W.location; if (!loc || !loc.hash || loc.hash.length < 2) return false;
     const h = loc.hash.charAt(0) === '#' ? loc.hash.slice(1) : loc.hash;
     if (h.indexOf('access_token=') < 0 && h.indexOf('error=') < 0) return false;
+    loginReturn = true;
     const p = new URLSearchParams(h);
     let ok = false;
     if (p.get('access_token')) {
@@ -409,14 +410,14 @@
     const view = kind === 'week' ? 'lb_week' : 'lb_all';
     limit = clampInt(limit === undefined ? 50 : limit, 1, 100);
     return authFetch('/rest/v1/' + view + '?select=*&order=score.desc,created_at.asc&limit=' + limit, { anon: !session })
-      .then(function (r) { return r.ok ? rowsToBoard(r.json, limit) : []; });
+      .then(function (r) { return r.ok && Array.isArray(r.json) ? rowsToBoard(r.json, limit) : null; });
   }
 
   function myRank(kind) {
     const uid = requireUser(); if (!uid) return Promise.resolve(null);
     kind = kind === 'week' ? 'week' : 'all';
     return leaderboard(kind, 100).then(function (rows) {
-      for (let i = 0; i < rows.length; i++) if (rows[i].me) return { rank: rows[i].rank, score: rows[i].score };
+      for (let i = 0; rows && i < rows.length; i++) if (rows[i].me) return { rank: rows[i].rank, score: rows[i].score };
       return authFetch('/rest/v1/rpc/my_rank', { method: 'POST', body: { p_kind: kind } }).then(function (r) {
         const j = Array.isArray(r.json) ? r.json[0] : r.json;
         if (!r.ok || !j || !isNum(j.rank) || j.rank < 1) return null;
@@ -440,7 +441,7 @@
     day = validDay(day); if (!day) return Promise.resolve([]);
     limit = clampInt(limit === undefined ? 50 : limit, 1, 100);
     return authFetch('/rest/v1/rpc/lb_daily', { method: 'POST', body: { p_day: day, p_limit: limit }, anon: !session })
-      .then(function (r) { return r.ok ? rowsToBoard(r.json, limit) : []; });
+      .then(function (r) { return r.ok && Array.isArray(r.json) ? rowsToBoard(r.json, limit) : null; });
   }
 
   // ------------------------------------------------------------ dışa aç
@@ -451,6 +452,7 @@
     signIn: safe(signIn, false),
     signOut: safe(signOut, false),
     user: safe(user, null),
+    loginReturn: () => loginReturn,
     onChange: safe(onChange, function () {}),
     setName: safe(setName, false),
     pullSave: safe(pullSave, null),

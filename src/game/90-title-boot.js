@@ -463,7 +463,8 @@
 
   resize();
   if (window.META) META.init(UI);
-  if (store('bg_intro') !== '1' && !cfg.auto) { G.mode = 'intro'; G.introT = 0; }      // ilk açılış: çizgi roman
+  if (cloudOn() && (params.has('liderlik') || CLOUD.loginReturn?.())) { G.mode = 'lb'; lbLoad(); }
+  else if (store('bg_intro') !== '1' && !cfg.auto) { G.mode = 'intro'; G.introT = 0; }      // ilk açılış: çizgi roman
   else if (!cfg.auto) giftCheck();
   if (window.MAP) MAP.init(UI);
   A.setMusicLevel(G.set.music); A.setSfxLevel(G.set.sfx);

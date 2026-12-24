@@ -213,6 +213,7 @@
     'BULUT KAYDI BİRLEŞTİ': 'CLOUD SAVE MERGED', 'TÜM ZAMANLAR': 'ALL TIME', 'BU HAFTA': 'THIS WEEK', 'BUGÜN': 'TODAY',
     'Çevrimiçi liderlik yakında.': 'Online leaderboard coming soon.', 'Şimdilik kendi rekorların:': 'For now, your own records:',
     'EN İYİ PUAN': 'BEST SCORE', 'EN UZAK ETAP': 'FARTHEST STAGE', 'BUGÜNÜN ETABI': "TODAY'S STAGE",
+    'Skorunu kaydetmek için giriş yap.': 'Sign in to save your score.',
     'Yükleniyor…': 'Loading…', 'Liste alınamadı. Bağlantını kontrol et.': "Couldn't load the list. Check your connection.",
     'Henüz skor yok. İlk sen ol!': 'No scores yet. Be the first!',
     'AL': 'CLAIM', 'olay bitti': 'event over', 'ÇIKIŞ YAP': 'SIGN OUT', 'GOOGLE İLE GİRİŞ YAP': 'SIGN IN WITH GOOGLE',

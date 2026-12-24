@@ -41,7 +41,8 @@ replace('const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 3', 'const gA = Math.
 replace('0.62 * n','0.38 * n');
 replace('localStorage.getItem(key)', "localStorage.getItem('v5:' + key)");
 replace('localStorage.setItem(key, val)', "localStorage.setItem('v5:' + key, val)");
-section("  if (store('bg_intro')", '  if (window.MAP) MAP.init(UI);', '');
+replace("if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('click'); return; }", "if (m === 'lb') { location.assign('../?liderlik'); return; }");
+section("  if (cloudOn() && (params.has('liderlik')", '  if (window.MAP) MAP.init(UI);', '');
 replace('  requestAnimationFrame(function (ts) { last', '  startGame(3);\n  requestAnimationFrame(function (ts) { last');
 replace('  startGame(3);\n  requestAnimationFrame', '  for (const key of Object.keys(TIPS)) tipSeen[key] = 1;\n  startGame(3);\n  requestAnimationFrame');
 replace('  startGame(3);', `  startGame(3);
@@ -53,7 +54,6 @@ write('src/game.js',game.replace(/^.*\n/,'/* Üretim: node v5/build.cjs */\n'));
 write('src/i18n.js',read('../src/i18n.js').replace("'bg_lang'","'v5:bg_lang'"));
 const html=read('../index.html').split('\n').filter(s=>!s.includes('manifest.webmanifest')&&!s.includes('CLOUD.configure')&&!s.includes('src/cloud.js')).join('\n')
   .replace(/<script>\n\/\/ PWA:[\s\S]*?<\/script>/,'')
-  .replace('src="src/game.js?v=274"', 'src="src/game.js?v=275"')
   .replaceAll('="assets/', '="../assets/')
   .replaceAll('src="src/', 'src="../src/').replace('src="../src/game.js','src="src/game.js').replace('src="../src/i18n.js','src="src/i18n.js')
   .replace('href="icons/', 'href="../icons/').replace('<title>Buzul Geçidi','<title>V5 · Buz Fiyordu · Harita testi | Buzul Geçidi');

@@ -634,7 +634,7 @@
     stars: (k) => window.META ? META.stars(k) : 0, name: (k) => LV.info(k).name, cost: (k) => k <= 0 ? 0 : contCost(k),
     bossName: (k) => LV.info(k).boss ? BOSS_NAMES[Math.floor(k / BOSS_EVERY) % 10] : null, isBoss: (k) => !!LV.info(k).boss });
   // ---- Kademeli açılma: yeni oyuncuda menü sade başlar, etap bitirdikçe açılır (eski oyuncularda hepsi açık)
-  const UNLOCK_AT = { store: freeLoadout ? 0 : 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 3 };
+  const UNLOCK_AT = { store: freeLoadout ? 0 : 1, meta: 1, map: 2, codex: 2, daily: 3, weekly: 3, lb: 0 };
   const UNLOCK_NAME = { store: 'MAĞAZA', meta: 'GÖREVLER', map: 'HARİTA', codex: 'KARTLAR', daily: 'GÜNÜN ETABI', weekly: 'BUZ ÜSSÜ', lb: 'LİDERLİK' };
   const UNL = { lv: 0, fresh: {} };
   (function () {
@@ -665,7 +665,7 @@
   function openPage(m) {
     if (UNLOCK_AT[m] && unlGate(m)) return;
     if (m === 'map' && !window.MAP) return; if (m === 'meta' && !window.META) return;
-    if (m === 'lb') { G.mode = 'lb'; lbLoad(); A.play('click'); return; }
+    if (m === 'lb') { location.assign('../?liderlik'); return; }
     if (m === 'codex') { G.mode = 'codex'; G.cdSel = null; G.cdScroll = 0; G.drag = null; A.play('click'); return; }
     G.mode = m; G.pageFrom = 'title'; G.metaScroll = 0; G.drag = null; A.play('click');
     if (m === 'map') MAP.open(mapSt());
@@ -785,8 +785,9 @@
     LB.rows = null; LB.err = '';
     if (!cloudOn()) { LB.err = 'offline'; return; }
     LB.busy = true;
+    const tab = LB.tab;
     const pr = LB.tab === 2 ? CLOUD.dailyBoard(dailyKey(), 50) : CLOUD.leaderboard(LB.tab === 1 ? 'week' : 'all', 50);
-    pr.then(function (rows) { LB.rows = rows || []; LB.busy = false; }).catch(function () { LB.err = 'hata'; LB.busy = false; });
+    pr.then(function (rows) { if (LB.tab !== tab) return; LB.err = rows ? '' : 'hata'; LB.rows = rows; LB.busy = false; }).catch(function () { LB.err = 'hata'; LB.busy = false; });
   }
   const LB_TAB = [{ x: 24, y: 76, w: 100, h: 30 }, { x: 130, y: 76, w: 100, h: 30 }, { x: 236, y: 76, w: 100, h: 30 }];
   const LB_BTN = { x: 40, y: 540, w: 280, h: 40 };
@@ -820,6 +821,7 @@
         text('E' + (r.stage + 1), 328, y, 11, 'rgba(190,215,240,0.75)', 'right', 500);
       }
     }
+    if (cloudOn() && !u) text('Skorunu kaydetmek için giriş yap.', W / 2, 522, 14, '#ffe9b8', 'center', 500);
     if (cloudOn()) button(LB_BTN, u ? 'ÇIKIŞ YAP · ' + (u.name || '') : 'GOOGLE İLE GİRİŞ YAP', null, !u, true);
     button(BTN.storeBack, 'GERİ', null, false, true);
   }
