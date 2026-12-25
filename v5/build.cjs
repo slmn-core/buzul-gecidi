@@ -17,6 +17,7 @@ section('  function drawWater()', '    drawSubmergedStation();', read('coast.js'
 section('    // su altındaki buz rafı', '  function drawVents()', '    fjordBanks();\n  }\n');
 replace('ROUND = 1.6; drawDeco(); ROUND = 0;', 'fjordTrees();');
 // Gece gölgesi sadece çevreye düşer. Işık kaynakları nesnelerin üzerinde kalır.
+section('    // süzülen sis bulutları', '  function drawNight()', '  }\n\n');
 replace('  function drawNight() {','  function shadeCoast() {');
 replace('    // ışık kaynakları karanlığı deler', `  }
   function drawNight() {
@@ -56,7 +57,7 @@ write('src/game.js',game.replace(/^.*\n/,'/* Üretim: node v5/build.cjs */\n'));
 write('src/i18n.js',read('../src/i18n.js').replace("'bg_lang'","'v5:bg_lang'"));
 const html=read('../index.html').split('\n').filter(s=>!s.includes('manifest.webmanifest')&&!s.includes('CLOUD.configure')&&!s.includes('src/cloud.js')).join('\n')
   .replace(/<script>\n\/\/ PWA:[\s\S]*?<\/script>/,'')
-  .replace("src/game.js?v=278","src/game.js?v=280")
+  .replace("src/game.js?v=278","src/game.js?v=281")
   .replaceAll('="assets/', '="../assets/')
   .replaceAll('src="src/', 'src="../src/').replace('src="../src/game.js','src="src/game.js').replace('src="../src/i18n.js','src="src/i18n.js')
   .replace('href="icons/', 'href="../icons/').replace('<title>Buzul Geçidi','<title>V5 · Buz Fiyordu · Harita testi | Buzul Geçidi');

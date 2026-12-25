@@ -6674,12 +6674,6 @@
     g.addColorStop(0.55, 'rgba(168,188,206,' + (0.8 * G.fog) + ')');
     g.addColorStop(1, 'rgba(168,188,206,0)');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H * 0.62 + 12);
-    // süzülen sis bulutları
-    ctx.fillStyle = 'rgba(200,214,226,' + (0.1 * G.fog) + ')';
-    for (let q = 0; q < 5; q++) {
-      const fx = ((G.t * (8 + q * 3) + q * 97) % (W + 160)) - 80, fy = 250 + q * 34 + Math.sin(G.t * 0.5 + q) * 12;
-      ctx.beginPath(); ctx.ellipse(fx, fy, 90, 22, 0, 0, 6.3); ctx.fill();
-    }
   }
 
   function shadeCoast() {

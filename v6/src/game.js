@@ -6277,21 +6277,20 @@
     // Akıntılar kıyıların arasındaki eğriyi izler.
     ctx.save();
     ctx.lineCap='round';
-    for(let j=0;j<13;j++){
-      const lane=(j+0.5)/13, phase=hash(j+12)*6.28;
+    for(let j=0;j<6;j++){
+      const lane=(j+0.5)/6, phase=hash(j+12)*6.28;
       ctx.beginPath();
       for(let i=0;i<vr.n;i++){
         const y=vr.y[i], z=(vr.gA+i)*ROW+G.t*12;
         const x=vr.L[i]+(vr.R[i]-vr.L[i])*(lane+0.048*Math.sin(z/68+phase)+0.018*Math.sin(z/27+phase));
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       }
-      ctx.strokeStyle=j%2?'#12a3b810':'#00294818';
-      ctx.lineWidth=5+hash(j)*10;ctx.stroke();
-      ctx.strokeStyle='#31d6e61a';ctx.lineWidth=0.85;ctx.stroke();
+      ctx.strokeStyle=j%2?'#12a3b80b':'#00294811';
+      ctx.lineWidth=9+hash(j)*12;ctx.stroke();
       if(j%3===1){
         ctx.lineDashOffset=vr.gA*ROW+G.t*22+j*56;
-        ctx.setLineDash([2,5,1,7,5,131,1,2,2,192]);
-        ctx.strokeStyle='#a4edff78';ctx.lineWidth=1.4;ctx.stroke();
+        ctx.setLineDash([2,5,1,7,4,191,1,3,2,249]);
+        ctx.strokeStyle='#a4edff47';ctx.lineWidth=1.4;ctx.stroke();
         ctx.setLineDash([]);
       }
     }
@@ -6519,7 +6518,7 @@
     for(let i=coinsL.length-1;i>=0;i--) if(sy(coinsL[i].wy)>-25) coinsL.splice(i,1);
     const s=sec(3);
     s.vents=s.vents.filter(v=>sy(v.y)<-40);
-    s.vents.push({x:coast(225).R-39,y:at(225),hw:18,hl:34});
+    s.vents.push({x:coast(225).R-39,y:at(225),hw:11,hl:36});
     const lane=coast(106);
     patrol=sample('boat',106,(lane.L+lane.R)/2);
     Object.assign(patrol,{vx:38,minX:lane.L+30,maxX:lane.R-30});
@@ -6558,23 +6557,8 @@
     }
     ctx.restore();
   }
-  function drawDock(v){
-    const x=v.x,y=sy(v.y)+Math.sin(G.t*2+v.x)*.8;
-    ctx.save();ctx.translate(x,y);
-    glow(0,3,41,'0,12,24',.84);
-    for(const a of [-17,17])harborReflection(a,14,10,25,'255,164,37');
-    ctx.drawImage(harborAtlas,327,374,284,225,-29,-24,58,46);
-    for(const [a,b] of [[-17,-17],[23,-5],[9,-10]]){
-      glow(a,b,10,'255,157,35',.14+.55*G.night);
-    }
-    for(let j=0;j<6;j++){
-      const f=(G.t*.54+j/6)%1;
-      glow(5+f*12+Math.sin(f*8)*1.5,-22-f*24,3+f*7,'201,231,251',.45*(1-f));
-    }
-    ctx.restore();
-  }
   function drawHarbor(e,x,y){
-    if(!harborAtlas.naturalWidth || !['mine','boat','turret'].includes(e.type))return false;
+    if(!harborAtlas.naturalWidth || !['mine','boat'].includes(e.type))return false;
     const t=G.t, night=G.night;
     ctx.save();ctx.translate(x,y);
     if(e.type==='boat'){
@@ -6598,18 +6582,6 @@
       harborReflection(0,8,6,10,'225,33,15');
       ctx.drawImage(harborAtlas,368,90,199,159,-12,-10,24,19);
       glow(0,-5,6+5*pulse,'255,33,9',(.3+.68*pulse)*(.6+.4*night));
-    }else{
-      const dir=x<W/2?1:-1;
-      ctx.scale(dir,1);
-      ctx.drawImage(harborAtlas,67,323,185,280,-18,-40,36,54);
-      ctx.translate(9,-24);
-      ctx.rotate(e.aiming?Math.atan2(-Math.sin(e.ang),dir*Math.cos(e.ang)):.35+.5*Math.sin(t*1.3));
-      const beam=ctx.createLinearGradient(0,0,99,0);
-      beam.addColorStop(0,e.aimLocked?'#ff785bbf':'#ffdf95bb');beam.addColorStop(1,'#ffdfa000');
-      ctx.globalAlpha=.23+.77*night;
-      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(0,-1);ctx.lineTo(99,-18);ctx.lineTo(99,18);ctx.lineTo(0,1);ctx.fill();
-      glow(0,0,12,'255,196,66',.94);
-      if(e.muzzleT>0)glow(0,0,18,'255,120,35',.92);
     }
     ctx.restore();
     if(e.flash>0)glow(x,y,21,'255,205,126',.72);
@@ -6624,7 +6596,6 @@
       for (let i = 0; i < vs.length; i++) {
         const v = vs[i];
         if (v.y < yLo || v.y > yHi) continue;
-        if (harborAtlas.naturalWidth) { drawDock(v); continue; }
         // yakıt istasyonu: iniş pisti gibi koyu zemin, kenarlarda önden geriye sırayla yanan ledler
         const x = v.x, y = sy(v.y), hw = v.hw, hl = v.hl, pulse = 0.5 + 0.5 * Math.sin(G.t * 2.4 + v.y);
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -6794,12 +6765,6 @@
     g.addColorStop(0.55, 'rgba(168,188,206,' + (0.8 * G.fog) + ')');
     g.addColorStop(1, 'rgba(168,188,206,0)');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H * 0.62 + 12);
-    // süzülen sis bulutları
-    ctx.fillStyle = 'rgba(200,214,226,' + (0.1 * G.fog) + ')';
-    for (let q = 0; q < 5; q++) {
-      const fx = ((G.t * (8 + q * 3) + q * 97) % (W + 160)) - 80, fy = 250 + q * 34 + Math.sin(G.t * 0.5 + q) * 12;
-      ctx.beginPath(); ctx.ellipse(fx, fy, 90, 22, 0, 0, 6.3); ctx.fill();
-    }
   }
 
   function shadeCoast() {
@@ -6848,7 +6813,7 @@
         else if (e.type === 'hunter') glow(e.x, y, 18, '255,80,70', 0.58 * n);
         else if (e.type === 'ice') glow(e.x, y, 12, '190,230,255', 0.2 * n);
         else if (e.type === 'boat') glow(e.x + (e.scan || 0) * 7, y, 12, '255,218,135', 0.13 * n);
-        else if (e.type === 'turret') glow(e.x, y, 12, '255,169,110', (e.aimLocked ? 0.4 : 0.09) * n);
+        else if (e.type === 'turret') glow(e.x, y, 19, '255,169,110', (e.aimLocked ? 0.62 : 0.37) * n);
         else glow(e.x, y, 16, '255,122,209', 0.35 * n);
       }
       for (let i = 0; i < shots.length; i++) glow(shots[i].x, sy(shots[i].wy), 18, '255,220,140', 0.58 * n);
@@ -8050,12 +8015,11 @@
     G.night = params.has('gunduz') ? 0 : 1;
     drawWater();
     if (!MENU[G.mode]) drawWhirlpools();
-
+    ctx.save(); ctx.globalAlpha = 0.78; drawVents(); ctx.restore();
     drawBanks();
     fjordTrees();
     fjordSnow();
     shadeCoast();
-    drawVents();
     drawGates();
     if (!MENU[G.mode]) {
       drawCoins(); ROUND = 2.2; drawEnts(); ROUND = 0; drawShots(); drawBlastFx(); drawOrbs(); drawShells(); drawUltis(); drawEvent();
