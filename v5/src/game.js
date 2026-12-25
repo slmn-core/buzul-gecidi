@@ -6277,21 +6277,20 @@
     // Akıntılar kıyıların arasındaki eğriyi izler.
     ctx.save();
     ctx.lineCap='round';
-    for(let j=0;j<13;j++){
-      const lane=(j+0.5)/13, phase=hash(j+12)*6.28;
+    for(let j=0;j<6;j++){
+      const lane=(j+0.5)/6, phase=hash(j+12)*6.28;
       ctx.beginPath();
       for(let i=0;i<vr.n;i++){
         const y=vr.y[i], z=(vr.gA+i)*ROW+G.t*12;
         const x=vr.L[i]+(vr.R[i]-vr.L[i])*(lane+0.048*Math.sin(z/68+phase)+0.018*Math.sin(z/27+phase));
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       }
-      ctx.strokeStyle=j%2?'#12a3b810':'#00294818';
-      ctx.lineWidth=5+hash(j)*10;ctx.stroke();
-      ctx.strokeStyle='#31d6e61a';ctx.lineWidth=0.85;ctx.stroke();
+      ctx.strokeStyle=j%2?'#12a3b80b':'#00294811';
+      ctx.lineWidth=9+hash(j)*12;ctx.stroke();
       if(j%3===1){
         ctx.lineDashOffset=vr.gA*ROW+G.t*22+j*56;
-        ctx.setLineDash([2,5,1,7,5,131,1,2,2,192]);
-        ctx.strokeStyle='#a4edff78';ctx.lineWidth=1.4;ctx.stroke();
+        ctx.setLineDash([2,5,1,7,4,191,1,3,2,249]);
+        ctx.strokeStyle='#a4edff47';ctx.lineWidth=1.4;ctx.stroke();
         ctx.setLineDash([]);
       }
     }
