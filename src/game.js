@@ -1293,11 +1293,12 @@
     button(DS_GO, 'BAŞLA', tot ? tot + ' altın' : 'TAKVİYESİZ', true, true, sh);
     button(DS_BACK, 'GERİ', null, false, true);
   }
+  const testRun = () => cfg.test || cfg.god || cfg.auto;
   function endDaily(done) {
     G.dailyDone = done; G.mode = 'gameover'; G.overT = 0; G.won = false;
-    if (G.score > dailyBest()) { store('bg_daily_' + dailyKey(), String(G.score)); G.newHi = true; } else G.newHi = false;
+    if (!G.cheated && G.score > dailyBest()) { store('bg_daily_' + dailyKey(), String(G.score)); G.newHi = true; } else G.newHi = false;
     if (window.META) metaNote(META.on('daily', { score: G.score, done: done }));
-    if (window.CLOUD && CLOUD.enabled && CLOUD.enabled()) CLOUD.submitDaily({ day: dailyKey(), score: G.score, stage: G.sec });
+    if (!G.cheated && window.CLOUD && CLOUD.enabled && CLOUD.enabled()) CLOUD.submitDaily({ day: dailyKey(), score: G.score, stage: G.sec });
     A.stopMusic(); A.stopEngine(); A.play(done ? 'lapDone' : 'playerDie'); mouse.down = false; unlockPointer();
   }
   // Haftalık bekçi meydan okuması: ISO hafta → bekçi türü; doğrudan o bekçinin arenasında, silah 10 + 1 dron, 3 gemi; süre = indirme süresi
@@ -1331,7 +1332,7 @@
     G.wkDone = true;
     const ms = Math.round(G.wkT * 1000);
     G.mode = 'gameover'; G.overT = 0; G.won = false; G.wkWon = won; G.wkMs = ms; G.wkWhy = won ? '' : (why || 'BAŞARISIZ'); G.newHi = false;
-    if (won) {
+    if (won && !testRun()) {
       const b = weekBest();
       if (!b || ms < b) { store('bg_wk_' + weekKey(), String(ms)); G.newHi = true; }
       if (window.CLOUD && CLOUD.enabled && CLOUD.enabled() && CLOUD.user && CLOUD.user()) CLOUD.submitDaily({ day: weekCloudDay(), score: Math.max(1, 100000 - (ms / 10 | 0)), stage: G.wkKind });
@@ -1349,7 +1350,7 @@
     G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? prv('life') : 10000;      // Çelik: 7000/6000/5000 (rütbeye göre)
     G.weekly = false; G.wkOn = false; G.wkT = 0; G.wkDone = false;
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
-    G.cheated = testLoadout;
+    G.cheated = testRun();
     G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
     G.runCoins = 0; G.later = []; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;

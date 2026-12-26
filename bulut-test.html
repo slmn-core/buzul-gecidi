@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buzul Geçidi · Bağlantı testi</title>
+<style>
+body{background:#071b30;color:#def4ff;font:17px/1.6 system-ui;margin:10vh auto;padding:24px;max-width:30rem}
+h1{color:#ffc74a}button{background:#fd8328;border:none;padding:14px 26px;border-radius:14px;font:bold 17px system-ui;color:#081728;cursor:pointer}
+</style>
+<h1>Buzul Geçidi</h1>
+<p>Yeni sunucu bağlantı testi. Oyun kaydın ve skorların değişmez.</p>
+<p id="status" role="status">Bağlantı kontrol ediliyor…</p>
+<button hidden>Google ile giriş yap</button>
+<script src="src/cloud.js?v=282"></script>
+<script>
+CLOUD.configure({url:'https://thhiwuvwewezuxgwvlai.supabase.co', anonKey:'sb_publishable_JmpDCb9qZvB42Jr8AK_Sdg_hCKB7UA9'});
+const button = document.querySelector('button');
+const info = document.querySelector('#status');
+async function check(){
+  const user = await CLOUD.init();
+  const boards = await Promise.all([CLOUD.leaderboard('all'), CLOUD.leaderboard('week'), CLOUD.dailyBoard(new Date().toISOString().slice(0,10))]);
+  info.textContent = boards.every(Array.isArray) ? 'Üç sıralama da erişilebilir. ' : 'Sıralamalara erişilemedi. ';
+  info.textContent += user ? 'Oturum açık. ' + user.name : CLOUD.loginReturn() ? 'Giriş tamamlanamadı.' : 'Oturum kapalı.';
+  button.textContent = user ? 'Çıkış yap' : 'Google ile giriş yap';
+  button.onclick = async () => {
+    if (!user) return CLOUD.signIn();
+    await CLOUD.signOut();
+    location.reload();
+  };
+  button.hidden = false;
+}
+check().catch(()=>{ info.textContent='Bağlantı testi tamamlanamadı.'; });
+</script></html>

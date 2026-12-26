@@ -63,7 +63,7 @@ create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   v_name text;
@@ -93,7 +93,7 @@ create or replace function public.scores_upsert_best()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   insert into public.best (user_id, score, stage, ship, pilot, won, created_at)
@@ -115,11 +115,11 @@ create trigger scores_after_insert
 create or replace function public.daily_keep_max()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
-  if new.score < old.score then
-    new.score := old.score;
-    new.stage := old.stage;
+  if new.score <= old.score then
+    return old;
   end if;
   new.updated_at := now();
   return new;
@@ -135,6 +135,7 @@ create trigger daily_scores_before_update
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
@@ -142,6 +143,9 @@ begin
 end;
 $$;
 
+drop trigger if exists daily_scores_before_insert on public.daily_scores;
+create trigger daily_scores_before_insert before insert on public.daily_scores
+  for each row execute function public.touch_updated_at();
 drop trigger if exists saves_touch on public.saves;
 create trigger saves_touch before insert or update on public.saves
   for each row execute function public.touch_updated_at();
@@ -149,6 +153,7 @@ create trigger saves_touch before insert or update on public.saves
 create or replace function public.profiles_clean()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.display_name := left(trim(regexp_replace(coalesce(new.display_name, ''), '[[:cntrl:]<>"''`\\]', '', 'g')), 20);
@@ -200,7 +205,7 @@ returns table (rank int, user_id uuid, name text, score int, stage int)
 language sql
 security definer
 stable
-set search_path = public
+set search_path = ''
 as $$
   select row_number() over (order by d.score desc, d.updated_at asc)::int as rank,
          d.user_id,
@@ -219,7 +224,7 @@ returns table (rank int, score int)
 language sql
 security definer
 stable
-set search_path = public
+set search_path = ''
 as $$
   with mine as (
     select case when p_kind = 'week'
@@ -248,50 +253,52 @@ alter table public.daily_scores enable row level security;
 
 -- profiles: sadece kendi satırı (okuma/ekleme/güncelleme)
 drop policy if exists profiles_select_own on public.profiles;
-create policy profiles_select_own on public.profiles for select to authenticated using (auth.uid() = user_id);
+create policy profiles_select_own on public.profiles for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists profiles_insert_own on public.profiles;
-create policy profiles_insert_own on public.profiles for insert to authenticated with check (auth.uid() = user_id);
+create policy profiles_insert_own on public.profiles for insert to authenticated with check ((select auth.uid()) = user_id);
 drop policy if exists profiles_update_own on public.profiles;
-create policy profiles_update_own on public.profiles for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy profiles_update_own on public.profiles for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- saves: sadece kendi satırı
 drop policy if exists saves_select_own on public.saves;
-create policy saves_select_own on public.saves for select to authenticated using (auth.uid() = user_id);
+create policy saves_select_own on public.saves for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists saves_insert_own on public.saves;
-create policy saves_insert_own on public.saves for insert to authenticated with check (auth.uid() = user_id);
+create policy saves_insert_own on public.saves for insert to authenticated with check ((select auth.uid()) = user_id);
 drop policy if exists saves_update_own on public.saves;
-create policy saves_update_own on public.saves for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy saves_update_own on public.saves for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- scores: kendi adına ekleme; okuma yalnız kendi satırları (tablolar görünümlerden okunur)
 drop policy if exists scores_insert_own on public.scores;
-create policy scores_insert_own on public.scores for insert to authenticated with check (auth.uid() = user_id);
+create policy scores_insert_own on public.scores for insert to authenticated with check ((select auth.uid()) = user_id);
 drop policy if exists scores_select_own on public.scores;
-create policy scores_select_own on public.scores for select to authenticated using (auth.uid() = user_id);
+create policy scores_select_own on public.scores for select to authenticated using ((select auth.uid()) = user_id);
 
 -- best: istemci yazmaz (tetikleyici security definer ile yazar); kendi satırını okuyabilir
 drop policy if exists best_select_own on public.best;
-create policy best_select_own on public.best for select to authenticated using (auth.uid() = user_id);
+create policy best_select_own on public.best for select to authenticated using ((select auth.uid()) = user_id);
 
 -- daily_scores: sadece kendi satırı
 drop policy if exists daily_select_own on public.daily_scores;
-create policy daily_select_own on public.daily_scores for select to authenticated using (auth.uid() = user_id);
+create policy daily_select_own on public.daily_scores for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists daily_insert_own on public.daily_scores;
-create policy daily_insert_own on public.daily_scores for insert to authenticated with check (auth.uid() = user_id);
+create policy daily_insert_own on public.daily_scores for insert to authenticated with check ((select auth.uid()) = user_id);
 drop policy if exists daily_update_own on public.daily_scores;
-create policy daily_update_own on public.daily_scores for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+create policy daily_update_own on public.daily_scores for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- ============================================================ yetkiler
 -- Tablolara doğrudan yetki: RLS üstüne. anon'a tablo yetkisi yok; anon yalnız görünüm/fonksiyonları kullanır.
-revoke all on public.profiles, public.saves, public.scores, public.best, public.daily_scores from anon;
+revoke all on public.profiles, public.saves, public.scores, public.best, public.daily_scores from public, anon, authenticated;
 grant select, insert, update on public.profiles     to authenticated;
 grant select, insert, update on public.saves        to authenticated;
-grant select, insert         on public.scores       to authenticated;
+grant select, insert (user_id, score, stage, ship, pilot, won) on public.scores       to authenticated;
 grant select                 on public.best         to authenticated;
 grant select, insert, update on public.daily_scores to authenticated;
 grant usage, select on sequence public.scores_id_seq to authenticated;
 
+revoke all on public.lb_all, public.lb_week from public, anon, authenticated;
 grant select on public.lb_all, public.lb_week to anon, authenticated;
 grant execute on function public.lb_daily(date, int) to anon, authenticated;
+revoke execute on function public.my_rank(text) from public, anon;
 grant execute on function public.my_rank(text) to authenticated;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.scores_upsert_best() from public, anon, authenticated;

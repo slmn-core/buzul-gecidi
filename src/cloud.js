@@ -56,7 +56,7 @@
   'use strict';
 
   const W = typeof window !== 'undefined' ? window : globalThis;
-  const SESSION_KEY = 'bg_cloud_session';
+  let sessionKey = 'bg_cloud_session';
   const PUSH_DEBOUNCE_MS = 3000;
   const REFRESH_MARGIN_MS = 60 * 1000;          // süresi bitmeden bu kadar önce yenile
   const REQUEST_TIMEOUT_MS = 8000;
@@ -129,10 +129,10 @@
   }
 
   // ------------------------------------------------------------ oturum
-  function saveSession() { lsSet(SESSION_KEY, session ? JSON.stringify(session) : null); }
+  function saveSession() { lsSet(sessionKey, session ? JSON.stringify(session) : null); }
   function loadSession() {
     try {
-      const raw = lsGet(SESSION_KEY); if (!raw) return null;
+      const raw = lsGet(sessionKey); if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || !s.access_token || !s.user || !s.user.id) return null;
       return s;
@@ -204,7 +204,9 @@
 
   // ------------------------------------------------------------ HTTP
   function headers(extra, useAnonOnly) {
-    const h = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + ((!useAnonOnly && session && session.access_token) || cfg.anonKey), 'Content-Type': 'application/json' };
+    const h = { 'apikey': cfg.anonKey, 'Content-Type': 'application/json' };
+    if (!useAnonOnly && session && session.access_token) h.Authorization = 'Bearer ' + session.access_token;
+    else if (!cfg.anonKey.startsWith('sb_publishable_')) h.Authorization = 'Bearer ' + cfg.anonKey;
     if (extra) for (const k in extra) h[k] = extra[k];
     return h;
   }
@@ -256,6 +258,8 @@
     o = o || {};
     cfg.url = String(o.url || '').replace(/\/+$/, '');
     cfg.anonKey = String(o.anonKey || '');
+    // Eski projedeki oturumu yeni sunucuya göndermeyelim.
+    sessionKey = cfg.url === 'https://eflewidnnxndkarftfiv.supabase.co' ? 'bg_cloud_session' : 'bg_cloud_session:' + cfg.url;
     if (cfg.url && !/^https?:\/\//.test(cfg.url)) { dbg('geçersiz url'); cfg.url = ''; }
   }
 
