@@ -684,7 +684,7 @@
         ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
         fitText(label, x + w / 2, y + 13, 10, w - 12, col, 700);
       };
-      const st = FORT_STYLE[G.av], sid = fStyle();
+      const st = FORT_STYLE[fStyle()], sid = fStyle();
       if (st) {
         const extra = sid === 1 && F.focus > 0 ? ' +%' + F.focus * 6 : sid === 4 ? ' · İKMAL ' + Math.max(0, F.nextSupply - F.rowsCleared) : '';
         pill(6, st.n + extra, '#ffd83a', F.stylePulse || 0);
@@ -976,7 +976,7 @@
       fitText(q.d(q.n), W / 2, y0 + 35, 13.5, 292, '#ffffff', 700);
     }
     {      // seçili pilotun üs tarzı
-      const st = FORT_STYLE[G.av], nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT';
+      const st = FORT_STYLE[fStyle()], nm = window.COS && COS.AVATARS[G.av] ? COS.AVATARS[G.av].name : 'PİLOT';
       fitText('PİLOT ' + nm + (st ? ' · ' + st.n : ''), W / 2, 386, 13.5, 308, st ? '#ffd83a' : 'rgba(190,215,240,0.7)', 700);
     }
     const offset = fortRowOffset(fStartAt(F.sv));

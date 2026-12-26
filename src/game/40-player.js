@@ -187,7 +187,7 @@
       }
     }
     if (charging) {
-      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 ? prv('fuel') : 1));      // Nova: +%40/55/70 yakıt (rütbeye göre)
+      G.heat = Math.min(100, G.heat + HEAT_CHARGE * sm * dt * (G.av === 0 || G.av === 9 ? prv('fuel') : 1));      // Nova: +%40/55/70 yakıt (rütbeye göre)
       if (Math.random() < 0.6) part(P.x + rand(-9, 9), P.wy + rand(-8, 10), rand(-10, 10), rand(10, 50), rand(0.3, 0.7), rand(1.5, 3), '#ffd9a0', true);
     }
     if (charging && !G.charging) { A.play('vent'); tutHint('vent'); }

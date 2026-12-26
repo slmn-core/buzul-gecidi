@@ -21,7 +21,7 @@
   function openStore(tab) { if (unlGate('store')) return; G.stOwnedOnly = tab != null; G.stTab = tab ?? Math.min(G.stTab || 0, 1); G.mode = 'store'; G.stCur = stEquipped(); G.stKb = false; G.stScroll = 0; stScrollTo(G.stCur); A.play('click'); }
   function closeStore() { G.stOwnedOnly = false; G.mode = 'title'; }
   function storeTab(q) { if (G.stTab !== q) { G.stTab = q; G.stCur = stEquipped(); G.stScroll = 0; stScrollTo(G.stCur); A.play('click'); } }
-  function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; if (G.ownA.includes(it.id)) store('bg_av', String(it.id)); } else { G.sled = it.id; if (G.ownS.includes(it.id)) store('bg_sled', String(it.id)); } }
+  function stEquip(it) { if (G.stTab === 2) { G.trail = it.id; store('bg_trail', String(it.id)); } else if (G.stTab) { G.av = it.id; if (freeLoadout) store('bg_free_av', String(it.id)); if (G.ownA.includes(it.id)) store('bg_av', String(it.id)); } else { G.sled = it.id; if (G.ownS.includes(it.id)) store('bg_sled', String(it.id)); } }
   function storePick(i) {      // karta dokunmak: sahipsen kuşanır, değilse sadece seçer (satın almaz)
     const it = storeList()[i];
     if (!it) return;
@@ -344,7 +344,12 @@
 
   function pilotStart() {      // pilot pasifleri: Ayaz kalkan, Pusula mıknatıs, Aurora dron, Gölge sekme
     G.bounced = false;
-    if (G.av === 2) G.shield = Math.max(G.shield, 1);
+    if (G.av === 11) {
+      const rank = pilotRank(G.av);
+      G.wing = Math.max(G.wing, rank >= 2 ? 2 : 1);
+      G.mag = Math.max(G.mag, rank >= 3 ? 2 : 1);
+    }
+    if (G.av === 2 || G.av === 10) G.shield = Math.max(G.shield, 1);
     if (G.av === 3) G.windPf = 1;      // Vega: rüzgâr işlemez
     if (G.av === 4) G.mag = Math.max(G.mag, prv('mag'));      // Pusula: rütbe 3'te 3. kademe
     if (G.av === 5) G.wing = Math.max(G.wing, prv('wing'));      // Aurora: rütbe 3'te 3. kademe

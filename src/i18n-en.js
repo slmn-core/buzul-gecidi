@@ -14,6 +14,13 @@
   I.add({
     'BUZUL GEÇİDİ': 'BUZUL GEÇİDİ', 'Buzul Geçidi': 'Buzul Geçidi', 'BUZUL': 'BUZUL', 'GEÇİDİ': 'GEÇİDİ',
     'NOVA': 'NOVA', 'ROKET': 'ROKET', 'AYAZ': 'AYAZ', 'VEGA': 'VEGA', 'PUSULA': 'PUSULA', 'AURORA': 'AURORA',
+    'SERA': 'SERA', 'LUNA': 'LUNA', 'MİRA': 'MIRA',
+    'Güneş doğmadan yakıt rotasını açar.': 'She opens the fuel route before dawn.',
+    'Ay ışığında filoya kılavuzluk eder.': 'She guides the fleet by moonlight.',
+    'Dronuyla buzların arasında kayıp yük arar.': 'She searches the ice for lost cargo with her drone.',
+    'Gece karanlığı %# azalır': 'Night darkness reduced by #%',
+    '#. kademe dronla başlar': 'Starts with a tier # drone',
+    'gece −%#': 'night darkness −#%', 'dron 2. kademe': 'tier 2 drone', 'mıknatıs 2. kademe': 'tier 2 magnet',
     'KIVILCIM': 'KIVILCIM', 'GÖLGE': 'GÖLGE', 'ÇELİK': 'ÇELİK', 'Pilot': 'Pilot', 'FPS': 'FPS', 'META': 'META',
     'TANK': 'TANK', 'SONAR': 'SONAR', 'HANGAR': 'HANGAR', 'METEOR': 'METEOR', 'NORMAL': 'NORMAL', 'ZZZT!': 'ZZZT!', 'BAM!': 'BAM!',
     'ENGLISH': 'ENGLISH', 'TÜRKÇE': 'TÜRKÇE', 'DİL / LANGUAGE': 'DİL / LANGUAGE',

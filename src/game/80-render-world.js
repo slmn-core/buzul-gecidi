@@ -322,7 +322,7 @@
   }
 
   function shadeCoast() {
-    const n = G.night * (G.av === 3 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
+    const n = G.night * (G.av === 3 || G.av === 10 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
     // kızağın çevresi ve önü aydınlık, uzaklar karanlık
@@ -335,7 +335,7 @@
 
   }
   function drawNight() {
-    const n = G.night * (G.av === 3 ? prv('night') : 1);
+    const n = G.night * (G.av === 3 || G.av === 10 ? prv('night') : 1);
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
     ctx.save(); ctx.globalCompositeOperation = 'lighter';

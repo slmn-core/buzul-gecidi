@@ -1458,20 +1458,25 @@
   const portraitBounds = [
     [220,189,179,178], [623,189,180,178], [1028,189,180,178],
     [215,585,179,176], [621,586,183,178], [1027,585,181,176],
-    [217,987,179,185], [618,988,186,185], [1024,987,185,185]
+    [217,987,179,185], [618,988,186,185], [1024,987,185,185],
+    [180,179,166,166], [542,179,166,166], [904,179,166,166]
   ];
   const portraitURL = typeof document !== 'undefined' && document.currentScript?.dataset?.portraits;
   const portraits = portraitURL ? new Image() : null;
   if (portraits) portraits.src = portraitURL;
 
-  function drawPortrait(ctx, i, x, y, r, t) {
+  const polarURL = typeof document !== 'undefined' && document.currentScript?.dataset?.polar;
+  const polar = polarURL ? new Image() : null;
+  if (polar) polar.src = polarURL;
+
+  function drawPortrait(ctx, sheet, i, x, y, r, t) {
     const [cx,cy,rx,ry] = portraitBounds[i];
     ctx.save();
     ctx.translate(x,y);
     circ(ctx,0,0,r); ctx.clip();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(portraits,cx-rx,cy-ry,2*rx,2*ry,-r,-r,2*r,2*r);
+    ctx.drawImage(sheet,cx-rx,cy-ry,2*rx,2*ry,-r,-r,2*r,2*r);
     // Metal çerçevede kısa ışık yansıması, küçük HUD simgelerinde sabit.
     if (r >= 20) {
       const a = mod(t * 0.24 + i * 0.37, 1);
@@ -1508,6 +1513,9 @@
       { id: 6, name: 'KIVILCIM', price: 2400, desc: 'Kaynak gözlüklü, muzip tilki tamirci.' },
       { id: 7, name: 'GÖLGE', price: 3000, desc: 'Kapüşonlu kurt; tek gözü sisi deler.' },
       { id: 8, name: 'ÇELİK', price: 3600, desc: 'Krom yüzlü robot; vizörü hep tarar.' },
+      { id: 9, name: 'SERA', price: 1800, desc: 'Güneş doğmadan yakıt rotasını açar.' },
+      { id: 10, name: 'LUNA', price: 1800, desc: 'Ay ışığında filoya kılavuzluk eder.' },
+      { id: 11, name: 'MİRA', price: 1800, desc: 'Dronuyla buzların arasında kayıp yük arar.' },
     ],
     drawSled(ctx, id, tier, t, thrust = 8) {
       tier = Math.max(0, Math.min(3, tier | 0)); t = +t || 0;
@@ -1520,9 +1528,11 @@
       if (tier) { ctx.save(); tierFront(ctx, i, tier, t); ctx.restore(); }
     },
     drawAvatar(ctx, id, x, y, r, t) {
-      const i = idx(id, AV_FN.length);
-      if (COS.portraitsReady) return drawPortrait(ctx, i, x, y, r, +t || 0);
-      frame(ctx, x, y, r, +t || 0, AV_BG[i], AV_FN[i]);
+      const i = idx(id, COS.AVATARS.length);
+      const sheet = i < AV_FN.length ? portraits : polar;
+      if (sheet && sheet.complete && sheet.naturalWidth) return drawPortrait(ctx, sheet, i, x, y, r, +t || 0);
+      const fallback = i < AV_FN.length ? i : 5;
+      frame(ctx, x, y, r, +t || 0, AV_BG[fallback], AV_FN[fallback]);
     },
   };
   (typeof window !== 'undefined' ? window : globalThis).COS = COS;

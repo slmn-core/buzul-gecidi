@@ -47,7 +47,8 @@
     7: { n: 'DEV AVCISI', d: 'Gemi atışları bekçi bloklara %40 fazla hasar verir' },
     8: { n: 'KALE', d: 'Üs canı +%20 · dronlar %25 sık ateş eder' }
   };
-  const fStyle = () => FORT_STYLE[G.av] ? G.av : -1;
+  const polarStyles = { 9: 1, 10: 2, 11: 0 };
+  const fStyle = () => polarStyles[G.av] ?? (FORT_STYLE[G.av] ? G.av : -1);
   // Günün görevi: tarihe göre seçilir, günde bir kez kristal verir (bg_fort_daily = tamamlanan gün)
   const FORT_DAILY = [
     { n: 40, d: (n) => 'Tek turda ' + n + ' sıra temizle', v: () => F.rowsCleared },
