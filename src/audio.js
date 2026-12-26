@@ -11,7 +11,7 @@
  * ───────────
  *   one-shots ─► voice slots (pooled gain+pan) ─► sfxBus ──┐
  *   UI blips  ─► ui slots ─────────────────────► uiBus ───┤
- *   engine / wind / charging / weapon whine ─► loopDuck ─► loopBus ─┤
+ *   engine / wind / charging / weapon turbine ─► loopDuck ─► loopBus ─┤
  *   music layers (pad, bass, arp, drums, lead, riser) ─► musicDuck ─► musicBus ─┤
  *   per-voice sends ─► reverb (synthesized stereo IR) ─► reverbReturn ────────┤
  *   per-voice sends ─► tempo-synced delay (3/16, filtered feedback) ──────────┤
@@ -54,7 +54,7 @@
     engine: 0.07,
     wind: 0.32,
     charging: 0.045,
-    whine: 0.06
+    turbine: 0.19
   };
   const SIL = 0.0001;              // end value for exponential ramps (−80 dB)
   const POOL_SFX = 18, POOL_UI = 6;  // global voice caps
@@ -409,10 +409,11 @@
         cap: 2, dur: 0.16, interval: 0.075, lvl: heavy ? 0.35 : 0.32, rev: 0.035, pri: 0, thin: true, thinMin: 0.36,
         fn: function (S, t, k) {
           const m = [1, 1.04, 0.96][k.v] * k.r * (heavy ? 0.84 : 1);
-          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 1550 * m, f2: 740, fd: 0.018, q: 0.65, g: 0.35, a: 0.001, dur: 0.008, r: 0.022 });
-          tone(S, t, { type: 'triangle', f: 220 * m, f2: 96 * m, gl: 0.024, g: 0.38, a: 0.002, dur: 0.019, r: heavy ? 0.085 : 0.062 });
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 720 * m, f2: 260, fd: 0.06, q: 0.75, g: 0.48, a: 0.003, dur: 0.023, r: 0.07 });
-          hiss(S, t + 0.036, { buf: bufCrackle, type: 'bandpass', f: 960 * m, q: 1.3, g: 0.16, a: 0.001, dur: 0.006, r: 0.018 });
+          // Broadband attack and recoil. No pitched sweep on the barrel.
+          hiss(S, t, { type: 'bandpass', f: 1750 * m, q: 0.78, lp: 3800, g: 0.81, a: 0.0015, dur: 0.006, r: 0.028 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 280 * m, q: 0.84, g: 2.05, a: 0.002, dur: 0.014, r: heavy ? 0.095 : 0.072 });
+          hiss(S, t + 0.005, { type: 'bandpass', f: 860 * m, q: 0.8, lp: 2400, g: 0.62, a: 0.002, dur: 0.013, r: 0.073 });
+          hiss(S, t + 0.055, { type: 'bandpass', f: 1250 * m, q: 1.6, lp: 3200, g: 0.52, a: 0.0015, dur: 0.006, r: 0.021 });
         }
       };
     }
@@ -766,10 +767,12 @@
       },
       // internal: weapon charge reached 1.0
       chargeFull: {
-        ui: true, cap: 1, dur: 0.5, lvl: 0.8, rev: 0.35, pri: 0,
+        cap: 1, dur: 0.22, lvl: 0.38, rev: 0.08, pri: 1,
         fn: function (S, t) {
-          bell(S, t, { f: 1760, parts: [[1, 0.6, 0.3], [2, 0.15, 0.15]], g: 0.22 });
-          bell(S, t + 0.05, { f: 2637, parts: [[1, 0.5, 0.3], [2, 0.12, 0.15]], g: 0.2 });
+          // Latch clicks shut once, even if the player keeps holding.
+          hiss(S, t, { type: 'bandpass', f: 1380, q: 1.4, lp: 2700, g: 0.55, dur: 0.008, r: 0.03 });
+          hiss(S, t + 0.045, { buf: bufPink, type: 'bandpass', f: 395, q: 1.6, g: 1.4, dur: 0.014, r: 0.065 });
+          tone(S, t + 0.045, { type: 'sine', f: 370, g: 0.105, a: 0.003, dur: 0.015, r: 0.11 });
         }
       },
       // internal: low fuel / heat alarm — a soft falling two-note chime
@@ -921,34 +924,35 @@
     }
 
     // ------------------------------------------------------- weapon charge
-    // Pitch 150 → 600 Hz and filter open with v; tremolo speeds up; a sparkle at 1.
-    let wh = null, whV = 0;
-    function buildWhine() {
-      const out = G(0), lp = F('lowpass', 400, 1.5);
-      const a = O('triangle', 150), b = O('sine', 301.5), trem = O('sine', 4), tremG = G(0);
-      a.connect(lp); b.connect(lp); lp.connect(out); out.connect(loopDuck);
-      trem.connect(tremG); tremG.connect(out.gain);
-      const t = ctx.currentTime; a.start(t); b.start(t); trem.start(t);
-      wh = { out: out, lp: lp, a: a, b: b, trem: trem, tremG: tremG };
+    // Filtered air and a low rotor. At full charge the turbine settles to idle.
+    let turbine = null, chargeLevel = 0;
+    function buildTurbine() {
+      const out = G(0), air = ctx.createBufferSource(), band = F('bandpass', 240, 1.4);
+      air.buffer = bufPink; air.loop = true;
+      const rotor = O('triangle', 85), drive = G(0.12), pulse = O('sine', 4), depth = G(0.035);
+      air.connect(band); band.connect(out);
+      pulse.connect(depth); depth.connect(drive.gain);
+      rotor.connect(drive); drive.connect(out); out.connect(loopDuck);
+      air.start(); rotor.start(); pulse.start();
+      return { out, band, rotor, pulse };
     }
     function setWeaponCharge(v, at) {
       v = clamp01(v);
-      const prev = whV; whV = v;
-      if (!wh) { if (v <= 0) return; buildWhine(); }
+      if (v === chargeLevel) return;
+      chargeLevel = v;
+      if (!turbine) turbine = buildTurbine();
       const t = at != null ? at : ctx.currentTime;
+      const { out, band, rotor, pulse } = turbine;
       if (v <= 0) {
-        wh.out.gain.setTargetAtTime(0, t, 0.05);
-        wh.tremG.gain.setTargetAtTime(0, t, 0.05);
+        out.gain.setTargetAtTime(0, t, 0.018);
         return;
       }
-      const f = 150 * Math.pow(4, v), g = LVL.whine * (0.25 + 0.75 * v);
-      wh.a.frequency.setTargetAtTime(f, t, 0.04);
-      wh.b.frequency.setTargetAtTime(f * 2.01, t, 0.04);
-      wh.lp.frequency.setTargetAtTime(400 + 1800 * v * v, t, 0.05);
-      wh.trem.frequency.setTargetAtTime(4 + 10 * v, t, 0.05);
-      wh.out.gain.setTargetAtTime(g, t, 0.05);
-      wh.tremG.gain.setTargetAtTime(g * 0.3 * v, t, 0.05);
-      if (v >= 1 && prev < 1) playAt('chargeFull', null, at != null ? at : undefined);
+      band.frequency.setTargetAtTime(240 + 950 * v * v, t, 0.055);
+      rotor.frequency.setTargetAtTime(85 + 57 * v, t, 0.06);
+      pulse.frequency.setTargetAtTime(4 + 13 * v, t, 0.045);
+      const full = v >= 1;
+      out.gain.setTargetAtTime(LVL.turbine * (full ? 0.24 : 0.22 + 0.78 * v), t, full ? 0.1 : 0.04);
+      if (full) playAt('chargeFull', null, t);
     }
 
     // --------------------------------------------------------------- alarm
