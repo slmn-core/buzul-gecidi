@@ -1344,7 +1344,7 @@
     k = k > 0 ? k : 0;
     G.wormhole = 0; G.vault = null; G.tunnel = null; G.continueGear = null;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
-    LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
+    LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear(); fjordTiles.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
     G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? prv('life') : 10000;      // Çelik: 7000/6000/5000 (rütbeye göre)
@@ -6155,6 +6155,215 @@
       ctx.fillStyle = '#eef4ff'; ctx.fillRect(-5, -6, 3, 12); ctx.fillRect(2, -6, 3, 12);
     }, false);
   }
+  // Sabit tohumlu, kesintisiz yüzey dokusu. Harita kayarken yalnızca yeni
+  // kıyı şeritleri hesaplanır. Geçit sınırı oyunun kendi satırından gelir.
+  const fjordGrid = Float32Array.from({length:65536}, (_,i) => hash(i)*2-1);
+  function fjordNoise(x,y) {
+    const i=Math.floor(x), j=Math.floor(y);
+    let a=x-i,b=y-j;
+    a*=a*(3-2*a); b*=b*(3-2*b);
+    const k=(i&255)+((j&255)<<8), l=((i+1)&255)+((j&255)<<8), g=fjordGrid;
+    return (g[k]*(1-a)+g[l]*a)*(1-b)+(g[(k+256)&65535]*(1-a)+g[(l+256)&65535]*a)*b;
+  }
+
+  function fjordColor(day, night) {
+    return 'rgb(' + day.map((v,i) => Math.round(v + (night[i]-v)*G.night)).join(',') + ')';
+  }
+  function fjordWater(){
+    const water=ctx.createLinearGradient(0,0,0,H);
+    water.addColorStop(0,fjordColor([0,77,112],[11,37,68]));
+    water.addColorStop(0.62,fjordColor([0,60,96],[7,29,56]));
+    water.addColorStop(1,fjordColor([0,52,81],[6,26,51]));
+    ctx.fillStyle=water;
+    ctx.fillRect(-15,-15,W+30,H+30);
+    // Akıntılar kıyıların arasındaki eğriyi izler.
+    ctx.save();
+    ctx.lineCap='round';
+    for(let j=0;j<6;j++){
+      const lane=(j+0.5)/6, phase=hash(j+12)*6.28;
+      ctx.beginPath();
+      for(let i=0;i<vr.n;i++){
+        const y=vr.y[i], z=(vr.gA+i)*ROW+G.t*12;
+        const x=vr.L[i]+(vr.R[i]-vr.L[i])*(lane+0.048*Math.sin(z/68+phase)+0.018*Math.sin(z/27+phase));
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle=j%2?'#12a3b80b':'#00294811';
+      ctx.lineWidth=9+hash(j)*12;ctx.stroke();
+      if(j%3===1){
+        ctx.lineDashOffset=vr.gA*ROW+G.t*22+j*56;
+        ctx.setLineDash([2,5,1,7,4,191,1,3,2,249]);
+        ctx.strokeStyle='#a4edff47';ctx.lineWidth=1.4;ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    ctx.restore();
+    if(G.night>0.01){
+      for(const x of [65,W-65]){
+        ctx.save();
+        ctx.translate(x,H/2+Math.sin(G.t*0.23+x)*145);
+        ctx.scale(0.36,1);
+        glow(0,0,210,'43,184,179',0.11*G.night);
+        ctx.restore();
+      }
+    }
+  }
+
+  const fjordTiles=new Map();
+  const fjordBand=64;
+  function fjordTile(row) {
+    const key=row;
+    if(fjordTiles.has(key))return fjordTiles.get(key);
+    const tile=document.createElement('canvas');
+    const scale=1.5, w=tile.width=W*scale,h=tile.height=fjordBand*scale;
+    const c=tile.getContext('2d'), im=c.createImageData(w,h), data=im.data;
+    const dark=document.createElement('canvas');
+    dark.width=w; dark.height=h;
+    const night=c.createImageData(w,h), pixels=night.data;
+    const edge={}, next={};
+    for(let j=0;j<h;j++){
+      const y=row*ROW-(j+0.5)/scale, r=Math.floor(y/ROW), t=y/ROW-r;
+      rowAt(r,edge);rowAt(r+1,next);
+      const left=edge.L+(next.L-edge.L)*t,right=edge.R+(next.R-edge.R)*t;
+      const a=edge.IR>edge.IL,b=next.IR>next.IL;
+      const mid=a?(edge.IL+edge.IR)/2:(next.IL+next.IR)/2;
+      const il=(a?edge.IL:mid)*(1-t)+(b?next.IL:mid)*t;
+      const ir=(a?edge.IR:mid)*(1-t)+(b?next.IR:mid)*t;
+      const tip=a===b?Infinity:(a?1-t:t)*ROW;
+      for(let i=0;i<w;i++){
+        const x=(i+0.5)/scale;
+        const bank=Math.max(left-x,x-right);
+        let d=bank;
+        if(a||b)d=Math.max(d,Math.min(x-il,ir-x,tip));
+        if(d < -26)continue;
+        const k=4*(j*w+i);
+        const broad=fjordNoise(x/34,y/48);
+        const narrow=Math.max(0,Math.min(1,0.5+1.4*fjordNoise(x/98+19,y/67)));
+        const width=1-0.61*narrow*narrow*(3-2*narrow);
+        let red,green,blue,alpha=255;
+        if(d<0){
+          const surf=Math.max(0,1+d/((21+5*broad)*width));
+          red=0;green=196;blue=208;
+          alpha=surf*surf*150*(d>bank?Math.min(1,tip/6):1);
+        }else{
+          const depth=(19+6*broad+3*fjordNoise(x/18,y/25))*width;
+          const crest=d-depth;
+          if(crest<0){
+            const u=d/depth;
+            const cut=fjordNoise((y+d*0.32)/16,x/42);
+            const plane=Math.floor(3*cut+0.65*u)*10;
+            const light=plane+16*broad+24*Math.exp(crest*0.32);
+            const foam=width*Math.exp(-d*1.3)*78;
+            red=7+62*u+light+foam*0.35;
+            green=105+61*u+light+foam;
+            blue=143+74*u+light+foam;
+          }else{
+            const swell=fjordNoise(x/19,y/17);
+            const shadow=22*Math.exp(-crest/6)+16*broad+8*swell;
+            const lip=29*Math.exp(-crest*0.85);
+            red=215-shadow+lip;green=232-shadow*0.68+lip;blue=249-shadow*0.31+lip;
+          }
+        }
+        data[k]=red; data[k+1]=green; data[k+2]=blue; data[k+3]=alpha;
+        pixels[k]=red*0.34; pixels[k+1]=green*0.57; pixels[k+2]=blue*0.79; pixels[k+3]=alpha;
+      }
+    }
+    c.putImageData(im,0,0);
+    dark.getContext('2d').putImageData(night,0,0);
+    const pair={day:tile,night:dark};
+    fjordTiles.set(key,pair);
+    if(fjordTiles.size>20)fjordTiles.delete(fjordTiles.keys().next().value);
+    return pair;
+  }
+
+  // Aynı kıyının iki ışık halini şeffaf köpüğü kalınlaştırmadan karıştır.
+  const fjordMix=document.createElement('canvas');
+  fjordMix.width=W*1.5; fjordMix.height=fjordBand*1.5;
+  const fjordCtx=fjordMix.getContext('2d');
+  function litCoast(row) {
+    const {day,night}=fjordTile(row);
+    if(G.night<0.005) return day;
+    if(G.night>0.995) return night;
+    fjordCtx.globalCompositeOperation='copy';
+    fjordCtx.globalAlpha=1-G.night;
+    fjordCtx.drawImage(day,0,0);
+    fjordCtx.globalCompositeOperation='lighter';
+    fjordCtx.globalAlpha=G.night;
+    fjordCtx.drawImage(night,0,0);
+    return fjordMix;
+  }
+  function fjordBanks(){
+    const transform=ctx.getTransform();
+    const snap=y=>(Math.round(y*transform.d+transform.f)-transform.f)/transform.d;
+    const top=Math.ceil((P.wy+PSY+14)/fjordBand)*fjordBand;
+    for(let y=top;sy(y)<H+14;y-=fjordBand){
+      const yy=snap(sy(y));
+      ctx.drawImage(litCoast(y/ROW),0,yy,W,snap(sy(y)+fjordBand)-yy);
+    }
+  }
+
+  function snowFir(x,y,size,seed,side){
+    ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+    const fallen=hash(seed+56)<0.22;
+    const tilt=fallen ? -side*(1.22+hash(seed+7)*0.58) : (hash(seed+18)-0.5)*0.58;
+    if(fallen){
+      ctx.fillStyle='#24476848';ctx.beginPath();ctx.ellipse(-side*13,2,16,4,tilt+Math.PI/2,0,7);ctx.fill();
+      ctx.rotate(tilt);ctx.scale(0.73,1);
+      ctx.fillStyle='#513d33';ctx.fillRect(-2,-16,4,19);
+      ctx.fillStyle='#ce9662';ctx.fillRect(-1.6,1,3.2,2);
+      ctx.translate(0,-9);ctx.scale(1,0.73);
+    }else{
+      ctx.fillStyle='#193b6838';ctx.beginPath();ctx.ellipse(5,1,13,3,0.24,0,7);ctx.fill();
+      ctx.rotate(tilt);ctx.scale(0.76+hash(seed+8)*0.43,1);
+      ctx.fillStyle='#384452';ctx.fillRect(-1.4,-7,2.8,9);
+    }
+    for(let j=0;j<4;j++){
+      const w=10+hash(seed+j)*2-j*2,b=-2-j*5.7;
+      for(let k=0;k<3;k++){
+        ctx.save();
+        ctx.translate(0,b-k*1.95);ctx.scale(w*(1-k*0.09),1);
+        ctx.fillStyle=firColors[k];
+        ctx.beginPath();ctx.moveTo(0,-13);
+        ctx.quadraticCurveTo(0.36,-6,0.96,-2);
+        ctx.quadraticCurveTo(1.24,2,0.43,-0.35);
+        ctx.quadraticCurveTo(0.06,4,-0.36,-0.4);
+        ctx.quadraticCurveTo(-1.26,2,-0.95,-2);
+        ctx.quadraticCurveTo(-0.3,-8,0,-13);ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle='#09355335';poly([0,b-15,w,b-3,2,b-4,0,b]);
+    }
+    ctx.restore();
+  }
+
+  const firColors=[];
+  function fjordTrees(){
+    firColors[0]=fjordColor([16,68,85],[15,48,73]);
+    firColors[1]=fjordColor([105,154,191],[54,101,137]);
+    firColors[2]=fjordColor([239,250,255],[134,199,232]);
+    for(let i=vr.n-1;i>=0;i--){
+      const row=vr.gA+i, zone=Math.floor(row/13);
+      for(const side of [-1,1]){
+        const seed=zone*41+side*19.7;
+        if(row!==zone*13+Math.floor(hash(seed)*8)||hash(seed+13)<0.31)continue;
+        const bank=(side>0?vr.L:vr.R)[i];
+        const count=2+Math.floor(hash(seed+3)*3);
+        for(let j=0;j<count;j++){
+          const id=seed+j*101;
+          const x=bank-side*(32+hash(id+6)*7+(j%3)*13);
+          if(x<0||x>W)continue;
+          snowFir(x,vr.y[i]+j*6-10,0.64+hash(id+14)*0.46,id,side);
+        }
+      }
+    }
+  }
+  function fjordSnow(){
+    ctx.save();ctx.fillStyle='#deefff52';
+    for(let i=0;i<14;i++){
+      const f=hash(i+19);
+      ctx.fillRect((hash(i)*W+Math.sin(G.t+i)*4+G.t*5)%W,(f*H+P.wy*0.62+G.t*17)%H,1,0.6+f);
+    }
+    ctx.restore();
+  }
   // ------------------------------------------------------------ çizim
   let px = 1;
   function resize() {
@@ -6208,7 +6417,7 @@
     const x = bank.L + (bank.R - bank.L) * 0.42;
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = visibility;
+    ctx.globalAlpha = visibility * 0.46;
     glow(0, 0, 82, '27,79,102', 0.56);
     glow(-10, -9, 35, '103,186,198', 0.36);
 
@@ -6257,46 +6466,11 @@
     ctx.fill();
   }
 
+
   function drawWater() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, col.water1); g.addColorStop(1, col.water2);
-    ctx.fillStyle = g;
-    ctx.fillRect(-12, -12, W + 24, H + 24);
-
-    // suya vuran ışık şeritleri
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let b = 0; b < 3; b++) {
-      const baseX = W * (0.18 + 0.32 * b), ph = b * 2.1 + G.t * 0.22 + P.wy * 0.0035, wd = 26 + b * 9;
-      const xs = [];
-      ctx.beginPath();
-      for (let y = -20, i = 0; y <= H + 20; y += 40, i++) {
-        xs[i] = baseX + Math.sin(y * 0.008 + ph) * 52 + Math.sin(y * 0.021 - ph * 1.3) * 18;
-        if (i === 0) ctx.moveTo(xs[i] - wd, y); else ctx.lineTo(xs[i] - wd, y);
-      }
-      for (let y = H + 20, i = xs.length - 1; i >= 0; y -= 40, i--) ctx.lineTo(xs[i] + wd, y);
-      ctx.closePath();
-      ctx.fillStyle = rgba(b % 2 ? 'aur2' : 'aur1', 0.075);
-      ctx.fill();
-    }
-    ctx.restore();
-
+    fjordWater();
     drawSubmergedStation();
     drawBossShadow();
-
-    // akıntı çizgileri
-    const cell = 48, c0 = Math.floor((P.wy - (H - PSY)) / cell) - 1, c1 = Math.floor((P.wy + PSY) / cell) + 1;
-    ctx.strokeStyle = rgba('streak', 0.55);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let c = c0; c <= c1; c++) {
-      for (let q = 0; q < 3; q++) {
-        const hx = hash(c * 3.1 + q * 17.7) * W, hy = c * cell + hash(c * 9.7 + q * 3.3) * cell, len = 8 + hash(c + q * 5.5) * 22;
-        const y = sy(hy);
-        ctx.moveTo(hx, y); ctx.lineTo(hx, y - len);
-      }
-    }
-    ctx.stroke();
 
     // hızlı akıntı: ileri akan oklar
     const sA = LV.sectionAtRow(Math.max(0, Math.floor((P.wy - (H - PSY)) / ROW))), sB = LV.sectionAtRow(Math.max(0, Math.ceil((P.wy + PSY) / ROW)));
@@ -6323,7 +6497,7 @@
 
   const vr = { n: 0, y: [], L: [], R: [], IL: [], IR: [], gA: 0, gB: 0 };
   function collectRows() {
-    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 3, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
+    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 7, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
     let n = 0;
     for (let g = gA; g <= gB; g++, n++) {
       rowAt(g, T0);
@@ -6331,91 +6505,10 @@
     }
     vr.n = n; vr.gA = gA; vr.gB = gB;
   }
-  function sidePath(arr, off, wall, close) {
-    ctx.beginPath();
-    if (close) ctx.moveTo(wall, vr.y[0]);
-    for (let i = 0; i < vr.n; i++) {
-      if (i === 0 && !close) ctx.moveTo(arr[i] + off, vr.y[i]); else ctx.lineTo(arr[i] + off, vr.y[i]);
-    }
-    if (close) { ctx.lineTo(wall, vr.y[vr.n - 1]); ctx.closePath(); }
-  }
-  function islandPath(a, b, shrink) {
-    const ma = (vr.IL[a] + vr.IR[a]) / 2, mb = (vr.IL[b] + vr.IR[b]) / 2;
-    ctx.beginPath();
-    ctx.moveTo(ma, vr.y[a] + ROW * 0.8 - shrink);
-    for (let i = a; i <= b; i++) ctx.lineTo(Math.min(vr.IL[i] + shrink, (vr.IL[i] + vr.IR[i]) / 2), vr.y[i]);
-    ctx.lineTo(mb, vr.y[b] - ROW * 0.8 + shrink);
-    for (let i = b; i >= a; i--) ctx.lineTo(Math.max(vr.IR[i] - shrink, (vr.IL[i] + vr.IR[i]) / 2), vr.y[i]);
-    ctx.closePath();
-  }
-
   function drawBanks() {
     ctx.lineJoin = 'round';
-    // su altındaki buz rafı
-    ctx.fillStyle = rgba('ice', 0.2);
-    sidePath(vr.L, 7, -20, true); ctx.fill();
-    sidePath(vr.R, -7, W + 20, true); ctx.fill();
-    // kar
-    ctx.fillStyle = col.snow;
-    sidePath(vr.L, 0, -20, true); ctx.fill();
-    sidePath(vr.R, 0, W + 20, true); ctx.fill();
-    ctx.fillStyle = col.snow2;
-    sidePath(vr.L, -11, -20, true); ctx.fill();
-    sidePath(vr.R, 11, W + 20, true); ctx.fill();
-    // buz kenarı
-    ctx.strokeStyle = col.ice; ctx.lineWidth = 2.2;
-    sidePath(vr.L, 0, 0, false); ctx.stroke();
-    sidePath(vr.R, 0, 0, false); ctx.stroke();
-
-    // adalar
-    let a = -1;
-    for (let i = 0; i <= vr.n; i++) {
-      const has = i < vr.n && vr.IR[i] > vr.IL[i];
-      if (has && a < 0) a = i;
-      else if (!has && a >= 0) {
-        const b = i - 1;
-        ctx.save(); ctx.translate(0, 0);
-        ctx.fillStyle = rgba('ice', 0.2); islandPath(a, b, -6); ctx.fill();
-        ctx.fillStyle = col.snow; islandPath(a, b, 0); ctx.fill();
-        ctx.strokeStyle = col.ice; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = col.snow2; islandPath(a, b, 8); ctx.fill();
-        ctx.restore();
-        a = -1;
-      }
-    }
+    fjordBanks();
   }
-
-  // Kıyı süsleri: yalnızca çamlar; soluk yeşil, bir kısmı tümüyle karlı, bir kısmı kesik (kütük). Göz yormasın diye silik.
-  function pine(x, y, s, violet) {      // buz gezegeninin kristal kuleleri (eski çamların yerinde)
-    ctx.fillStyle = 'rgba(20,40,60,0.14)';
-    ctx.beginPath(); ctx.ellipse(x + 3 * s, y + 1, 5.5 * s, 2.2 * s, 0, 0, 6.3); ctx.fill();
-    const d = violet ? '#7a6bd6' : '#3f9fc4', m = violet ? '#a99bff' : '#7fd6f0', l = violet ? '#e6e0ff' : '#e2f8ff';
-    ctx.fillStyle = d; poly([x - 4.5 * s, y, x - 3.2 * s, y - 8 * s, x - 1.6 * s, y]);      // yan kristaller
-    ctx.fillStyle = m; poly([x + 1.8 * s, y, x + 3.6 * s, y - 10 * s, x + 5 * s, y]);
-    ctx.fillStyle = d; poly([x - 2.4 * s, y, x, y - 16 * s, x + 2.4 * s, y]);      // ana kule
-    ctx.fillStyle = m; poly([x, y - 16 * s, x + 2.4 * s, y, x + 0.4 * s, y]);
-    ctx.fillStyle = l; poly([x, y - 16 * s, x + 0.9 * s, y - 9 * s, x - 0.5 * s, y - 9 * s]);
-    if (G.night > 0.3) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x, y - 8 * s, 7 * s, violet ? '170,150,255' : '120,220,255', 0.25 * G.night); ctx.restore(); }
-  }
-  function drawDeco() {
-    const yLo = P.wy - (H - PSY) - 6, yHi = P.wy + PSY + 24;
-    const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
-    for (let k = kB; k >= kA; k--) {
-      const dd = sec(k).deco;
-      for (let i = 0; i < dd.length; i++) {
-        const o = dd[i];
-        if (o.y > yHi) continue;
-        if (o.y < yLo) break;
-        const x = o.x, y = sy(o.y), s = o.s, h = hash(o.y * 0.37 + o.x * 1.3);
-        if (o.k === 1 || h > 0.9) {
-          // küçük krater
-          ctx.fillStyle = 'rgba(40,70,100,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, 5 * s, 2.6 * s, 0, 0, 6.3); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 5 * s, 2.6 * s, 0, 3.4, 6.1); ctx.stroke();
-        } else pine(x, y, s, o.k === 2 || h < 0.3);
-      }
-    }
-  }
-
   function drawVents() {
     const yLo = P.wy - (H - PSY) - 50, yHi = P.wy + PSY + 50;
     const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
@@ -6445,7 +6538,7 @@
             const lx = x + sd * (hw - 2.5);
             ctx.fillStyle = k > 0 ? 'rgba(255,' + Math.round(200 + 40 * k) + ',' + Math.round(120 + 100 * k) + ',1)' : 'rgba(190,140,95,0.75)';
             ctx.beginPath(); ctx.arc(lx, ly, 1.3 + 0.5 * k, 0, 6.3); ctx.fill();
-            if (k > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(lx, ly, 7, '255,200,120', 0.75 * k); ctx.restore(); }
+            if (k > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(lx, ly, 5, '255,200,120', 0.43 * k); ctx.restore(); }
           }
         }
         ctx.strokeStyle = 'rgba(214,120,50,' + (0.6 + 0.3 * pulse) + ')'; ctx.lineWidth = 1.3;      // ortada ince yakıt simgesi
@@ -6580,7 +6673,7 @@
       }
       const big = c.v > 1, r = big ? 7.1 : 4.5, squash = 0.35 + 0.65 * Math.abs(Math.cos(G.t * 3.2 + c.ph));
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      glow(c.x, y, big ? 20 : 11, '255,205,70', big ? 0.5 : 0.3);
+      glow(c.x, y, big ? 15 : 9, '255,205,70', big ? 0.5 : 0.3);
       ctx.restore();
       coinIcon(c.x, y, r, squash);
     }
@@ -6592,15 +6685,9 @@
     g.addColorStop(0.55, 'rgba(168,188,206,' + (0.8 * G.fog) + ')');
     g.addColorStop(1, 'rgba(168,188,206,0)');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H * 0.62 + 12);
-    // süzülen sis bulutları
-    ctx.fillStyle = 'rgba(200,214,226,' + (0.1 * G.fog) + ')';
-    for (let q = 0; q < 5; q++) {
-      const fx = ((G.t * (8 + q * 3) + q * 97) % (W + 160)) - 80, fy = 250 + q * 34 + Math.sin(G.t * 0.5 + q) * 12;
-      ctx.beginPath(); ctx.ellipse(fx, fy, 90, 22, 0, 0, 6.3); ctx.fill();
-    }
   }
 
-  function drawNight() {
+  function shadeCoast() {
     const n = G.night * (G.av === 3 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
@@ -6609,17 +6696,21 @@
     const g = ctx.createRadialGradient(cx, cy, 50, cx, cy, 300);
     g.addColorStop(0, 'rgba(3,8,22,' + (playing ? 0 : 0.2 * n) + ')');
     g.addColorStop(0.45, 'rgba(3,8,22,' + (0.3 * n) + ')');
-    g.addColorStop(1, 'rgba(3,8,22,' + (0.62 * n) + ')');
+    g.addColorStop(1, 'rgba(3,8,22,' + (0.38 * n) + ')');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H + 24);
 
-    // ışık kaynakları karanlığı deler
+  }
+  function drawNight() {
+    const n = G.night * (G.av === 3 ? prv('night') : 1);
+    if (n < 0.03) return;
+    const playing = !MENU[G.mode];
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
     for (let k = kA; k <= kB; k++) {
       const s = sec(k), vs = s.vents;
       for (let i = 0; i < vs.length; i++) {
         const y = sy(vs[i].y);
-        if (y > -50 && y < H + 50) glow(vs[i].x, y, 40, '255,170,80', 0.49 * n);
+        if (y > -50 && y < H + 50) glow(vs[i].x, y, 28, '255,170,80', 0.19 * n);
       }
       const gy = sy(s.gateY);
       if (gy > -40 && gy < H + 40) {
@@ -6630,7 +6721,7 @@
     if (playing) {
       for (let i = 0; i < coinsL.length; i++) {
         const y = sy(coinsL[i].wy);
-        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 16 : 10, '255,205,70', 0.54 * n);
+        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 12 : 8, '255,205,70', 0.28 * n);
       }
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i], y = sy(e.wy);
@@ -7086,7 +7177,7 @@
     // far ışığı
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(0, y - 10, 0, y - 140);
-    g.addColorStop(0, 'rgba(255,232,180,' + (0.04 + 0.42 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
+    g.addColorStop(0, 'rgba(255,232,180,' + (0.015 + 0.25 * G.night) + ')'); g.addColorStop(1, 'rgba(255,232,180,0)');
     ctx.fillStyle = g;
     poly([x - 3, y - 10, x - 36 + t * 26, y - 140, x + 36 + t * 26, y - 140, x + 3, y - 10]);
     ctx.restore();
@@ -7840,22 +7931,24 @@
       ctx.scale(1.21, 1.21);
       ctx.translate(-P.x, -PSY);
     }
-    drawWater();
     collectRows();
+    drawWater();
     if (!MENU[G.mode]) drawWhirlpools();
-    drawVents();
+    ctx.save(); ctx.globalAlpha = 0.78; drawVents(); ctx.restore();
     drawBanks();
-    ROUND = 1.6; drawDeco(); ROUND = 0;
+    fjordTrees();
+    fjordSnow();
+    shadeCoast();
     drawGates();
     if (!MENU[G.mode]) {
       drawCoins(); ROUND = 2.2; drawEnts(); ROUND = 0; drawShots(); drawBlastFx(); drawOrbs(); drawShells(); drawUltis(); drawEvent();
-      if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { ROUND = 2; drawPlayer(); ROUND = 0; }
+      if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { glow(P.x, PSY, 32, '0,10,28', 0.48); ROUND = 2; drawPlayer(); ROUND = 0; }
     }
     drawNight();
     drawParts();
     if (G.nukeT > 0 && G.stormOrigin) drawIceStorm();
     drawFog();
-    drawSnow();
+    if (MENU[G.mode]) drawSnow();
     drawPops();
     ctx.restore();
     drawVignette();

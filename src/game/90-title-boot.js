@@ -382,22 +382,24 @@
       ctx.scale(1.21, 1.21);
       ctx.translate(-P.x, -PSY);
     }
-    drawWater();
     collectRows();
+    drawWater();
     if (!MENU[G.mode]) drawWhirlpools();
-    drawVents();
+    ctx.save(); ctx.globalAlpha = 0.78; drawVents(); ctx.restore();
     drawBanks();
-    ROUND = 1.6; drawDeco(); ROUND = 0;
+    fjordTrees();
+    fjordSnow();
+    shadeCoast();
     drawGates();
     if (!MENU[G.mode]) {
       drawCoins(); ROUND = 2.2; drawEnts(); ROUND = 0; drawShots(); drawBlastFx(); drawOrbs(); drawShells(); drawUltis(); drawEvent();
-      if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { ROUND = 2; drawPlayer(); ROUND = 0; }
+      if (G.mode === 'playing' || G.mode === 'paused' || G.mode === 'tip') { glow(P.x, PSY, 32, '0,10,28', 0.48); ROUND = 2; drawPlayer(); ROUND = 0; }
     }
     drawNight();
     drawParts();
     if (G.nukeT > 0 && G.stormOrigin) drawIceStorm();
     drawFog();
-    drawSnow();
+    if (MENU[G.mode]) drawSnow();
     drawPops();
     ctx.restore();
     drawVignette();

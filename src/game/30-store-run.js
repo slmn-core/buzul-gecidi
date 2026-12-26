@@ -278,7 +278,7 @@
     k = k > 0 ? k : 0;
     G.wormhole = 0; G.vault = null; G.tunnel = null; G.continueGear = null;
     G.nukeBank = 0; G.won = false; G.endless = false; G.daily = !!daily; G.dailyDone = false;
-    LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear();
+    LV.setDailySeed(daily ? dailySeed() : 0); secCache.clear(); fjordTiles.clear();
     if (!daily) { G.last = k; store('bg_last', String(k)); }
     G.mode = 'playing'; G.score = 0; G.lives = (G.av === 2 || G.av === 8) ? 4 : 3;      // Ayaz, Çelik: 4 gemi
     G.sec = k; G.heat = 100; G.nextLife = G.av === 8 ? prv('life') : 10000;      // Çelik: 7000/6000/5000 (rütbeye göre)

@@ -51,7 +51,7 @@
     const x = bank.L + (bank.R - bank.L) * 0.42;
     ctx.save();
     ctx.translate(x, y);
-    ctx.globalAlpha = visibility;
+    ctx.globalAlpha = visibility * 0.46;
     glow(0, 0, 82, '27,79,102', 0.56);
     glow(-10, -9, 35, '103,186,198', 0.36);
 
@@ -100,46 +100,11 @@
     ctx.fill();
   }
 
+
   function drawWater() {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, col.water1); g.addColorStop(1, col.water2);
-    ctx.fillStyle = g;
-    ctx.fillRect(-12, -12, W + 24, H + 24);
-
-    // suya vuran ışık şeritleri
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (let b = 0; b < 3; b++) {
-      const baseX = W * (0.18 + 0.32 * b), ph = b * 2.1 + G.t * 0.22 + P.wy * 0.0035, wd = 26 + b * 9;
-      const xs = [];
-      ctx.beginPath();
-      for (let y = -20, i = 0; y <= H + 20; y += 40, i++) {
-        xs[i] = baseX + Math.sin(y * 0.008 + ph) * 52 + Math.sin(y * 0.021 - ph * 1.3) * 18;
-        if (i === 0) ctx.moveTo(xs[i] - wd, y); else ctx.lineTo(xs[i] - wd, y);
-      }
-      for (let y = H + 20, i = xs.length - 1; i >= 0; y -= 40, i--) ctx.lineTo(xs[i] + wd, y);
-      ctx.closePath();
-      ctx.fillStyle = rgba(b % 2 ? 'aur2' : 'aur1', 0.075);
-      ctx.fill();
-    }
-    ctx.restore();
-
+    fjordWater();
     drawSubmergedStation();
     drawBossShadow();
-
-    // akıntı çizgileri
-    const cell = 48, c0 = Math.floor((P.wy - (H - PSY)) / cell) - 1, c1 = Math.floor((P.wy + PSY) / cell) + 1;
-    ctx.strokeStyle = rgba('streak', 0.55);
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let c = c0; c <= c1; c++) {
-      for (let q = 0; q < 3; q++) {
-        const hx = hash(c * 3.1 + q * 17.7) * W, hy = c * cell + hash(c * 9.7 + q * 3.3) * cell, len = 8 + hash(c + q * 5.5) * 22;
-        const y = sy(hy);
-        ctx.moveTo(hx, y); ctx.lineTo(hx, y - len);
-      }
-    }
-    ctx.stroke();
 
     // hızlı akıntı: ileri akan oklar
     const sA = LV.sectionAtRow(Math.max(0, Math.floor((P.wy - (H - PSY)) / ROW))), sB = LV.sectionAtRow(Math.max(0, Math.ceil((P.wy + PSY) / ROW)));
@@ -166,7 +131,7 @@
 
   const vr = { n: 0, y: [], L: [], R: [], IL: [], IR: [], gA: 0, gB: 0 };
   function collectRows() {
-    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 3, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
+    const gA = Math.floor((P.wy - (H - PSY)) / ROW) - 7, gB = Math.ceil((P.wy + PSY) / ROW) + 3;
     let n = 0;
     for (let g = gA; g <= gB; g++, n++) {
       rowAt(g, T0);
@@ -174,91 +139,10 @@
     }
     vr.n = n; vr.gA = gA; vr.gB = gB;
   }
-  function sidePath(arr, off, wall, close) {
-    ctx.beginPath();
-    if (close) ctx.moveTo(wall, vr.y[0]);
-    for (let i = 0; i < vr.n; i++) {
-      if (i === 0 && !close) ctx.moveTo(arr[i] + off, vr.y[i]); else ctx.lineTo(arr[i] + off, vr.y[i]);
-    }
-    if (close) { ctx.lineTo(wall, vr.y[vr.n - 1]); ctx.closePath(); }
-  }
-  function islandPath(a, b, shrink) {
-    const ma = (vr.IL[a] + vr.IR[a]) / 2, mb = (vr.IL[b] + vr.IR[b]) / 2;
-    ctx.beginPath();
-    ctx.moveTo(ma, vr.y[a] + ROW * 0.8 - shrink);
-    for (let i = a; i <= b; i++) ctx.lineTo(Math.min(vr.IL[i] + shrink, (vr.IL[i] + vr.IR[i]) / 2), vr.y[i]);
-    ctx.lineTo(mb, vr.y[b] - ROW * 0.8 + shrink);
-    for (let i = b; i >= a; i--) ctx.lineTo(Math.max(vr.IR[i] - shrink, (vr.IL[i] + vr.IR[i]) / 2), vr.y[i]);
-    ctx.closePath();
-  }
-
   function drawBanks() {
     ctx.lineJoin = 'round';
-    // su altındaki buz rafı
-    ctx.fillStyle = rgba('ice', 0.2);
-    sidePath(vr.L, 7, -20, true); ctx.fill();
-    sidePath(vr.R, -7, W + 20, true); ctx.fill();
-    // kar
-    ctx.fillStyle = col.snow;
-    sidePath(vr.L, 0, -20, true); ctx.fill();
-    sidePath(vr.R, 0, W + 20, true); ctx.fill();
-    ctx.fillStyle = col.snow2;
-    sidePath(vr.L, -11, -20, true); ctx.fill();
-    sidePath(vr.R, 11, W + 20, true); ctx.fill();
-    // buz kenarı
-    ctx.strokeStyle = col.ice; ctx.lineWidth = 2.2;
-    sidePath(vr.L, 0, 0, false); ctx.stroke();
-    sidePath(vr.R, 0, 0, false); ctx.stroke();
-
-    // adalar
-    let a = -1;
-    for (let i = 0; i <= vr.n; i++) {
-      const has = i < vr.n && vr.IR[i] > vr.IL[i];
-      if (has && a < 0) a = i;
-      else if (!has && a >= 0) {
-        const b = i - 1;
-        ctx.save(); ctx.translate(0, 0);
-        ctx.fillStyle = rgba('ice', 0.2); islandPath(a, b, -6); ctx.fill();
-        ctx.fillStyle = col.snow; islandPath(a, b, 0); ctx.fill();
-        ctx.strokeStyle = col.ice; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = col.snow2; islandPath(a, b, 8); ctx.fill();
-        ctx.restore();
-        a = -1;
-      }
-    }
+    fjordBanks();
   }
-
-  // Kıyı süsleri: yalnızca çamlar; soluk yeşil, bir kısmı tümüyle karlı, bir kısmı kesik (kütük). Göz yormasın diye silik.
-  function pine(x, y, s, violet) {      // buz gezegeninin kristal kuleleri (eski çamların yerinde)
-    ctx.fillStyle = 'rgba(20,40,60,0.14)';
-    ctx.beginPath(); ctx.ellipse(x + 3 * s, y + 1, 5.5 * s, 2.2 * s, 0, 0, 6.3); ctx.fill();
-    const d = violet ? '#7a6bd6' : '#3f9fc4', m = violet ? '#a99bff' : '#7fd6f0', l = violet ? '#e6e0ff' : '#e2f8ff';
-    ctx.fillStyle = d; poly([x - 4.5 * s, y, x - 3.2 * s, y - 8 * s, x - 1.6 * s, y]);      // yan kristaller
-    ctx.fillStyle = m; poly([x + 1.8 * s, y, x + 3.6 * s, y - 10 * s, x + 5 * s, y]);
-    ctx.fillStyle = d; poly([x - 2.4 * s, y, x, y - 16 * s, x + 2.4 * s, y]);      // ana kule
-    ctx.fillStyle = m; poly([x, y - 16 * s, x + 2.4 * s, y, x + 0.4 * s, y]);
-    ctx.fillStyle = l; poly([x, y - 16 * s, x + 0.9 * s, y - 9 * s, x - 0.5 * s, y - 9 * s]);
-    if (G.night > 0.3) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(x, y - 8 * s, 7 * s, violet ? '170,150,255' : '120,220,255', 0.25 * G.night); ctx.restore(); }
-  }
-  function drawDeco() {
-    const yLo = P.wy - (H - PSY) - 6, yHi = P.wy + PSY + 24;
-    const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
-    for (let k = kB; k >= kA; k--) {
-      const dd = sec(k).deco;
-      for (let i = 0; i < dd.length; i++) {
-        const o = dd[i];
-        if (o.y > yHi) continue;
-        if (o.y < yLo) break;
-        const x = o.x, y = sy(o.y), s = o.s, h = hash(o.y * 0.37 + o.x * 1.3);
-        if (o.k === 1 || h > 0.9) {
-          // küçük krater
-          ctx.fillStyle = 'rgba(40,70,100,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, 5 * s, 2.6 * s, 0, 0, 6.3); ctx.fill();
-          ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 5 * s, 2.6 * s, 0, 3.4, 6.1); ctx.stroke();
-        } else pine(x, y, s, o.k === 2 || h < 0.3);
-      }
-    }
-  }
-
   function drawVents() {
     const yLo = P.wy - (H - PSY) - 50, yHi = P.wy + PSY + 50;
     const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
@@ -288,7 +172,7 @@
             const lx = x + sd * (hw - 2.5);
             ctx.fillStyle = k > 0 ? 'rgba(255,' + Math.round(200 + 40 * k) + ',' + Math.round(120 + 100 * k) + ',1)' : 'rgba(190,140,95,0.75)';
             ctx.beginPath(); ctx.arc(lx, ly, 1.3 + 0.5 * k, 0, 6.3); ctx.fill();
-            if (k > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(lx, ly, 7, '255,200,120', 0.75 * k); ctx.restore(); }
+            if (k > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(lx, ly, 5, '255,200,120', 0.43 * k); ctx.restore(); }
           }
         }
         ctx.strokeStyle = 'rgba(214,120,50,' + (0.6 + 0.3 * pulse) + ')'; ctx.lineWidth = 1.3;      // ortada ince yakıt simgesi
@@ -423,7 +307,7 @@
       }
       const big = c.v > 1, r = big ? 7.1 : 4.5, squash = 0.35 + 0.65 * Math.abs(Math.cos(G.t * 3.2 + c.ph));
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      glow(c.x, y, big ? 20 : 11, '255,205,70', big ? 0.5 : 0.3);
+      glow(c.x, y, big ? 15 : 9, '255,205,70', big ? 0.5 : 0.3);
       ctx.restore();
       coinIcon(c.x, y, r, squash);
     }
@@ -435,15 +319,9 @@
     g.addColorStop(0.55, 'rgba(168,188,206,' + (0.8 * G.fog) + ')');
     g.addColorStop(1, 'rgba(168,188,206,0)');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H * 0.62 + 12);
-    // süzülen sis bulutları
-    ctx.fillStyle = 'rgba(200,214,226,' + (0.1 * G.fog) + ')';
-    for (let q = 0; q < 5; q++) {
-      const fx = ((G.t * (8 + q * 3) + q * 97) % (W + 160)) - 80, fy = 250 + q * 34 + Math.sin(G.t * 0.5 + q) * 12;
-      ctx.beginPath(); ctx.ellipse(fx, fy, 90, 22, 0, 0, 6.3); ctx.fill();
-    }
   }
 
-  function drawNight() {
+  function shadeCoast() {
     const n = G.night * (G.av === 3 ? prv('night') : 1);      // Vega: gece görüşü (rütbeyle artar)
     if (n < 0.03) return;
     const playing = !MENU[G.mode];
@@ -452,17 +330,21 @@
     const g = ctx.createRadialGradient(cx, cy, 50, cx, cy, 300);
     g.addColorStop(0, 'rgba(3,8,22,' + (playing ? 0 : 0.2 * n) + ')');
     g.addColorStop(0.45, 'rgba(3,8,22,' + (0.3 * n) + ')');
-    g.addColorStop(1, 'rgba(3,8,22,' + (0.62 * n) + ')');
+    g.addColorStop(1, 'rgba(3,8,22,' + (0.38 * n) + ')');
     ctx.fillStyle = g; ctx.fillRect(-12, -12, W + 24, H + 24);
 
-    // ışık kaynakları karanlığı deler
+  }
+  function drawNight() {
+    const n = G.night * (G.av === 3 ? prv('night') : 1);
+    if (n < 0.03) return;
+    const playing = !MENU[G.mode];
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const kA = LV.sectionAtRow(Math.max(0, vr.gA)), kB = LV.sectionAtRow(Math.max(0, vr.gB));
     for (let k = kA; k <= kB; k++) {
       const s = sec(k), vs = s.vents;
       for (let i = 0; i < vs.length; i++) {
         const y = sy(vs[i].y);
-        if (y > -50 && y < H + 50) glow(vs[i].x, y, 40, '255,170,80', 0.49 * n);
+        if (y > -50 && y < H + 50) glow(vs[i].x, y, 28, '255,170,80', 0.19 * n);
       }
       const gy = sy(s.gateY);
       if (gy > -40 && gy < H + 40) {
@@ -473,7 +355,7 @@
     if (playing) {
       for (let i = 0; i < coinsL.length; i++) {
         const y = sy(coinsL[i].wy);
-        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 16 : 10, '255,205,70', 0.54 * n);
+        if (y > -20 && y < H + 20) glow(coinsL[i].x, y, coinsL[i].v > 1 ? 12 : 8, '255,205,70', 0.28 * n);
       }
       for (let i = 0; i < ents.length; i++) {
         const e = ents[i], y = sy(e.wy);

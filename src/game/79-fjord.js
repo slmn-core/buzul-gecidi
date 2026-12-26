@@ -9,11 +9,14 @@
     return (g[k]*(1-a)+g[l]*a)*(1-b)+(g[(k+256)&65535]*(1-a)+g[(l+256)&65535]*a)*b;
   }
 
+  function fjordColor(day, night) {
+    return 'rgb(' + day.map((v,i) => Math.round(v + (night[i]-v)*G.night)).join(',') + ')';
+  }
   function fjordWater(){
     const water=ctx.createLinearGradient(0,0,0,H);
-    water.addColorStop(0,G.night?'#0b2544':'#004d70');
-    water.addColorStop(0.62,G.night?'#071d38':'#003c60');
-    water.addColorStop(1,G.night?'#061a33':'#003451');
+    water.addColorStop(0,fjordColor([0,77,112],[11,37,68]));
+    water.addColorStop(0.62,fjordColor([0,60,96],[7,29,56]));
+    water.addColorStop(1,fjordColor([0,52,81],[6,26,51]));
     ctx.fillStyle=water;
     ctx.fillRect(-15,-15,W+30,H+30);
     // Akıntılar kıyıların arasındaki eğriyi izler.
@@ -37,12 +40,12 @@
       }
     }
     ctx.restore();
-    if(G.night){
+    if(G.night>0.01){
       for(const x of [65,W-65]){
         ctx.save();
         ctx.translate(x,H/2+Math.sin(G.t*0.23+x)*145);
         ctx.scale(0.36,1);
-        glow(0,0,210,'43,184,179',0.11);
+        glow(0,0,210,'43,184,179',0.11*G.night);
         ctx.restore();
       }
     }
@@ -51,12 +54,15 @@
   const fjordTiles=new Map();
   const fjordBand=64;
   function fjordTile(row) {
-    const key=row+':'+G.night+':'+G.daily;
+    const key=row;
     if(fjordTiles.has(key))return fjordTiles.get(key);
     const tile=document.createElement('canvas');
     const scale=1.5, w=tile.width=W*scale,h=tile.height=fjordBand*scale;
     const c=tile.getContext('2d'), im=c.createImageData(w,h), data=im.data;
-    const edge={}, next={}, n=G.night;
+    const dark=document.createElement('canvas');
+    dark.width=w; dark.height=h;
+    const night=c.createImageData(w,h), pixels=night.data;
+    const edge={}, next={};
     for(let j=0;j<h;j++){
       const y=row*ROW-(j+0.5)/scale, r=Math.floor(y/ROW), t=y/ROW-r;
       rowAt(r,edge);rowAt(r+1,next);
@@ -100,23 +106,41 @@
             red=215-shadow+lip;green=232-shadow*0.68+lip;blue=249-shadow*0.31+lip;
           }
         }
-        data[k]=n?red*0.34:red; data[k+1]=n?green*0.57:green;
-        data[k+2]=n?blue*0.79:blue; data[k+3]=alpha;
+        data[k]=red; data[k+1]=green; data[k+2]=blue; data[k+3]=alpha;
+        pixels[k]=red*0.34; pixels[k+1]=green*0.57; pixels[k+2]=blue*0.79; pixels[k+3]=alpha;
       }
     }
     c.putImageData(im,0,0);
-    fjordTiles.set(key,tile);
+    dark.getContext('2d').putImageData(night,0,0);
+    const pair={day:tile,night:dark};
+    fjordTiles.set(key,pair);
     if(fjordTiles.size>20)fjordTiles.delete(fjordTiles.keys().next().value);
-    return tile;
+    return pair;
   }
 
+  // Aynı kıyının iki ışık halini şeffaf köpüğü kalınlaştırmadan karıştır.
+  const fjordMix=document.createElement('canvas');
+  fjordMix.width=W*1.5; fjordMix.height=fjordBand*1.5;
+  const fjordCtx=fjordMix.getContext('2d');
+  function litCoast(row) {
+    const {day,night}=fjordTile(row);
+    if(G.night<0.005) return day;
+    if(G.night>0.995) return night;
+    fjordCtx.globalCompositeOperation='copy';
+    fjordCtx.globalAlpha=1-G.night;
+    fjordCtx.drawImage(day,0,0);
+    fjordCtx.globalCompositeOperation='lighter';
+    fjordCtx.globalAlpha=G.night;
+    fjordCtx.drawImage(night,0,0);
+    return fjordMix;
+  }
   function fjordBanks(){
     const transform=ctx.getTransform();
     const snap=y=>(Math.round(y*transform.d+transform.f)-transform.f)/transform.d;
     const top=Math.ceil((P.wy+PSY+14)/fjordBand)*fjordBand;
     for(let y=top;sy(y)<H+14;y-=fjordBand){
       const yy=snap(sy(y));
-      ctx.drawImage(fjordTile(y/ROW),0,yy,W,snap(sy(y)+fjordBand)-yy);
+      ctx.drawImage(litCoast(y/ROW),0,yy,W,snap(sy(y)+fjordBand)-yy);
     }
   }
 
@@ -140,7 +164,7 @@
       for(let k=0;k<3;k++){
         ctx.save();
         ctx.translate(0,b-k*1.95);ctx.scale(w*(1-k*0.09),1);
-        ctx.fillStyle=G.night?['#0f3049','#366589','#86c7e8'][k]:['#104455','#699abf','#effaff'][k];
+        ctx.fillStyle=firColors[k];
         ctx.beginPath();ctx.moveTo(0,-13);
         ctx.quadraticCurveTo(0.36,-6,0.96,-2);
         ctx.quadraticCurveTo(1.24,2,0.43,-0.35);
@@ -154,7 +178,11 @@
     ctx.restore();
   }
 
+  const firColors=[];
   function fjordTrees(){
+    firColors[0]=fjordColor([16,68,85],[15,48,73]);
+    firColors[1]=fjordColor([105,154,191],[54,101,137]);
+    firColors[2]=fjordColor([239,250,255],[134,199,232]);
     for(let i=vr.n-1;i>=0;i--){
       const row=vr.gA+i, zone=Math.floor(row/13);
       for(const side of [-1,1]){
