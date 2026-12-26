@@ -258,21 +258,41 @@
   }
   function drawGameOver() {
     if (G.weekly) { drawWeeklyOver(); return; }
-    dim(Math.min(0.66, G.overT * 1.2));
-    const loop = Math.floor(G.sec / NSEC);
-    text(G.endless ? 'SONSUZ MOD BİTTİ' : G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ', W / 2, 190, G.daily ? 34 : 40, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 'center', 700);
-    text(G.daily ? dailyKey() + ' · ' + LV.info(G.sec).name : G.won ? 'EVE ULAŞTIN · ' + MAXLV + ' ETAP TAMAM' : 'ETAP ' + (G.sec + 1) + ' · ' + LV.info(G.sec).name, W / 2, 218, 15, '#ffcf8a', 'center', 500);
-    text('PUAN', W / 2, 262, 12, 'rgba(190,215,240,0.85)', 'center', 500);
-    text(String(G.score).padStart(6, '0'), W / 2, 304, 46, '#ffffff', 'center', 700);
-    text(G.newHi ? (G.daily ? 'BUGÜNÜN REKORU!' : 'YENİ REKOR!') : (G.daily ? 'BUGÜNÜN EN İYİSİ  ' : 'EN İYİ  ') + String(G.daily ? dailyBest() : G.hi).padStart(6, '0'), W / 2, 332, 15, G.newHi ? '#7dffb0' : '#ffcf8a', 'center', 700);
-    coinIcon(W / 2 - 78, 361, 5.5, 1);
-    text('bu yolculukta +' + G.runCoins + '  ·  toplam ' + G.coins, W / 2 - 68, 366, 14, '#ffd95a', 'left', 700);
-    if (G.later && G.later.length) {      // turda biriken madalya/görev/rütbe/kart: tek satır
-      const L = G.later, c = (k) => L.filter((o) => o.kind === k).length, parts = [];
-      if (c('m')) parts.push(c('m') + ' MADALYA'); if (c('q')) parts.push(c('q') + ' GÖREV'); if (c('r')) parts.push('RÜTBE'); if (c('k')) parts.push(c('k') + ' YENİ KART');
-      const rw = L.reduce((s, o) => s + (o.reward || 0), 0);
-      fitText('BU TURDA · ' + parts.join(' · ') + (rw ? '  ·  +' + rw + ' altın' : ''), W / 2, 388, 12, 300, '#7dffb0', 700);
-    }
+    dim(Math.min(0.84, G.overT * 1.4));
+    const cx = W / 2, mutedInk = '#a9c5da';
+    const title = G.endless ? 'SONSUZ MOD BİTTİ' : G.daily ? (G.dailyDone ? 'GÜNÜN ETABI TAMAM' : 'GÜNÜN ETABI BİTTİ') : G.won ? 'ZAFER!' : 'YOLCULUK BİTTİ';
+    const stage = G.daily ? dailyKey() + ' · ' + LV.info(G.sec).name : G.won ? 'EVE ULAŞTIN · ' + MAXLV + ' ETAP TAMAM' : 'ETAP ' + (G.sec + 1) + ' · ' + LV.info(G.sec).name;
+    const record = G.newHi ? (G.daily ? 'BUGÜNÜN REKORU!' : 'YENİ REKOR!') : (G.daily ? 'BUGÜNÜN EN İYİSİ  ' : 'EN İYİ  ') + (G.daily ? dailyBest() : G.hi);
+    const notes = G.later || [], count = k => notes.filter(o => o.kind === k).length;
+    const parts = [];
+    if (count('m')) parts.push(count('m') + ' MADALYA');
+    if (count('q')) parts.push(count('q') + ' GÖREV');
+    if (count('r')) parts.push('RÜTBE');
+    if (count('k')) parts.push(count('k') + ' YENİ KART');
+    // Görev ve madalya altınları bakiyeye zaten eklendi. Yalnızca özette birleştir.
+    const earned = G.runCoins + notes.reduce((sum, o) => sum + (o.reward || 0), 0);
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    fitText(title, cx, 87, 30, 284, G.won || G.dailyDone ? '#7dffb0' : '#ffffff', 700);
+    fitText(stage, cx, 119, 16, 280, mutedInk, 500);
+
+    const panel = ctx.createLinearGradient(0, 148, 0, 370);
+    panel.addColorStop(0, '#15324b');
+    panel.addColorStop(1, '#091a2c');
+    ctx.fillStyle = panel;
+    ctx.beginPath(); ctx.roundRect(40, 148, 280, parts.length ? 222 : 194, 16); ctx.fill();
+    ctx.strokeStyle = '#385871'; ctx.lineWidth = 1; ctx.stroke();
+    text('PUAN', cx, 171, 12, mutedInk, 'center', 500);
+    fitText(String(G.score), cx, 207, 44, 244, '#ffffff', 700);
+    fitText(record, cx, 245, 14, 248, G.newHi ? '#7dffb0' : mutedInk, 700);
+    ctx.beginPath(); ctx.moveTo(58, 267); ctx.lineTo(302, 267);
+    ctx.moveTo(cx, 282); ctx.lineTo(cx, 324); ctx.stroke();
+    fitText('KAZANILAN ALTIN', 110, 290, 12, 116, mutedInk, 500);
+    fitText('TOPLAM ALTIN', 250, 290, 12, 116, mutedInk, 500);
+    fitText('+' + earned, 110, 315, 21, 116, '#ffd95a', 700);
+    fitText(String(G.coins), 250, 315, 21, 116, '#ffd95a', 700);
+    if (parts.length) fitText(parts.join(' · '), cx, 349, 13, 250, mutedInk, 500);
+    ctx.restore();
     if (G.overT <= 0.8) return;
     if (G.daily) {
       button(BTN.overA, 'YENİDEN DENE', null, true, true);
@@ -413,7 +433,7 @@
     else if (G.mode === 'dshop') drawDShop();
     else if (G.mode === 'title') { drawTitle(); drawMuteBtn(); if (G.gift) drawGift(); }
     else {
-      drawHud();
+      if (G.mode !== 'gameover') drawHud();
       if (G.set.cb) drawCbHud();
       if (G.mode === 'gameover') { drawGameOver(); drawMuteBtn(); }
       else if (G.mode === 'tip') drawTip();

@@ -437,6 +437,7 @@
     'silah 10 · 1 dron · 3 gemi · herkese aynı bekçi': 'weapon 10 · 1 drone · 3 ships · same guardian for all',
     'YENİDEN DENE': 'TRY AGAIN', 'ANA MENÜ': 'MAIN MENU', 'SONSUZ MOD BİTTİ': 'ENDLESS MODE OVER', 'GÜNÜN ETABI TAMAM': 'DAILY STAGE CLEAR', 'GÜNÜN ETABI BİTTİ': 'DAILY STAGE OVER',
     'ZAFER!': 'VICTORY!', 'EVE ULAŞTIN': 'YOU MADE IT HOME', '# ETAP TAMAM': '# STAGES CLEAR', 'BUGÜNÜN REKORU!': "TODAY'S RECORD!", 'BUGÜNÜN EN İYİSİ': "TODAY'S BEST",
+    'KAZANILAN ALTIN': 'GOLD EARNED', 'TOPLAM ALTIN': 'TOTAL GOLD',
     '# MADALYA': '# MEDAL{S}', '# GÖREV': '# MISSION{S}', '# YENİ KART': '# NEW CARD{S}', 'BU TURDA': 'THIS RUN', 'bu yolculukta +#': 'this run +#',
     'SKORU PAYLAŞ': 'SHARE SCORE', 'BAŞTAN BAŞLA': 'START OVER',
     'Devam edince puan sıfırlanır, etabın başından başlarsın.': 'Continuing resets your score and restarts the stage.', 'Devam için # altın daha gerekli.': 'Need # more gold to continue.',
