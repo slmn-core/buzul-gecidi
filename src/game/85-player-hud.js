@@ -59,7 +59,7 @@
         const lv = wingLevel(), wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
         const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
-        const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
+        const fire = G.wingFlash > 0 && !!target;      // atıştan hemen sonra namlu parlar
         drawWingDrone(wx, wy2, rk + t * 0.15 + aim, lv, fire, q);
       }
     }

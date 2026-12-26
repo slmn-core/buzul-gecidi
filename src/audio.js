@@ -403,36 +403,35 @@
     // sample-and-hold), frequent sounds are short, quiet and thinned.
     const GLASS_S = [[1, 0.6, 0.14], [2.32, 0.24, 0.08], [3.1, 0.1, 0.05]];
     const SOFT_B = [[1, 0.7, 0.45], [2, 0.18, 0.25], [3.01, 0.06, 0.15]];
+    // Short pressure impulse, muted barrel resonance and a delayed mechanical return.
+    function cannonShot(heavy) {
+      return {
+        cap: 2, dur: 0.16, interval: 0.075, lvl: heavy ? 0.35 : 0.32, rev: 0.035, pri: 0, thin: true, thinMin: 0.36,
+        fn: function (S, t, k) {
+          const m = [1, 1.04, 0.96][k.v] * k.r * (heavy ? 0.84 : 1);
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 1550 * m, f2: 740, fd: 0.018, q: 0.65, g: 0.35, a: 0.001, dur: 0.008, r: 0.022 });
+          tone(S, t, { type: 'triangle', f: 220 * m, f2: 96 * m, gl: 0.024, g: 0.38, a: 0.002, dur: 0.019, r: heavy ? 0.085 : 0.062 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 720 * m, f2: 260, fd: 0.06, q: 0.75, g: 0.48, a: 0.003, dur: 0.023, r: 0.07 });
+          hiss(S, t + 0.036, { buf: bufCrackle, type: 'bandpass', f: 960 * m, q: 1.3, g: 0.16, a: 0.001, dur: 0.006, r: 0.018 });
+        }
+      };
+    }
     const SFX = {
-      // player shot (v253): no pitched "pew" — a soft, unpitched air puff over a low
-      // muted body. Plays up to ~11 times a second, so it sits low in the mix,
-      // is barely reverbed and thins out hard when fire is continuous.
-      shoot: {
-        cap: 2, dur: 0.12, interval: 0.085, lvl: 0.3, rev: 0.04, pri: 0, thin: true, thinMin: 0.34,
+      shoot: cannonShot(false),
+      shoot2: cannonShot(true),
+      droneLaunch: {
+        cap: 2, dur: 0.28, interval: 0.18, lvl: 0.26, rev: 0.06, pri: 0,
         fn: function (S, t, k) {
-          const m = [1, 1.06, 0.95][k.v] * k.r;
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1500 * m, f2: 650 * m, fd: 0.04, q: 0.8, g: 0.34, a: 0.003, dur: 0.022, r: 0.045 });
-          tone(S, t, { type: 'sine', f: 300 * m, f2: 150 * m, gl: 0.035, g: 0.3, a: 0.003, dur: 0.018, r: 0.045 });
-          hiss(S, t, { buf: bufCrackle, type: 'highpass', f: 5000, q: 0.5, g: 0.04, a: 0.002, dur: 0.01, r: 0.02 });
+          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 380, f2: 1450 * k.r, fd: 0.12, q: 0.9, g: 0.58, a: 0.014, dur: 0.068, r: 0.17 });
+          tone(S, t, { type: 'sine', f: 148, f2: 84, gl: 0.05, g: 0.19, a: 0.004, dur: 0.021, r: 0.065 });
         }
       },
-      shoot2: {
-        cap: 2, dur: 0.14, interval: 0.085, lvl: 0.33, rev: 0.05, pri: 0, thin: true, thinMin: 0.34,
-        fn: function (S, t, k) {
-          const m = [1, 1.06, 0.95][k.v] * k.r;
-          hiss(S, t, { buf: bufPink, type: 'bandpass', f: 1300 * m, f2: 550 * m, fd: 0.05, q: 0.7, g: 0.38, a: 0.003, dur: 0.026, r: 0.055 });
-          tone(S, t, { type: 'sine', f: 260 * m, f2: 125 * m, gl: 0.04, g: 0.34, a: 0.003, dur: 0.022, r: 0.05 });
-          hiss(S, t, { buf: bufCrackle, type: 'highpass', f: 5000, q: 0.5, g: 0.04, a: 0.002, dur: 0.01, r: 0.02 });
-        }
-      },
-      // bullet hits an enemy: small glassy "tink" with a muffled body
       hit: {
-        cap: 4, dur: 0.22, interval: 0.045, lvl: 0.3, rev: 0.22, pri: 0, thin: true,
+        cap: 3, dur: 0.14, interval: 0.065, lvl: 0.28, rev: 0.07, pri: 0, thin: true,
         fn: function (S, t, k) {
-          const f = [1760, 1976, 1568][k.v] * k.r;
-          bell(S, t, { f: f, parts: GLASS_S, g: 0.32 });
-          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 3800, q: 0.9, g: 0.22, a: 0.002, dur: 0.03, r: 0.05 });
-          tone(S, t, { type: 'sine', f: 150 * k.r, f2: 80, gl: 0.06, g: 0.3, a: 0.003, dur: 0.025, r: 0.06 });
+          const m = [1, 0.92, 1.08][k.v] * k.r;
+          hiss(S, t, { buf: bufCrackle, type: 'bandpass', f: 1150 * m, f2: 480, fd: 0.035, q: 0.85, g: 0.46, a: 0.001, dur: 0.022, r: 0.05 });
+          tone(S, t, { type: 'sine', f: 175 * m, f2: 86, gl: 0.045, g: 0.29, a: 0.002, dur: 0.015, r: 0.066 });
         }
       },
       // menu / page / button click

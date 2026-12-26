@@ -1358,7 +1358,7 @@
     G.weekly = false; G.wkOn = false; G.wkT = 0; G.wkDone = false;
     G.checkpoint = k ? sec(k - 1).gateY + 24 : 40; G.newHi = false; G.shake = 0; G.flash = 0;
     G.cheated = testRun();
-    G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
+    G.power = 0; G.powerBase = 0; G.blastEcho = null; G.shield = 0; G.wing = 0; G.wingCd = 0; G.wingSide = -1; G.wingFlash = 0; G.wingTargets = null; G.mag = 0; G.magOn = 0; G.windPf = 0; G.skate = 0; G.onLand = false;
     G.runCoins = 0; G.later = []; G.wind = 0; G.windWarn = 0; G.windT = 0; G.deny = 0;
     G.blastCd = 0; G.readyT = 0; P.holdT = 0; P.charge = 0; G.nukeCd = 0; G.nukeT = 0;
     G.stats.deaths = []; G.stats.gates = 0; G.breath = 0; G.beamT = 0; bolts.length = 0; rings.length = 0; discharges.length = 0; clearUltis();
@@ -1817,7 +1817,19 @@
     G.wing = Math.min(WING_MAX, G.wing + 1); G.wingCd = 0.4;
     pop(P.x, P.wy + 34, G.wing === 1 ? 'YARDIMCI DRONLAR' : G.wing === 2 ? 'DRONLAR HIZLANDI' : 'DRONLAR TAM GÜÇ', '#7dffb0'); G.flash = Math.max(G.flash, 0.2); A.play('wing');
   }
-  // Kanat yardımcıları: iki yanda uçar, en yakın düşmanlara güdümlü misil atar. 1: 1,4 sn'de bir · 2: 0,9 sn · 3: çift misil, 3 hasar. Can kaybedince gitmez.
+  // İlk dört etapta tek füze. Bekçiye yaklaşırken normal yaylıma kademeli dön.
+  function wingSalvo(level) {
+    const stage = G.weekly ? 10 : G.sec + 1;
+    const fullCd = level >= 2 ? 0.9 : 1.4;
+    const earlyCd = level === 1 ? 3.8 : level === 2 ? 3.1 : 2.5;
+    const ramp = clamp((stage - 4) / 6, 0, 1);
+    return {
+      cd: earlyCd + (fullCd - earlyCd) * ramp,
+      dmg: stage <= 5 ? 1 : level >= 3 && stage >= 9 ? 3 : 2,
+      paired: stage >= 7 && !!G.wing,
+      per: level >= 3 && stage >= 9 ? 2 : 1
+    };
+  }
   function wingFire(dt) {
     if (G.wingTargets) {
       for (let i = 0; i < 2; i++) {
@@ -1825,6 +1837,7 @@
         if (target && (target.dead || target.wy <= P.wy)) G.wingTargets[i] = null;
       }
     }
+    G.wingFlash -= dt;
     G.wingCd -= dt;
     if (G.wingCd > 0) return;
     const c = [];
@@ -1835,17 +1848,22 @@
     }
     if (!c.length) { G.wingTargets = null; G.wingCd = 0.2; return; }
     c.sort(function (p, q) { return Math.hypot(p.x - P.x, p.wy - P.wy) - Math.hypot(q.x - P.x, q.wy - P.wy); });
-    // soldaki yardımcı soldaki hedefe, sağdaki sağdakine
-    const a = c[0], b = c[1] || c[0], l = a.x <= b.x ? a : b, r = a.x <= b.x ? b : a;
-    G.wingTargets = [l, r];
-    const level = wingLevel();
-    const dmg = level >= 3 ? 3 : 2, per = level >= 3 ? 2 : 1;
+    const { cd, dmg, paired, per } = wingSalvo(wingLevel());
+    const side = G.wing ? G.wingSide : -1;
+    G.wingTargets = [null, null];
     for (let q = 0; q < per; q++) {
-      const t1 = q ? (c[2] || l) : l, t2 = q ? (c[3] || r) : r;
-      shots.push({ x: P.x - 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: -70 - q * 40, dmg: dmg, homing: true, tgt: t1 });
-      if (G.wing) shots.push({ x: P.x + 17, wy: P.wy + 4 - q * 6, v: P.speed + 200, vx: 70 + q * 40, dmg: dmg, homing: true, tgt: t2 });
+      const a = c[2 * q] || c[0], b = c[2 * q + 1] || c[1] || a;
+      for (const dir of paired ? [-1, 1] : [side]) {
+        const target = !paired || (a.x <= b.x) === (dir < 0) ? a : b;
+        if (!q) G.wingTargets[dir < 0 ? 0 : 1] = target;
+        shots.push({ x: P.x + dir * 17, wy: P.wy + 4 - q * 6, v: P.speed + 200,
+          vx: dir * (70 + q * 40), dmg, homing: true, tgt: target });
+      }
     }
-    G.wingCd = level >= 2 ? 0.9 : 1.4; A.play('orb');
+    G.wingSide = -side;
+    G.wingFlash = 0.14;
+    G.wingCd = cd;
+    A.play('droneLaunch', { x: P.x + (paired ? 0 : side * 17) });
   }
   const BLAST_COLORS = [
     '255,162,81', '140,224,255', '255,207,83', '241,153,255', '110,255,166',
@@ -7146,7 +7164,7 @@
         const lv = wingLevel(), wx = x + q * (17 + 2 * lv), wy2 = y + 3 + Math.sin(G.t * 4 + q) * 1.8, rk = Math.sin(G.t * 2.2 + q) * 0.12;
         const target = G.wingTargets && G.wingTargets[q < 0 ? 0 : 1];
         const aim = target ? Math.atan2(target.x - wx, Math.max(15, target.wy - P.wy)) : 0;
-        const fire = G.wingCd > (G.wing >= 2 ? 0.75 : 1.25);      // atıştan hemen sonra namlu parlar
+        const fire = G.wingFlash > 0 && !!target;      // atıştan hemen sonra namlu parlar
         drawWingDrone(wx, wy2, rk + t * 0.15 + aim, lv, fire, q);
       }
     }
